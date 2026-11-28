@@ -23,6 +23,9 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.334 — Mirror builds Item Details (2026-11-28)
+- `_pdbLine`: Item Details Long = Item Code|Item Name|Serial, Item Details = Item Name|Serial, built from the row's own cells (always; the stored columns are blank on the install base). Same shape as contractExport's FRS-289.2.
+
 ## v0.10.333 — CallReg redeployed (2026-11-28)
 - New /exec URL in DEFAULT_SHEETS_URL; DEFAULT_URL_VERSION 19 -> 20.
 
