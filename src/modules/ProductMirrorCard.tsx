@@ -118,8 +118,8 @@ export function ProductMirrorCard() {
   return (
     <SectionCard title="Product Database mirror — where it writes">
       <p className="muted" style={{ marginTop: 0 }}>
-        Each row is one Google Sheet tab. At the DCCR mirror’s times the CallReg script clears the tab and writes the
-        machines whose Item Name is chosen (none chosen = every product), in these columns: {COLUMNS}. The script’s
+        Each row is one Google Sheet tab. At the DCCR mirror’s times the CallReg script clears the tab from row 2 down (row 1, the heading, is left as
+        it is) and writes the machines whose Item Name is chosen (none chosen = every product), in these columns: {COLUMNS}. The script’s
         Google account needs edit access to each spreadsheet.
       </p>
       {rows && rows.length === 0 && <p className="muted">No destinations yet.</p>}

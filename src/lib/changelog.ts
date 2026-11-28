@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.332',
+    date: '2026-11-28',
+    title: 'Product Database mirror: row 1 left alone',
+    changes: [
+      'The Product Database mirror no longer touches row 1 of a destination tab — your own heading row stays as it is. The machines are written from row 2, and only rows 2 onwards are cleared before each write. Paste the updated CallReg script and redeploy.',
+    ],
+  },
+  {
     version: '0.10.331',
     date: '2026-11-28',
     title: 'The CallReg script redeployed with the mirror timeout fix',
