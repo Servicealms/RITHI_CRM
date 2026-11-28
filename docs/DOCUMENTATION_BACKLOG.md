@@ -23,6 +23,12 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.325 — PM Call Type uniform "P M VISIT" (2026-11-28)
+- 0509 (product_database_2 bundle): `uniform_call_type()` -- upper case, spaces removed, EXACTLY 'PM' or 'PMVISIT' -> 'P M VISIT'; anything else unchanged ('P M VISIT & FIELD' is a combined type found live: 487 Call History, 8 FFR, so not callFamily()'s starts-with). Trigger `a0_call_type_uniform` (BEFORE INSERT OR UPDATE OF call_type, runs first) on field/installation/pm_calls, call_requests, pending_registrations, feedback, field_failure_reports, call_history (cloned to each year partition), dccr_history_import, dccr_call_history; one UPDATE per table. Not call_history_pre_split (the backup copy).
+- Live before (probe `_pm_call_type_spellings.sql`): pm_calls PM 7,920 / P M VISIT 1,914; feedback PM 1,214; call_history PM VISIT 128.
+- uploads.ts PM Calls stamp 'PM' -> 'P M VISIT'; check:uploads updated. `_status.sql` row 413; suite pm_call_type_uniform_test.
+- Write up: HOW_TO_USE PM register / Bulk Uploads (Call Type reads P M VISIT).
+
 ## v0.10.324 — Product Database mirror: keyset reads (2026-11-28)
 - 57014 on the first run. Measured (`_product_database_read_timing.sql`, workflow probe): signed in (RLS on), `product_database` runs its Party Master join as a nested loop (46M comparisons) -- 67-75 s per page by OFFSET; as owner 0.4 s; by keyset (`id > last`) 351 rows in 1.4 s. Mirror now reads `id=gt.<last>&order=id.asc&limit=500`, one retry at half size on 57014.
 - OPEN (not fixed): the same nested loop makes any signed-in, unfiltered read of `product_database` slow for the app's server path too (the device copy reads `products` and is unaffected). Candidate fix in SQL: make the parties join hash (e.g. a definer helper or pre-aggregated join), to be measured the same way.

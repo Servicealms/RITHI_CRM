@@ -1670,7 +1670,11 @@ const MODULES = {
             '0507_product_status_spares.sql',
             // Installation calls left out; engineer and call status for the
             // search (0508).
-            '0508_product_status_no_installation.sql'],
+            '0508_product_status_no_installation.sql',
+            // One spelling for a PM call's type, "P M VISIT", on every table
+            // with a call_type (0509). Here because it reaches call_history and
+            // dccr_history_import, created by later modules.
+            '0509_pm_call_type_uniform.sql'],
   },
   feedback_checks: {
     title: 'Feedback Without a Report',

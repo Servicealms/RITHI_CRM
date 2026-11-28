@@ -2226,7 +2226,7 @@ with checks(sort_order, bundle, provides, present) as (
     (348, 'Objective: the Total column is calculated', 'objective_total() and the trigger zx_quality_objectives_total (0428): a calculated objective''s Total is the sum of its months (FFR count) or the average of the months that carry a figure (every percentage), restated whenever a month changes; a typed objective keeps its typed Total. NO means the Total column still shows the figure typed in from the sheet. Restore: objective.sql (0428)',
         (to_regprocedure('public.objective_total(public.quality_objectives)') is not null
      and exists (select 1 from pg_trigger where tgname = 'zx_quality_objectives_total' and tgrelid = to_regclass('public.quality_objectives')))),
-    (349, 'Call History: the calls before RITHI, kept apart', 'call_history (0429): row-level security on, read like a call, written with bulk.upload, deleted only by a holder of call_history.delete (0504, a whole upload at a time), never read or deleted through the public key, keyed by UC No. + Call No., and carrying no trigger but the loader stamp, the source / year / duplicate rule (0432) and the register it fills on its own row (0451) -- so nothing is created from a historical call. NO means the Call History upload in Bulk Uploads cannot load. Restore: daily_review.sql (0429)',
+    (349, 'Call History: the calls before RITHI, kept apart', 'call_history (0429): row-level security on, read like a call, written with bulk.upload, deleted only by a holder of call_history.delete (0504, a whole upload at a time), never read or deleted through the public key, keyed by UC No. + Call No., and carrying no trigger but the loader stamp, the source / year / duplicate rule (0432) and the register it fills on its own row (0451) and the PM call-type spelling (0509) -- so nothing is created from a historical call. NO means the Call History upload in Bulk Uploads cannot load. Restore: daily_review.sql (0429)',
         (to_regclass('public.call_history') is not null
      and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.call_history')), false)
      and to_regclass('public.call_history_key') is not null
@@ -2238,7 +2238,7 @@ with checks(sort_order, bundle, provides, present) as (
      and not coalesce(has_table_privilege('anon', 'public.call_history', 'delete'), true)
      and not coalesce(has_table_privilege('anon', 'public.call_history', 'select'), true)
      and (select count(*) from pg_trigger where tgrelid = to_regclass('public.call_history') and not tgisinternal
-            and tgname not in ('call_history_stamp', 'call_history_year_default', 'call_history_zz_keep_latest', 'call_history_register', 'zzz_sys_stamp') and tgname not like 'record_audit%') = 0)),
+            and tgname not in ('call_history_stamp', 'call_history_year_default', 'call_history_zz_keep_latest', 'call_history_register', 'a0_call_type_uniform', 'zzz_sys_stamp') and tgname not like 'record_audit%') = 0)),
     (350, 'The old DCCR register keeps its calls as history, in DCCR History', 'dccr_history_apply (0496) keeps each call in dccr_call_history -- never call_history -- and files no visit, and _dccr_failure_calls (0497) counts a DCCR History row with an imported review as a failure, so the DCCR history stays out of the live tables and out of Call History without moving a Recent Failure Rate. NO means a DCCR-history load still files calls into Call History or a live register, or the failure rates read Call History. Restore: daily_review.sql (0496), objective.sql (0497)',
         (coalesce((select p.prosrc like '%insert into public.dccr_call_history%' and p.prosrc not like '%insert into public.call_history%'
                           and p.prosrc not like '%insert into public.reports%'
@@ -2536,7 +2536,12 @@ with checks(sort_order, bundle, provides, present) as (
         and exists (select 1 from pg_policy where polrelid = to_regclass('public.call_history') and polname = 'ch_delete'
                      and pg_get_expr(polqual, polrelid) like '%call_history.delete%')
         and has_table_privilege('authenticated', 'public.call_history', 'delete')
-        and not has_table_privilege('anon', 'public.call_history', 'delete'))
+        and not has_table_privilege('anon', 'public.call_history', 'delete')),
+    (413, 'A PM call type is stored as P M VISIT', 'uniform_call_type() and the a0_call_type_uniform trigger on every table with a call_type (0509, the user 2026-11-28: "Call Type = PM should be made uniform to P M VISIT in all Places"): "PM" and "PM VISIT" are stored "P M VISIT"; a combined type such as "P M VISIT & FIELD" is left alone. NO means the function or a trigger is missing, or a PM call still reads "PM" / "PM VISIT". Restore: product_database_2.sql (0509)',
+        to_regprocedure('public.uniform_call_type(text)') is not null
+        and exists (select 1 from pg_trigger where tgname = 'a0_call_type_uniform' and tgrelid = to_regclass('public.pm_calls'))
+        and exists (select 1 from pg_trigger where tgname = 'a0_call_type_uniform' and tgrelid = to_regclass('public.feedback'))
+        and not exists (select 1 from public.pm_calls where replace(upper(coalesce(call_type, '')), ' ', '') in ('PM', 'PMVISIT') and call_type <> 'P M VISIT'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,
