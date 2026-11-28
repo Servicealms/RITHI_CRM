@@ -880,7 +880,7 @@ export const PERM_TREE: PermHeader[] = [
   { title: 'Administration', pages: [
     { path: '/missing-visit-reports', label: 'Solved Without a Report', actions: [] },
     // The update asks what "Update Product Details" asks; the report, export.data.
-    { path: '/product-status-check', label: 'Product Status Check', actions: ['calls.edit', 'calls.edit.customer', 'export.data'] },
+    { path: '/product-status-check', label: 'Product Status Check', actions: ['calls.edit', 'calls.edit.customer', 'export.data', 'pm.cancel'] },
     { path: '/tracker', label: 'Tracker', actions: ['tracker.delete'] },
     { path: '/roles', label: 'Roles & Permissions', actions: ['rbac.manage'] },
     { path: '/audit', label: 'Audit Log', actions: ['audit.view'] },

@@ -129,6 +129,10 @@ function _dispatchGet(e) {
   if (action === 'dccrmirror') return dccrMirror();
   if (action === 'dccrinstall') return installDccrMirror();
   if (action === 'dccrremove') return removeDccrMirror();
+  // Product Database mirror, the same three (see PRODUCT DATABASE MIRROR).
+  if (action === 'pdbmirror') return productDbMirror();
+  if (action === 'pdbinstall') return installProductDbMirror();
+  if (action === 'pdbremove') return removeProductDbMirror();
   if (action === 'getview') return { ok: true, view: _getView(e.parameter.key) };
   if (action === 'setview') return _setView(e.parameter.key, e.parameter.data);
   // Writes are also accepted over GET (JSONP) so they work when the browser
@@ -1764,6 +1768,201 @@ function _dccrStatus(outcome, rows, started, err) {
     sh.getRange(2, 1, 1, 6).setValues([[
       Utilities.formatDate(started, Session.getScriptTimeZone(), 'dd-MMM-yyyy HH:mm:ss'),
       outcome, rows, secs, _dccrAuthUsed || '(not reached)', err || '',
+    ]]);
+    var extra = sh.getLastRow() - (DCCR_STATUS_KEEP + 1);
+    if (extra > 0) sh.deleteRows(DCCR_STATUS_KEEP + 2, extra);
+  } catch (e) {
+    // The status tab failing must not take the mirror down with it.
+  }
+}
+
+// ===========================================================================
+// PRODUCT DATABASE MIRROR — the install base, written to the DCCR mirror's
+// spreadsheet beside it (the user, 2026-11-28: "Product Database Mirror -
+// Similar to DCCR Mirror"; "Same SpreadSheet as DCCR_Mirror"; "Along with
+// DCCR_Mirror"; "Added Tab - ProductDB_Mirror").
+//
+// SAME SIGN-IN, SAME SCHEDULE, OWN TRIGGERS. It reads with _dccrAuth() -- the
+// DCCR_EMAIL login (or the service key) -- so that login must be able to read
+// the Product Database. It runs at the DCCR hours, but on triggers of its own,
+// because Apps Script gives each execution six minutes and 20,000 machines
+// should not share them with the review register.
+//
+// It reads `product_database` (0235), the view the Product Database screen
+// reads, so Item Status and Service Engineer are TODAY's, worked out the same
+// way, and each column falls back to the file's own value in `extra` exactly
+// as productRowToSheet() in src/lib/supabase.ts does.
+// ===========================================================================
+var PDB_MIRROR_TAB = 'ProductDB_Mirror';
+var PDB_STATUS_TAB = 'ProductDB_Mirror_Status';
+var PDB_VIEW  = 'product_database';
+var PDB_ORDER = 'id.asc';
+
+// THE USER'S 30 HEADINGS, IN THEIR ORDER (2026-11-28). [heading, column,
+// extra-key]. "Open Call" is not a field of the Product Database: written
+// BLANK, keeping the heading so the layout is the one asked for.
+var PDB_COLUMNS = [
+  ['Open Call', '', ''],
+  ['Item Details Long', 'item_details_long', 'Item Details Long'],
+  ['Item Details', 'item_details', 'Item Details'],
+  ['Party Name', 'party_name', ''],
+  ['Sold Through', 'sold_through', 'Sold Through'],
+  ['State', 'state', 'State'],
+  ['City', 'city', 'City'],
+  ['Address', 'address', 'Address'],
+  ['Item Code', 'item_code', 'Item Code'],
+  ['Item Name', 'item_name', ''],
+  ['Item Serial Number', 'serial_number', ''],
+  ['PO No.', 'po_no', 'PO No.'],
+  ['PO Date', 'po_date', 'PO Date'],
+  ['Warranty Number', 'warranty_number', ''],
+  ['Warranty Start Date', 'warranty_start', ''],
+  ['Warranty End Date', 'warranty_end', ''],
+  ['Warranty Status', 'warranty_status_keyed', 'Warranty Status'],
+  ['Contract Number', 'contract_number', ''],
+  ['Contract Start Date', 'contract_start', ''],
+  ['Contract End Date', 'contract_end', ''],
+  ['Contract Type', 'contract_type', ''],
+  ['Contract Status', 'contract_status_keyed', 'Contract Status'],
+  ['PM Visits', 'pm_visits', 'PM Visits'],
+  ['Other Details', 'other_details', 'Other Details'],
+  ['Service Engineer', 'service_engineer', 'Service Engineer'],
+  ['Item Status', 'item_status', ''],
+  ['ProdFinal', 'prod_final', 'ProdFinal'],
+  ['INST Call', 'inst_call', 'INST Call'],
+  ['INST Date', 'inst_date', 'INST Date'],
+  ['Report', 'report', 'Report'],
+];
+var PDB_DATE_HEADS = ['PO Date', 'Warranty Start Date', 'Warranty End Date',
+                      'Contract Start Date', 'Contract End Date', 'INST Date'];
+
+/** The entry point the time-driven triggers call. */
+function productDbMirror() {
+  var started = new Date();
+  try {
+    var rows = _pdbFetchAll();
+    var written = _pdbWrite(rows);
+    _pdbStatus('OK', written, started, '');
+    return { ok: true, rows: written };
+  } catch (err) {
+    _pdbStatus('FAILED', 0, started, String(err));
+    throw err;
+  }
+}
+
+/** Create its daily triggers at the DCCR hours. Run ONCE, by hand. */
+function installProductDbMirror() {
+  var made = [];
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'productDbMirror') ScriptApp.deleteTrigger(t);
+  });
+  DCCR_HOURS.forEach(function (h) {
+    ScriptApp.newTrigger('productDbMirror').timeBased().atHour(h).nearMinute(0).everyDays(1).create();
+    made.push(h + ':00');
+  });
+  return { ok: true, hours: made, timezone: Session.getScriptTimeZone() };
+}
+
+/** Remove them again. */
+function removeProductDbMirror() {
+  var n = 0;
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'productDbMirror') { ScriptApp.deleteTrigger(t); n++; }
+  });
+  return { ok: true, removed: n };
+}
+
+function _pdbFetchAll() {
+  var auth = _dccrAuth();
+  _pdbAuthUsed = auth.as;
+  var out = [];
+  for (var from = 0; ; from += DCCR_PAGE) {
+    var res = UrlFetchApp.fetch(
+      auth.url + '/rest/v1/' + PDB_VIEW + '?select=*&order=' + encodeURIComponent(PDB_ORDER),
+      {
+        method: 'get',
+        headers: {
+          apikey: auth.apikey,
+          Authorization: 'Bearer ' + auth.bearer,
+          Range: from + '-' + (from + DCCR_PAGE - 1),
+          'Range-Unit': 'items',
+        },
+        muteHttpExceptions: true,
+      });
+    var code = res.getResponseCode();
+    if (code !== 200 && code !== 206) {
+      throw new Error('Supabase answered ' + code + ': ' + res.getContentText().slice(0, 300));
+    }
+    var page = _parse(res.getContentText()) || [];
+    out = out.concat(page);
+    if (page.length < DCCR_PAGE) break;   // a SHORT page is the only end signal
+    if (from / DCCR_PAGE > 200) break;    // a guard: 200,000 machines
+  }
+  return out;
+}
+var _pdbAuthUsed = '';
+
+// A REAL DATE ONLY WHERE THE VALUE IS ISO (yyyy-mm-dd...). A value from the
+// file in another shape is written as it stands: `new Date('03/12/2024')` reads
+// it month-first, and a wrong date is worse than the text of the right one.
+function _pdbDate(v) {
+  var s = String(v == null ? '' : v).trim();
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) { var d = new Date(s); if (!isNaN(d.getTime())) return d; }
+  return s;
+}
+
+function _pdbWrite(rows) {
+  var ss = SpreadsheetApp.openById(DCCR_MIRROR_ID);
+  var sh = ss.getSheetByName(PDB_MIRROR_TAB) || ss.insertSheet(PDB_MIRROR_TAB);
+  var heads = PDB_COLUMNS.map(function (c) { return c[0]; });
+  var grid = [heads];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var ex = r.extra || {};
+    var line = [];
+    for (var c = 0; c < PDB_COLUMNS.length; c++) {
+      var col = PDB_COLUMNS[c][1], key = PDB_COLUMNS[c][2];
+      var v = col ? r[col] : '';
+      if ((v === undefined || v === null || v === '') && key) v = ex[key];
+      if (v === undefined || v === null) v = '';
+      if (PDB_DATE_HEADS.indexOf(heads[c]) >= 0) v = _pdbDate(v);
+      else if (typeof v === 'object') v = JSON.stringify(v);
+      line.push(v);
+    }
+    grid.push(line);
+  }
+  // CLEARED AND REWRITTEN WHOLE, as the DCCR tab: a machine corrected at source
+  // changes a row that already exists.
+  var lastRow = sh.getLastRow();
+  var lastCol = sh.getLastColumn();
+  if (lastRow > 0 && lastCol > 0) sh.getRange(1, 1, lastRow, Math.max(lastCol, heads.length)).clearContent();
+  // A serial of digits must stay text, or Sheets drops its leading zeros.
+  if (grid.length > 1) sh.getRange(2, heads.indexOf('Item Serial Number') + 1, grid.length - 1, 1).setNumberFormat('@');
+  sh.getRange(1, 1, grid.length, heads.length).setValues(grid);
+  if (grid.length > 1) {
+    PDB_DATE_HEADS.forEach(function (h) {
+      sh.getRange(2, heads.indexOf(h) + 1, grid.length - 1, 1).setNumberFormat('dd-mmm-yyyy');
+    });
+  }
+  sh.setFrozenRows(1);
+  return rows.length;
+}
+
+function _pdbStatus(outcome, rows, started, err) {
+  try {
+    var ss = SpreadsheetApp.openById(DCCR_MIRROR_ID);
+    var sh = ss.getSheetByName(PDB_STATUS_TAB) || ss.insertSheet(PDB_STATUS_TAB);
+    if (sh.getLastRow() === 0) {
+      sh.appendRow(['Run at', 'Outcome', 'Rows written', 'Seconds', 'Read as', 'Error']);
+      sh.setFrozenRows(1);
+    }
+    var secs = Math.round((new Date().getTime() - started.getTime()) / 100) / 10;
+    sh.insertRowAfter(1);
+    sh.getRange(2, 1, 1, 6).setValues([[
+      Utilities.formatDate(started, Session.getScriptTimeZone(), 'dd-MMM-yyyy HH:mm:ss'),
+      outcome, rows, secs, _pdbAuthUsed || '(not reached)', err || '',
     ]]);
     var extra = sh.getLastRow() - (DCCR_STATUS_KEEP + 1);
     if (extra > 0) sh.deleteRows(DCCR_STATUS_KEEP + 2, extra);

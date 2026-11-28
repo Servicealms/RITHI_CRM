@@ -63,7 +63,7 @@ import { TRAINING_METHODOLOGY as TRAINING_METHODOLOGY_FOR_CHECK, TRAINING_FORM a
 import { parseTrainingDoc as parseTrainingDocForCheck } from '../src/lib/trainingDoc';
 import { unassignedScreens as unassignedScreensForCheck, coverage as coverageForCheck } from '../src/lib/validationDoc';
 import { RISKS as RISKS_FOR_DOC_CHECK } from '../src/lib/validation';
-import { financialImpact, isLateContract } from '../src/lib/productStatus';
+import { financialImpact, isLateContract, isLateWarranty } from '../src/lib/productStatus';
 
 let fail = 0;
 // CODE ONLY, COMMENTS STRIPPED.
@@ -11202,6 +11202,8 @@ console.log('\n-- Product Status Check: the financial rule --');
   eq('the report note reads as a late contract', isLateContract('Contract entry made after the call was registered'), true);
   eq('a late WARRANTY note is not a late contract', isLateContract('Warranty entry made after the call was registered'), false);
   eq('no note is not a late contract', isLateContract(''), false);
+  eq('the report note reads as a late warranty', isLateWarranty('Warranty entry made after the call was registered'), true);
+  eq('a late contract note is not a late warranty', isLateWarranty('Contract entry made after the call was registered'), false);
 }
 
 console.log(fail ? `\n${fail} FAILED\n` : '\nall passed\n');
