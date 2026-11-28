@@ -9,8 +9,9 @@ import { xlsxDownload, xlsxCell, xlsxText } from '../lib/xlsx';
 import { formatDay, formatDayTime, todayLocal } from '../lib/dates';
 import { logAudit } from '../lib/audit';
 import { COMPLETE } from '../lib/exportscope';
-import { financialImpact, isLateContract } from '../lib/productStatus';
-import { supabaseConfigured, productStatusReport, fixProductStatus, type ProductStatusRow } from '../lib/supabase';
+import { financialImpact, isLateContract, isLateWarranty } from '../lib/productStatus';
+import { callFamily } from '../lib/calltype';
+import { supabaseConfigured, productStatusReport, fixProductStatus, cancelCall, type ProductStatusRow } from '../lib/supabase';
 
 // ===========================================================================
 // PRODUCT STATUS CHECK (0506; NAR-031). Every call's Item Status against its
@@ -25,14 +26,25 @@ import { supabaseConfigured, productStatusReport, fixProductStatus, type Product
 
 type Row = ProductStatusRow & {
   id: string; group: string; charge: string; impact: boolean; impact_note: string;
+  // A WARRANTY ENTERED AFTER A PM CALL (the user, 2026-11-28: "The Call should
+  // be Cancelled ideally -- So give me an Option to Cancel the Call if its a PM
+  // Call"). Only an open PM call: cancel_call() refuses any other state.
+  pm_cancel: boolean; suggestion: string;
 };
+const OPEN_STATES = ['', 'Unattended', 'Unsolved'];
 // THE FINANCIAL RULE (the user, 2026-11-28) -- productStatus.ts, tested in check:ui.
+const lateWarrantyPm = (r: ProductStatusRow) => {
+  if (!isLateWarranty(r.late_note) || callFamily(r.register) !== 'pm') return { pm_cancel: false, suggestion: '' };
+  const open = OPEN_STATES.includes(String(r.call_state ?? '').trim());
+  return { pm_cancel: open, suggestion: open ? 'Cancel the PM call' : `Cancel the PM call — not possible, it is ${r.call_state}` };
+};
 const shape = (r: ProductStatusRow, i: number): Row => {
   const j = financialImpact(r.stored_status, r.correct_status, r.spares_requested ?? 0, r.spares_consumed ?? 0, isLateContract(r.late_note));
   return {
     ...r, id: `${r.ucn}-${i}`,
     group: `${r.stored_status || '(blank)'} → ${r.correct_status}`,
     charge: j.charge, impact: j.impact, impact_note: j.note,
+    ...lateWarrantyPm(r),
   };
 };
 
@@ -57,6 +69,7 @@ const COLUMNS: { key: keyof ProductStatusRow; header: string; date?: 'day' | 'ti
   { key: 'charge' as keyof ProductStatusRow, header: 'Spare charging (now → at registration)' },
   { key: 'impact_note' as keyof ProductStatusRow, header: 'Financial impact' },
   { key: 'spare_request_refs', header: 'Spare requests (OR No.)' },
+  { key: 'suggestion' as keyof ProductStatusRow, header: 'Suggested action' },
 ];
 
 // NOTE FILTER (the user, 2026-11-28: "Give me a Filter for Note - Drop Down"):
@@ -67,6 +80,7 @@ export function ProductStatusCheck() {
   const { can } = useAuth();
   const mayFix = can('calls.edit') || can('calls.edit.customer');
   const mayExport = can('export.data');
+  const mayCancelPm = can('pm.cancel');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
@@ -80,11 +94,11 @@ export function ProductStatusCheck() {
   // fragments; Product, Engineer and Call Status picked from what the report
   // holds and matched whole; Global across the main columns. The whole report
   // is already on the screen, so it filters here, at once.
-  const BLANK = { ucn: '', product: '', serial: '', party: '', engineer: '', status: '', note: '', q: '' };
+  const BLANK = { ucn: '', type: '', product: '', serial: '', party: '', engineer: '', status: '', note: '', q: '' };
   const [hs, setHs] = useState(BLANK);
   const setHs1 = (k: keyof typeof BLANK, v: string) => setHs((c) => ({ ...c, [k]: v }));
   const hsSet = Object.values(hs).some((v) => v.trim() !== '');
-  const pickOf = (k: 'product_name' | 'engineer' | 'call_state' | 'late_note') =>
+  const pickOf = (k: 'register' | 'product_name' | 'engineer' | 'call_state' | 'late_note') =>
     [...new Set((rows ?? []).map((r) => String(r[k] ?? '').trim()).filter(Boolean))].sort();
 
   const check = async () => {
@@ -105,7 +119,7 @@ export function ProductStatusCheck() {
     return (rows ?? []).filter((r) =>
       (groups.size === 0 || groups.has(r.group))
       && (impactView === 'all' || (impactView === 'impact' ? r.impact : !r.impact))
-      && has(r.ucn, hs.ucn) && is(r.product_name, hs.product) && has(r.serial, hs.serial) && has(r.party_name, hs.party)
+      && has(r.ucn, hs.ucn) && is(r.register, hs.type) && is(r.product_name, hs.product) && has(r.serial, hs.serial) && has(r.party_name, hs.party)
       && is(r.engineer, hs.engineer) && is(r.call_state, hs.status)
       && (!hs.note || (hs.note === NO_NOTE ? !String(r.late_note ?? '').trim() : is(r.late_note, hs.note)))
       && (!q || [r.ucn, r.party_name, r.product_name, r.serial, r.engineer, r.cover_ref, r.late_ref, r.spare_request_refs]
@@ -161,6 +175,31 @@ export function ProductStatusCheck() {
     logAudit({ action: 'report.product_status_check', meta: { rows: rows.length, kind } });
   };
 
+  // CANCEL THE TICKED PM CALLS whose warranty was entered after them. Each goes
+  // through cancel_call(), which asks pm.cancel and refuses a call that is not
+  // Unattended or Unsolved; the call, its visits and spares are kept.
+  const pmToCancel = pickedRows.filter((r) => r.pm_cancel);
+  const cancelPicked = async () => {
+    const chosen = [...new Map(pmToCancel.map((r) => [r.ucn, r])).values()];
+    if (!chosen.length || !mayCancelPm) return;
+    const reason = prompt(`Cancel ${chosen.length.toLocaleString()} PM call${chosen.length === 1 ? '' : 's'} whose warranty was entered after the call was registered?\n\nThe calls are kept and read Cancelled. Reason:`,
+      'Warranty entered after the PM call was registered (Product Status Check)');
+    if (reason === null || !reason.trim()) return;
+    let done = 0; const failed: string[] = [];
+    try {
+      for (let i = 0; i < chosen.length; i++) {
+        setBusy(`Cancelling ${i + 1} / ${chosen.length.toLocaleString()}…`);
+        const r = await cancelCall(chosen[i].ucn, reason.trim());
+        if (r.ok) done += 1; else failed.push(`${chosen[i].ucn}: ${r.error}`);
+      }
+      logAudit({ action: 'product_status.cancel_pm', meta: { cancelled: done, failed: failed.length } });
+      setMsg({ tone: failed.length ? 'error' : 'ok', text: `${done.toLocaleString()} PM call${done === 1 ? '' : 's'} cancelled.${failed.length ? ` ${failed.length} not: ${failed.slice(0, 5).join(' · ')}${failed.length > 5 ? ' …' : ''}` : ''}` });
+    } finally {
+      setBusy('');
+      await check();
+    }
+  };
+
   // ONLY THE TICKED CALLS (the user, 2026-11-28: "Give me option to Change only
   // Specific Calls").
   const fixPicked = async () => {
@@ -202,6 +241,10 @@ export function ProductStatusCheck() {
           {mayFix
             ? <button className="btn btn-danger" disabled={!pickedRows.length || !!busy} onClick={() => void fixPicked()}>✔ Update selected {pickedRows.length ? pickedRows.length.toLocaleString() : ''}</button>
             : <span className="muted" style={{ fontSize: 12 }}>Updating needs Edit call (or Edit customer &amp; product) on Roles &amp; Permissions.</span>}
+          {mayCancelPm && rows?.some((r) => r.pm_cancel) && (
+            <button className="btn btn-danger" disabled={!pmToCancel.length || !!busy} onClick={() => void cancelPicked()}
+              title="PM calls whose warranty was entered after the call was registered">✖ Cancel selected PM calls {pmToCancel.length ? pmToCancel.length.toLocaleString() : ''}</button>
+          )}
           {busy && <span className="muted">{busy}</span>}
         </div>
         {msg && <div className={`sheet-banner ${msg.tone === 'ok' ? 'sheet-banner-ok' : 'sheet-banner-error'}`} style={{ marginTop: 10 }}><span>{msg.text}</span></div>}
@@ -218,6 +261,7 @@ export function ProductStatusCheck() {
           <div style={{ marginTop: 10, display: 'grid', gap: 8 }}>
             <div className="call-search call-search-compact">
               <input className="input" placeholder="UCN No" value={hs.ucn} onChange={(e) => setHs1('ucn', e.target.value)} />
+              <SelectPicker className="call-search-status" value={hs.type} onChange={(v) => setHs1('type', v)} placeholder="Call Type" options={pickOf('register')} />
               <SelectPicker className="call-search-product" value={hs.product} onChange={(v) => setHs1('product', v)} placeholder="Product" options={pickOf('product_name')} />
               <input className="input" placeholder="Serial" value={hs.serial} onChange={(e) => setHs1('serial', e.target.value)} />
               <input className="input" placeholder="Party" value={hs.party} onChange={(e) => setHs1('party', e.target.value)} />
@@ -250,6 +294,9 @@ export function ProductStatusCheck() {
               <button className="btn btn-sm" disabled={!shown.length} onClick={() => setPicked(new Set(shown.map((r) => r.id)))}>☑ Select all shown ({shown.length.toLocaleString()})</button>
               <button className="btn btn-sm" disabled={!shown.some((r) => !r.impact)}
                 onClick={() => setPicked(new Set(shown.filter((r) => !r.impact).map((r) => r.id)))}>☑ Select shown with no financial impact</button>
+              {mayCancelPm && rows.some((r) => r.pm_cancel) && (
+                <button className="btn btn-sm" onClick={() => setPicked(new Set(shown.filter((r) => r.pm_cancel).map((r) => r.id)))}>☑ Select PM calls to cancel ({shown.filter((r) => r.pm_cancel).length.toLocaleString()})</button>
+              )}
               <button className="btn btn-ghost btn-sm" disabled={!picked.size} onClick={() => setPicked(new Set())}>Clear selection</button>
               <span className="muted" style={{ fontSize: 12 }}>{picked.size.toLocaleString()} selected</span>
             </div>
@@ -258,7 +305,7 @@ export function ProductStatusCheck() {
       </SectionCard>
       <div style={{ height: 12 }} />
       <DataTable<Row> columns={cols} rows={shown} getRowId={(r) => r.id} storageKey="product-status-check"
-        selectable={mayFix} selected={picked} onSelectedChange={setPicked}
+        selectable={mayFix || mayCancelPm} selected={picked} onSelectedChange={setPicked}
         emptyText={busy ? 'Checking…' : rows ? 'Every call’s status matches its cover at registration.' : 'Press “Check every call”.'} />
     </div>
   );

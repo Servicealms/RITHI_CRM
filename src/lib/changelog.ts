@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.322',
+    date: '2026-11-28',
+    title: 'Product Status Check: cancel PM calls, Call Type filter; Product Database mirror',
+    changes: [
+      'Product Status Check: a PM call whose warranty was entered after the call was registered now reads "Cancel the PM call" under Suggested action. Tick them (or "Select PM calls to cancel") and press "Cancel selected PM calls" — each is cancelled with a reason, kept, and reads Cancelled. Needs Cancel a PM call on Roles & Permissions. A PM call already solved cannot be cancelled and says so.',
+      'Product Status Check: a Call Type drop-down in the search row.',
+      'Product Database mirror: the install base is written to the ProductDB_Mirror tab of the DCCR mirror spreadsheet, at the same times as DCCR_Mirror, in the 30 columns asked for. It starts once the CallReg script is redeployed and its triggers are installed.',
+    ],
+  },
+  {
     version: '0.10.321',
     date: '2026-11-28',
     title: 'Product Status Check: a contract entered late is not a financial impact',

@@ -52,3 +52,4 @@ export function financialImpact(stored: string, correct: string, sparesRequested
 
 // The report's note names a late CONTRACT entry this way (0508's report: kind || ' entry made after ...').
 export const isLateContract = (lateNote: string | null | undefined) => /^contract entry\b/i.test(String(lateNote ?? '').trim());
+export const isLateWarranty = (lateNote: string | null | undefined) => /^warranty entry\b/i.test(String(lateNote ?? '').trim());

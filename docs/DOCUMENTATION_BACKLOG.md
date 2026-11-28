@@ -23,6 +23,12 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.322 — PSC: cancel late-warranty PM calls, Call Type filter; Product Database mirror (2026-11-28)
+- Product Status Check: a row whose Note is a late WARRANTY entry on a PM call (callFamily) reads "Suggested action: Cancel the PM call" (open calls only — Unattended/Unsolved; otherwise "not possible, it is <state>"). "Cancel selected PM calls" cancels the ticked ones through cancel_call() with a reason (default "Warranty entered after the PM call was registered (Product Status Check)"); needs pm.cancel, added to the screen's PERM_TREE row. Installation calls are not on this screen (0508), so the user's "I will look into the details" needs nothing here. Late warranty on a Field call: unchanged (impact rule applies).
+- Product Status Check: Call Type drop-down (register / call_type), matched whole.
+- Product Database mirror (apps-script/CallReg.gs, productDbMirror): reads `product_database` (select=*, id.asc, pages of 1,000, extra fallbacks as productRowToSheet), writes tab ProductDB_Mirror of the DCCR mirror spreadsheet, cleared and rewritten; 30 columns in the user's order; "Open Call" written blank (not a Product Database field — awaiting the user); dates as real dates only where ISO; serial column as text. Own triggers at DCCR_HOURS (installProductDbMirror / removeProductDbMirror; actions pdbmirror/pdbinstall/pdbremove); status tab ProductDB_Mirror_Status. Signs in as DCCR_EMAIL, so that login must read the Product Database.
+- Write up: HOW_TO_USE Product Status Check (cancel, Call Type); the DCCR mirror section (second tab, install step).
+
 ## v0.10.321 — Product Status Check: late contract is non-impacting (2026-11-28)
 - Second exception to the financial rule: an impact case (WGP/CMC → OGP/AMC with spares) is NON-IMPACTING when a CONTRACT covering the registration date was entered after the call (the report's Note reads "Contract entry made after…"). A late WARRANTY entry does not qualify. `financialImpact(…, lateContract)` + `isLateContract(note)` in productStatus.ts; check:ui cases.
 - Write up: HOW_TO_USE Product Status Check financial rule; NAR-031 text if it states the rule.
