@@ -1940,27 +1940,31 @@ function _pdbWriteTarget(t, lines) {
   (t.item_names || []).forEach(function (n) { want[String(n || '').trim().toLowerCase()] = true; });
   var any = Object.keys(want).length === 0;   // none chosen = every product
   var heads = PDB_COLUMNS.map(function (c) { return c[0]; });
-  var grid = [heads];
+  var body = [];
   for (var i = 0; i < lines.length; i++) {
     var l = lines[i];
     if (!any && !want[l.item]) continue;
     if (t.needs_address && !l.address) continue;
-    grid.push(l.cells);
+    body.push(l.cells);
   }
   var ss = SpreadsheetApp.openById(_pdbSheetId(t.spreadsheet));
   var sh = ss.getSheetByName(t.tab_name) || ss.insertSheet(t.tab_name);
-  // THE TAB HOLDS ONLY THE MIRROR'S DATA (the user), so it is cleared whole and
-  // rewritten, never appended: a corrected machine changes a row that exists.
-  sh.clearContents();
-  if (grid.length > 1) sh.getRange(2, heads.indexOf('Item Serial Number') + 1, grid.length - 1, 1).setNumberFormat('@');
-  sh.getRange(1, 1, grid.length, heads.length).setValues(grid);
-  if (grid.length > 1) {
+  // ROW 1 IS NEVER TOUCHED (the user, 2026-11-28: "dont touch Row 1, Paste it
+  // from Row 2"): the sheet's own heading row stays exactly as it is. Only
+  // rows 2 onwards are cleared and rewritten -- never appended, since a
+  // corrected machine changes a row that already exists -- and the clear
+  // reaches the old last row, so a shorter run leaves no stale tail.
+  var lastRow = sh.getLastRow();
+  var width = Math.max(sh.getLastColumn(), heads.length);
+  if (lastRow >= 2) sh.getRange(2, 1, lastRow - 1, width).clearContent();
+  if (body.length) {
+    sh.getRange(2, heads.indexOf('Item Serial Number') + 1, body.length, 1).setNumberFormat('@');
+    sh.getRange(2, 1, body.length, heads.length).setValues(body);
     PDB_DATE_HEADS.forEach(function (h) {
-      sh.getRange(2, heads.indexOf(h) + 1, grid.length - 1, 1).setNumberFormat('dd-mmm-yyyy');
+      sh.getRange(2, heads.indexOf(h) + 1, body.length, 1).setNumberFormat('dd-mmm-yyyy');
     });
   }
-  sh.setFrozenRows(1);
-  return grid.length - 1;
+  return body.length;
 }
 
 /** Create its daily triggers at the DCCR hours. Run ONCE, by hand. */

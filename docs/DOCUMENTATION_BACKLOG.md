@@ -23,6 +23,9 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.332 — Mirror leaves row 1 alone (2026-11-28)
+- `_pdbWriteTarget`: no heading written, no setFrozenRows; clears rows 2..lastRow (width max(lastColumn, 16)) and writes the machines from row 2. Card text says so.
+
 ## v0.10.331 — CallReg redeployed (2026-11-28)
 - New /exec URL in DEFAULT_SHEETS_URL; DEFAULT_URL_VERSION 18 -> 19.
 
