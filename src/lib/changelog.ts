@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.320',
+    date: '2026-11-28',
+    title: 'Product Status Check: filter by Note',
+    changes: [
+      'Product Status Check: a Note drop-down in the search row — pick "Contract entry made after the call was registered", "Warranty entry made after the call was registered", or "(No note)" for the calls with neither.',
+    ],
+  },
+  {
     version: '0.10.319',
     date: '2026-11-28',
     title: 'Product Status Check: no installation calls; the Field Call search',

@@ -59,6 +59,10 @@ const COLUMNS: { key: keyof ProductStatusRow; header: string; date?: 'day' | 'ti
   { key: 'spare_request_refs', header: 'Spare requests (OR No.)' },
 ];
 
+// NOTE FILTER (the user, 2026-11-28: "Give me a Filter for Note - Drop Down"):
+// the notes the report holds, plus NO_NOTE for the calls with none.
+const NO_NOTE = '(No note)';
+
 export function ProductStatusCheck() {
   const { can } = useAuth();
   const mayFix = can('calls.edit') || can('calls.edit.customer');
@@ -76,11 +80,11 @@ export function ProductStatusCheck() {
   // fragments; Product, Engineer and Call Status picked from what the report
   // holds and matched whole; Global across the main columns. The whole report
   // is already on the screen, so it filters here, at once.
-  const BLANK = { ucn: '', product: '', serial: '', party: '', engineer: '', status: '', q: '' };
+  const BLANK = { ucn: '', product: '', serial: '', party: '', engineer: '', status: '', note: '', q: '' };
   const [hs, setHs] = useState(BLANK);
   const setHs1 = (k: keyof typeof BLANK, v: string) => setHs((c) => ({ ...c, [k]: v }));
   const hsSet = Object.values(hs).some((v) => v.trim() !== '');
-  const pickOf = (k: 'product_name' | 'engineer' | 'call_state') =>
+  const pickOf = (k: 'product_name' | 'engineer' | 'call_state' | 'late_note') =>
     [...new Set((rows ?? []).map((r) => String(r[k] ?? '').trim()).filter(Boolean))].sort();
 
   const check = async () => {
@@ -103,6 +107,7 @@ export function ProductStatusCheck() {
       && (impactView === 'all' || (impactView === 'impact' ? r.impact : !r.impact))
       && has(r.ucn, hs.ucn) && is(r.product_name, hs.product) && has(r.serial, hs.serial) && has(r.party_name, hs.party)
       && is(r.engineer, hs.engineer) && is(r.call_state, hs.status)
+      && (!hs.note || (hs.note === NO_NOTE ? !String(r.late_note ?? '').trim() : is(r.late_note, hs.note)))
       && (!q || [r.ucn, r.party_name, r.product_name, r.serial, r.engineer, r.cover_ref, r.late_ref, r.spare_request_refs]
         .some((v) => String(v ?? '').toLowerCase().includes(q))));
   }, [rows, groups, impactView, hs]);
@@ -218,6 +223,8 @@ export function ProductStatusCheck() {
               <input className="input" placeholder="Party" value={hs.party} onChange={(e) => setHs1('party', e.target.value)} />
               <SelectPicker className="call-search-engineer" value={hs.engineer} onChange={(v) => setHs1('engineer', v)} placeholder="Engineer" options={pickOf('engineer')} />
               <SelectPicker className="call-search-status" value={hs.status} onChange={(v) => setHs1('status', v)} placeholder="Call Status" options={pickOf('call_state')} />
+              <SelectPicker className="call-search-status" value={hs.note} onChange={(v) => setHs1('note', v)} placeholder="Note"
+                options={[...pickOf('late_note'), ...((rows ?? []).some((r) => !String(r.late_note ?? '').trim()) ? [NO_NOTE] : [])]} />
               <input className="input call-search-global" placeholder="🔎 Global" value={hs.q} onChange={(e) => setHs1('q', e.target.value)} />
               <button className="btn btn-sm btn-ghost" onClick={() => setHs(BLANK)} disabled={!hsSet} title="Clear every search">✕ Reset</button>
             </div>
