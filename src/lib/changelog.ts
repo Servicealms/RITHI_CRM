@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.321',
+    date: '2026-11-28',
+    title: 'Product Status Check: a contract entered late is not a financial impact',
+    changes: [
+      'Product Status Check: when a contract covering the call\'s registration date was entered after the call was registered, the change is now counted as No financial impact — the cover was there, the entry came later. A warranty entered late is not included in this rule.',
+    ],
+  },
+  {
     version: '0.10.320',
     date: '2026-11-28',
     title: 'Product Status Check: filter by Note',
