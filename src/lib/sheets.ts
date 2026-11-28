@@ -21,8 +21,8 @@ const TAB_KEY = 'rithi.sheets.tab';
 // out-of-the-box. Bump DEFAULT_URL_VERSION whenever the URL changes — clients
 // on an older version adopt the new default automatically (their stale saved
 // URL is superseded until they explicitly Save a new one in Settings).
-const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbx37YHXvZxk0UMxzISzfbrBRCzbFMmARGXN9lABWrfM5oMGtxy6NUVsYcahF8n9F8Q2/exec';
-const DEFAULT_URL_VERSION = 16;  // v16: redeployed 08-Oct with the DCCR mirror sending 2026 calls only; v15: redeployed 04-Oct with the DCCR mirror formulas + oldest-first; v14 Save as Google Sheet; v13 the 04-Oct redeploy; v12 carried the DCCR mirror (26-Sep)
+const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbyXNPFCxlWlQwe-XFtBfHbXlinMvh8L72i6MaRgahv_W1URY1CQt-sEEGT5FpHWeauA/exec';
+const DEFAULT_URL_VERSION = 17;  // v17: redeployed 28-Nov with the Product Database mirror; v16: redeployed 08-Oct with the DCCR mirror sending 2026 calls only; v15: redeployed 04-Oct with the DCCR mirror formulas + oldest-first; v14 Save as Google Sheet; v13 the 04-Oct redeploy; v12 carried the DCCR mirror (26-Sep)
                                  //      to the "Reports" shared drive (0.9.326)
 // THE BUMP IS THE WHOLE POINT, not bookkeeping. A device that has ever saved a
 // URL in Settings keeps using it, and an engineer's phone holding the OLD /exec

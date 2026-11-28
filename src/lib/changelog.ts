@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.323',
+    date: '2026-11-28',
+    title: 'The CallReg script redeployed with the Product Database mirror',
+    changes: [
+      'Every device now uses the CallReg script deployed on 28-Nov, which carries the Product Database mirror. No Settings change is needed.',
+    ],
+  },
+  {
     version: '0.10.322',
     date: '2026-11-28',
     title: 'Product Status Check: cancel PM calls, Call Type filter; Product Database mirror',

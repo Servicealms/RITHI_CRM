@@ -23,6 +23,9 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.323 — CallReg redeployed (2026-11-28)
+- New /exec URL baked into DEFAULT_SHEETS_URL; DEFAULT_URL_VERSION 16 → 17 so every client supersedes its stored URL.
+
 ## v0.10.322 — PSC: cancel late-warranty PM calls, Call Type filter; Product Database mirror (2026-11-28)
 - Product Status Check: a row whose Note is a late WARRANTY entry on a PM call (callFamily) reads "Suggested action: Cancel the PM call" (open calls only — Unattended/Unsolved; otherwise "not possible, it is <state>"). "Cancel selected PM calls" cancels the ticked ones through cancel_call() with a reason (default "Warranty entered after the PM call was registered (Product Status Check)"); needs pm.cancel, added to the screen's PERM_TREE row. Installation calls are not on this screen (0508), so the user's "I will look into the details" needs nothing here. Late warranty on a Field call: unchanged (impact rule applies).
 - Product Status Check: Call Type drop-down (register / call_type), matched whole.
