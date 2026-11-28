@@ -1,4 +1,4 @@
-import { readSliced, REGISTER_PAGE } from '../lib/paging';
+import { readSliced, REGISTER_PAGE, nextLoad } from '../lib/paging';
 import { isMissingTable } from '../lib/dberror';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SelectPicker } from '../components/ui/SelectPicker';
@@ -632,9 +632,9 @@ function Movements({
   const [err, setErr] = useState('');
   const [beforeCount, setBeforeCount] = useState(false);
 
-  const fetchPage = async (from: number, engineerKey: string) => {
-    // 2,000 per load, read in slices of 1,000 (PostgREST's cap) -- 2026-11-28.
-    const raw = await readSliced((l, o) => listAllHandstockMovements(l, o, { ...(engineerKey ? { engineerKey } : {}), beforeCount }), from, PAGE);
+  const fetchPage = async (from: number, engineerKey: string, size = PAGE) => {
+    // 2,000 to open, each Load more doubling, read in slices of 1,000 (PostgREST's cap) -- 2026-11-28.
+    const raw = await readSliced((l, o) => listAllHandstockMovements(l, o, { ...(engineerKey ? { engineerKey } : {}), beforeCount }), from, size);
     return raw.map((m, i) => ({ ...asMovement(m), id: `${from + i}` } as MoveRow));
   };
 
@@ -655,8 +655,9 @@ function Movements({
   const loadMore = async () => {
     setBusy(true);
     try {
-      const page = await fetchPage(offset, engineerFilter);
-      setAllMoves((m) => [...m, ...page]); setOffset(offset + page.length); setMore(page.length === PAGE);
+      const step = nextLoad(offset);
+      const page = await fetchPage(offset, engineerFilter, step);
+      setAllMoves((m) => [...m, ...page]); setOffset(offset + page.length); setMore(page.length === step);
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
 

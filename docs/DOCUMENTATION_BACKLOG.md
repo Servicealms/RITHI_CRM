@@ -23,6 +23,11 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.318 — Load more doubles everywhere (2026-11-28)
+- Asked: "Load more used to double each time for all registers" -- asked, chose "Double each time, everywhere".
+- paging.ts nextLoad(loaded) = max(REGISTER_PAGE, loaded): each Load more fetches as many rows as are loaded (read in 1,000-row slices), "more" judged against that step. Applied to every register in v0.10.316's list; FieldCalls l + nextLoad(l); CallReview n*2; PendingCalls / RequestCallRegistration limit*2; CallHistory size max(PAGE, loaded); CoverRegister step*2 again (check:ui assertion restored).
+- Write up: HOW_TO_USE (registers open with 2,000; Load more doubles).
+
 ## v0.10.317 — Product Status Check: the financial rule (2026-11-28)
 - The user's rule: NON-IMPACTING OGP->CMC, OGP->AMC, WGP->CMC; IMPACT CMC->OGP, CMC->AMC, WGP->OGP, WGP->AMC, EXCEPT non-impacting when "No Spares Requested / Consumed".
 - Generalised in src/lib/productStatus.ts financialImpact(): impact = stored FREE (WGP/CMC) -> correct CHARGED (OGP/AMC), or either unplaceable, AND (spares requested > 0 OR consumed > 0). check:ui holds every case the user listed.

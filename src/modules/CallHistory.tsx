@@ -294,7 +294,9 @@ function HistoryScreen({ kind }: { kind: HistoryKind }) {
     if (append) setMore(true); else setBusy(true);
     setErr(null);
     try {
-      const got = await listCallHistory(kind, filter, from, from + PAGE - 1);
+      // 2,000 to open; each Load more doubles what is loaded (2026-11-28).
+      const size = append ? Math.max(PAGE, rows.length) : PAGE;
+      const got = await listCallHistory(kind, filter, from, from + size - 1);
       if (mine !== seq.current) return; // a newer filter has been asked for
       // WHO LOADED IT AND WHEN are not part of a call's view (the user,
       // 2026-11-28: "Dont keep tab of Who Uploaded or When it was Uploaded in

@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.318',
+    date: '2026-11-28',
+    title: 'Load more doubles, on every register',
+    changes: [
+      'Every register still opens with 2,000 rows; each Load more now doubles what is loaded — 2,000, 4,000, 8,000, 16,000 — as the Warranty and Contract registers always did.',
+    ],
+  },
+  {
     version: '0.10.317',
     date: '2026-11-28',
     title: 'Product Status Check: the financial rule',

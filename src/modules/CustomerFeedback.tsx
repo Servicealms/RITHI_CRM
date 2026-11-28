@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { readUpTo, readSliced, REGISTER_PAGE } from '../lib/paging';
+import { readUpTo, readSliced, REGISTER_PAGE, nextLoad } from '../lib/paging';
 import { DataTable, type Column } from '../components/table/DataTable';
 import { PageHeader, Toolbar, SearchBox } from '../components/ui/ui';
 import { csvExport, fmtLongDate, timeAgo } from '../lib/format';
@@ -110,10 +110,12 @@ export function CustomerFeedback() {
   const loadMore = async () => {
     setBusy(true);
     try {
-      const r = await readSliced((l, o) => listFeedbackRows(l, o), offset, PAGE);
+      // Each Load more doubles what is loaded (nextLoad, 2026-11-28).
+      const step = nextLoad(offset);
+      const r = await readSliced((l, o) => listFeedbackRows(l, o), offset, step);
       const mapped = r.map((x, i) => ({ ...x, id: `${g(x, 'call_number')}-${offset + i}` } as Row));
       const merged = [...rows, ...mapped];
-      setRows(merged); setOffset(offset + r.length); setMore(r.length === PAGE); setLastSync(saveCache(CACHE_KEY, merged));
+      setRows(merged); setOffset(offset + r.length); setMore(r.length === step); setLastSync(saveCache(CACHE_KEY, merged));
     } catch (e) { setMsg({ tone: 'error', text: `Load more failed: ${e instanceof Error ? e.message : String(e)}` }); } finally { setBusy(false); }
   };
 

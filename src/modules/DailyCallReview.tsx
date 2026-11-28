@@ -1,4 +1,4 @@
-import { readSliced, REGISTER_PAGE } from '../lib/paging';
+import { readSliced, REGISTER_PAGE, nextLoad } from '../lib/paging';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { SelectPicker } from '../components/ui/SelectPicker';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -434,10 +434,12 @@ export function DailyCallReview() {
     // A page asked for under one load is not appended to the next one's rows.
     const seq = loadSeq.current;
     try {
-      const next = (await readSliced((l, o) => listCallReviews(applied, o, l), rows.length, PAGE)) as ReviewRow[];
+      // Each Load more doubles what is loaded (nextLoad, 2026-11-28).
+      const step = nextLoad(rows.length);
+      const next = (await readSliced((l, o) => listCallReviews(applied, o, l), rows.length, step)) as ReviewRow[];
       if (seq !== loadSeq.current) return;
       setRows((r) => [...r, ...next]);
-      setMore(next.length === PAGE);
+      setMore(next.length === step);
     } catch (e) {
       setMsg({ tone: 'error', text: `Could not read the next page: ${e instanceof Error ? e.message : String(e)}` });
     } finally { setLoadingMore(false); }

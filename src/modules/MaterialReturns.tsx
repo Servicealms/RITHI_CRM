@@ -1,4 +1,4 @@
-import { readSliced, REGISTER_PAGE } from '../lib/paging';
+import { readSliced, REGISTER_PAGE, nextLoad } from '../lib/paging';
 import { logAudit } from '../lib/audit';
 import { isMissingTable } from '../lib/dberror';
 import { useEffect, useMemo, useState, useRef } from 'react';
@@ -127,10 +127,12 @@ export function MaterialReturns() {
   const loadMore = async () => {
     setBusy(true);
     try {
-      const r = await readSliced((l, o) => listMaterialReturns(l, o), offset, PAGE);
+      // Each Load more doubles what is loaded (nextLoad, 2026-11-28).
+      const step = nextLoad(offset);
+      const r = await readSliced((l, o) => listMaterialReturns(l, o), offset, step);
       const mapped = r.map((x, i) => ({ ...x, id: String(x.id ?? `row-${offset + i}`) } as Row));
       const merged = [...rows, ...mapped];
-      setRows(merged); setOffset(offset + r.length); setMore(r.length === PAGE); setLastSync(saveCache(CACHE_KEY, merged));
+      setRows(merged); setOffset(offset + r.length); setMore(r.length === step); setLastSync(saveCache(CACHE_KEY, merged));
     } catch (e) { setMsg({ tone: 'error', text: `Load more failed: ${e instanceof Error ? e.message : String(e)}` }); } finally { setBusy(false); }
   };
 
