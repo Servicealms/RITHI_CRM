@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.325',
+    date: '2026-11-28',
+    title: 'PM calls: one Call Type, "P M VISIT"',
+    changes: [
+      'Every PM call now reads Call Type "P M VISIT" — in the PM register, feedback, Call History, DCCR History, Field Failure Reports and call requests. Calls stored as "PM" or "PM VISIT" were rewritten once, and a new call, form entry or upload in either spelling is stored as "P M VISIT". The PM Calls bulk upload now stamps "P M VISIT" itself.',
+      'A combined type such as "P M VISIT & FIELD" is left as it is.',
+    ],
+  },
+  {
     version: '0.10.324',
     date: '2026-11-28',
     title: 'Product Database mirror: no more timeout',

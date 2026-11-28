@@ -78,7 +78,7 @@ eq('bool unknown -> null', coerce('maybe', 'bool'), null);
 
 console.log('\n-- the register stamps what the file cannot say --');
 const pm = shapeUpload(def('pm_calls'), [{ 'UCN': '26A02P0001', 'Party Name': 'HOSP', 'Registration Date': '03/04/2026' }]);
-eq('pm sheet is stamped PM', pm.rows[0].call_type, 'PM');
+eq('pm sheet is stamped P M VISIT (0509: one spelling)', pm.rows[0].call_type, 'P M VISIT');
 eq('...and cannot land as FIELD', shapeUpload(def('field_calls'), [{ 'UCN': 'X' }]).rows[0].call_type, 'FIELD');
 eq('date read day-first', pm.rows[0].reg_date, '2026-04-03');
 

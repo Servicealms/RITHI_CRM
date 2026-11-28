@@ -761,7 +761,7 @@ export const UPLOADS: UploadDef[] = [
   { key: 'installation_calls', label: 'Installation Calls', group: 'Calls', table: 'installation_calls',
     cols: CALL_COLS, stamp: { call_type: 'INSTALLATION' }, conflict: 'ucn', extraInto: 'extra' },
   { key: 'pm_calls', label: 'PM Calls', group: 'Calls', table: 'pm_calls',
-    cols: CALL_COLS, stamp: { call_type: 'PM' }, conflict: 'ucn', extraInto: 'extra' },
+    cols: CALL_COLS, stamp: { call_type: 'P M VISIT' }, conflict: 'ucn', extraInto: 'extra' },
 
   // ---- visit reports. One table; the register only says which calls they are
   // for, so nothing is stamped.
