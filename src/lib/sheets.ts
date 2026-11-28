@@ -779,3 +779,17 @@ export async function saveAsGoogleSheet(
   }
   return { ok: false, error: 'The Google Sheet was not confirmed in time — look in your folder in the export folder before trying again.' };
 }
+
+// ---- Run a mirror now (the user, 2026-11-28: "I want to Trigger a Mirror Run
+// - Give me an Option to Trigger it Manually") --------------------------------
+// SENT ONCE, NEVER RETRIED. getJson() aborts its fetch after 8 seconds and then
+// asks again over JSONP -- right for a one-line read, and for a mirror run it
+// would START THE RUN TWICE. So this goes over JSONP alone and waits six
+// minutes, the longest an Apps Script execution may take. The script answers
+// with what it did ({ ok, destinations, rows, failed } / { ok, rows }).
+export async function runMirrorNow(which: 'product' | 'dccr'): Promise<Record<string, unknown>> {
+  const base = getSheetsUrl();
+  if (!base) throw new Error('No CallReg URL configured (Settings → Google Sheet Connection).');
+  const action = which === 'product' ? 'pdbmirror' : 'dccrmirror';
+  return jsonp(`${base}?${new URLSearchParams({ action }).toString()}`, 6 * 60 * 1000);
+}

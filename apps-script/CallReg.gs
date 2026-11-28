@@ -1502,6 +1502,11 @@ var DCCR_DATETIME_COLS = ['last_visit_at'];
 /** The entry point the time-driven triggers call. */
 function dccrMirror() {
   var started = new Date();
+  // ONE RUN AT A TIME (the Run now button on Admin Config, 2026-11-28). Apps
+  // Script has one lock per script, so a DCCR run and a Product Database run
+  // also wait for each other; the message says a mirror, not which.
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return { ok: false, error: 'A mirror run is already going -- try again in a few minutes.' };
   try {
     var rows = _dccrFetchAll();
     var written = _dccrWrite(rows);
@@ -1514,6 +1519,8 @@ function dccrMirror() {
     // current.
     _dccrStatus('FAILED', 0, started, String(err));
     throw err;
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -1832,6 +1839,11 @@ var PDB_DATE_HEADS = ['PO Date', 'Warranty Start Date', 'Warranty End Date'];
 /** The entry point the time-driven triggers call. */
 function productDbMirror() {
   var started = new Date();
+  // ONE RUN AT A TIME: the Run now button on Admin Config and a scheduled run
+  // must not write the same tabs together. A run that finds another going
+  // says so rather than waiting out its six minutes.
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return { ok: false, error: 'A mirror run is already going -- try again in a few minutes.' };
   try {
     var auth = _dccrAuth();
     _pdbAuthUsed = auth.as;
@@ -1862,6 +1874,8 @@ function productDbMirror() {
   } catch (err) {
     _pdbStatus('FAILED', 0, started, String(err));
     throw err;
+  } finally {
+    lock.releaseLock();
   }
 }
 

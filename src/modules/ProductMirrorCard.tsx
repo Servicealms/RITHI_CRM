@@ -4,6 +4,7 @@ import { MultiPick } from '../components/ui/MultiPick';
 import { useAuth } from '../lib/auth';
 import { logAudit } from '../lib/audit';
 import { formatDayTime } from '../lib/dates';
+import { runMirrorNow } from '../lib/sheets';
 import {
   supabaseConfigured, sbListProductNames, listProductMirrorTargets, saveProductMirrorTarget,
   deleteProductMirrorTarget, type ProductMirrorTarget, type ProductName,
@@ -81,6 +82,37 @@ export function ProductMirrorCard() {
     await load();
   };
 
+  // RUN NOW (the user, 2026-11-28: "I want to Trigger a Mirror Run - Give me
+  // an Option to Trigger it Manually"). Asks the CallReg script to run the
+  // mirror once and waits for its answer -- up to six minutes, sent once.
+  const [running, setRunning] = useState<'' | 'product' | 'dccr'>('');
+  const runNow = async (which: 'product' | 'dccr') => {
+    if (!confirm(which === 'product'
+      ? 'Run the Product Database mirror now? Every destination that is On is cleared and rewritten. It can take a few minutes.'
+      : 'Run the DCCR mirror now? The DCCR_Mirror tab is cleared and rewritten. It can take a few minutes.')) return;
+    setRunning(which); setMsg({ tone: 'info', text: 'Running — this can take a few minutes. Keep this page open.' });
+    const t0 = Date.now();
+    try {
+      const r = await runMirrorNow(which);
+      const secs = Math.round((Date.now() - t0) / 1000);
+      const failed = Array.isArray(r.failed) ? (r.failed as string[]) : [];
+      logAudit({ action: which === 'product' ? 'mirror.product_run_now' : 'mirror.dccr_run_now', status: r.ok ? 'ok' : 'error',
+        error: r.ok ? undefined : String(r.error ?? failed.join(' ; ')), meta: { rows: r.rows, destinations: r.destinations, secs } });
+      if (r.ok) {
+        setMsg({ tone: 'ok', text: which === 'product'
+          ? `Done in ${secs}s — ${Number(r.destinations ?? 0)} destination(s), ${Number(r.rows ?? 0).toLocaleString()} rows written.`
+          : `Done in ${secs}s — ${Number(r.rows ?? 0).toLocaleString()} rows written to DCCR_Mirror.` });
+      } else {
+        setMsg({ tone: 'error', text: String(r.error ?? '') || `Some destinations failed: ${failed.join(' · ')}` });
+      }
+    } catch (e) {
+      setMsg({ tone: 'error', text: `${e instanceof Error ? e.message : String(e)} The run may still have finished on the script's side — the Last run column says.` });
+    } finally {
+      setRunning('');
+      if (which === 'product') await load();
+    }
+  };
+
   const set = (patch: Partial<ProductMirrorTarget>) => setEdit((e) => (e ? { ...e, ...patch } : e));
 
   return (
@@ -116,7 +148,15 @@ export function ProductMirrorCard() {
           </table>
         </div>
       )}
-      {may && !edit && <button className="btn btn-sm" style={{ marginTop: 8 }} disabled={rows === null} onClick={() => setEdit({ ...EMPTY })}>+ Add destination</button>}
+      {may && !edit && (
+        <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+          <button className="btn btn-sm" disabled={rows === null || !!running} onClick={() => setEdit({ ...EMPTY })}>+ Add destination</button>
+          <button className="btn btn-sm btn-primary" disabled={!!running || !rows?.some((t) => t.active)} onClick={() => void runNow('product')}
+            title="Write every destination that is On, now">{running === 'product' ? 'Running…' : '▶ Run Product Database mirror now'}</button>
+          <button className="btn btn-sm" disabled={!!running} onClick={() => void runNow('dccr')}
+            title="Rewrite the DCCR_Mirror tab now">{running === 'dccr' ? 'Running…' : '▶ Run DCCR mirror now'}</button>
+        </div>
+      )}
       {edit && (
         <div style={{ display: 'grid', gap: 8, marginTop: 10, maxWidth: 720 }}>
           <input className="input" placeholder="Name (e.g. Air Supply sheet)" value={edit.name} onChange={(e) => set({ name: e.target.value })} />
