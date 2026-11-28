@@ -20,6 +20,24 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.319',
+    date: '2026-11-28',
+    title: 'Product Status Check: no installation calls; the Field Call search',
+    changes: [
+      'Installation calls are left out of the Product Status Check — not listed and never updated.',
+      'The check has the Field Call register’s search row: UC No., Product, Serial, Party, Engineer, Call Status and Global, with Reset. Each call now shows its Engineer and Call Status.',
+      'Spares consumed already count both RITHI’s consumption and the historical consumption.',
+    ],
+  },
+  {
+    version: '0.10.318',
+    date: '2026-11-28',
+    title: 'Load more doubles, on every register',
+    changes: [
+      'Every register still opens with 2,000 rows; each Load more now doubles what is loaded — 2,000, 4,000, 8,000, 16,000 — as the Warranty and Contract registers always did.',
+    ],
+  },
+  {
     version: '0.10.317',
     date: '2026-11-28',
     title: 'Product Status Check: the financial rule',

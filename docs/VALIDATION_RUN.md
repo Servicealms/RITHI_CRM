@@ -4,10 +4,10 @@
 (`npm run validate -- "<psql args>"`). Each run REPLACES this file; the
 defect register in `src/lib/validation.ts` is what accumulates.
 
-- **Run at** 2026-11-28T18:56:01.510Z
-- **Took** 226s
-- **Commit** `a0dbcd8` on `claude/jolly-bell-nq82yi`
-- **Version** 0.10.312
+- **Run at** 2026-11-28T19:26:27.425Z
+- **Took** 217s
+- **Commit** `25af790` on `claude/jolly-bell-nq82yi`
+- **Version** 0.10.318
 
 ## Result
 
@@ -29,7 +29,7 @@ stopped working produces a suite that runs clean.
 
 | | Result | |
 | --- | --- | --- |
-| `511 migrations applied to a fresh database` | ✅ pass |  |
+| `513 migrations applied to a fresh database` | ✅ pass |  |
 
 ## Automated checks
 
@@ -48,10 +48,10 @@ stopped working produces a suite that runs clean.
 | `check:paging` | ❌ **FAIL** |   ✓ no copy and a failed refresh says FAILED, so the screen can say so ·   ✗ ...with the product it is one machine ·   ✗ ...a status filter is the worked-out status · 2 FAILED |
 | `check:picklist` | ✅ pass | all passed |
 | `check:picklist:open` | ✅ pass | all passed |
-| `check:replay` | ✅ pass | every bundle (31) replays with no change to the schema |
+| `check:replay` | ❌ **FAIL** |   ✗  supabase/apply/product_database_2.sql FAILED to apply |
 | `check:reportcrop` | ✅ pass | all passed |
 | `check:reports` | ✅ pass | all passed |
-| `check:safe-updates` | ❌ **FAIL** |   ✗ fix_product_status()  0506_product_status_check.sql:184 |
+| `check:safe-updates` | ✅ pass | no WHERE-less update or delete in any of the 419 functions |
 | `check:scheduled-export` | ✅ pass | all passed |
 | `check:status` | ✅ pass | every one of the 410 _status.sql rows reads yes on a fully-applied database (1 skipped) |
 | `check:ui` | ✅ pass | all passed |

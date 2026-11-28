@@ -167,3 +167,9 @@ export async function readSliced<T>(
   }
   return out;
 }
+
+/** HOW MANY ROWS A LOAD MORE FETCHES: as many as are already loaded, at least
+ *  REGISTER_PAGE -- so each Load more DOUBLES what is on screen (2,000 -> 4,000
+ *  -> 8,000 ...). The user, 2026-11-28: "Load more used to double each time for
+ *  all registers" -- asked, chose "Double each time, everywhere". */
+export const nextLoad = (loaded: number): number => Math.max(REGISTER_PAGE, loaded);

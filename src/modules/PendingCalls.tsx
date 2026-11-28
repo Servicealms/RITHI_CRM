@@ -157,7 +157,8 @@ export function PendingCalls() {
   // per name with what they are carrying, and a click to see only theirs. The
   // register grouped by engineer but had no way to pick one.
   const [engineerFilter, setEngineerFilter] = useState('');
-  const loadMore = () => { const n = limit + PAGE; setLimit(n); void load(n); };
+  // Each Load more doubles what is loaded (2026-11-28).
+  const loadMore = () => { const n = limit * 2; setLimit(n); void load(n); };
 
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase();

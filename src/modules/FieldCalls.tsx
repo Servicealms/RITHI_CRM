@@ -1,4 +1,4 @@
-import { REGISTER_PAGE } from '../lib/paging';
+import { REGISTER_PAGE, nextLoad } from '../lib/paging';
 import { useEffect, useMemo, useState, type ReactNode, useRef } from 'react';
 import { startBackgroundSync } from '../lib/cache';
 import { SelectPicker } from '../components/ui/SelectPicker';
@@ -1365,7 +1365,8 @@ function CallSheetModule({ config }: { config: CallSheetConfig }) {
   // One definition, used by the header. The database pages in 800s; the sheet
   // has to be re-read, so it asks for 300 more and refreshes.
   const loadMore = () => {
-    if (onDb) setLoadLimit((l) => l + REGISTER_PAGE);
+    // Each Load more doubles what is loaded (2026-11-28).
+    if (onDb) setLoadLimit((l) => l + nextLoad(l));
     else { const n = loadLimit + 300; setLoadLimit(n); void refresh(n); }
   };
 

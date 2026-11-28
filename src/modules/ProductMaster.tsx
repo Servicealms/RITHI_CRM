@@ -1,4 +1,4 @@
-import { readSliced, REGISTER_PAGE } from '../lib/paging';
+import { readSliced, REGISTER_PAGE, nextLoad } from '../lib/paging';
 import { useEffect, useState, useRef } from 'react';
 import { itemStatusToday } from '../lib/coverToday';
 import { todayLocal } from '../lib/dates';
@@ -137,8 +137,10 @@ export function ProductMaster() {
   const loadMore = async () => {
     setBusy(true);
     try {
-      const r = await readSliced((l, o) => searchProducts(f, l, o), offset, PAGE);
-      const exhausted = r.length < PAGE;
+      // Each Load more doubles what is loaded (nextLoad, 2026-11-28).
+      const step = nextLoad(offset);
+      const r = await readSliced((l, o) => searchProducts(f, l, o), offset, step);
+      const exhausted = r.length < step;
       const mapped = r.map((p, i) => ({ ...p, id: `${String(p['Item Serial Number'] ?? '')}-${offset + i}` }));
       const merged = [...rows, ...mapped];
       setRows(merged); setOffset(offset + r.length); setMore(!exhausted);

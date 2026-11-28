@@ -1,4 +1,4 @@
-import { readSliced, REGISTER_PAGE } from '../lib/paging';
+import { readSliced, REGISTER_PAGE, nextLoad } from '../lib/paging';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SelectPicker } from '../components/ui/SelectPicker';
 import { DataTable, type Column } from '../components/table/DataTable';
@@ -101,9 +101,11 @@ export function AuditLog() {
   const loadMore = async () => {
     setBusy(true);
     try {
-      const data = await readSliced((l, o) => queryAudit(hasFilter ? filter : {}, o, l), offset, PAGE);
+      // Each Load more doubles what is loaded (nextLoad, 2026-11-28).
+      const step = nextLoad(offset);
+      const data = await readSliced((l, o) => queryAudit(hasFilter ? filter : {}, o, l), offset, step);
       const merged = [...rows, ...toRows(data, rows.length)];
-      setRows(merged); setOffset(offset + data.length); setMore(data.length === PAGE);
+      setRows(merged); setOffset(offset + data.length); setMore(data.length === step);
       if (!hasFilter) setLastSync(saveCache(CACHE_KEY, merged));
     } catch (e) { setMsg({ tone: 'error', text: `Load more failed: ${e instanceof Error ? e.message : String(e)}` }); }
     finally { setBusy(false); }

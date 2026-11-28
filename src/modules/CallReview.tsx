@@ -302,7 +302,7 @@ export function CallReview() {
           </ul>
           {filtered.length > visible.length && (
             <div className="cr-more">
-              <button className="btn btn-sm" onClick={() => setShown((n) => n + PAGE_SIZE)}>
+              <button className="btn btn-sm" onClick={() => setShown((n) => n * 2)}>
                 Load more ({filtered.length - visible.length} to go)
               </button>
             </div>

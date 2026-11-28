@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { readUpTo, readSliced, REGISTER_PAGE } from '../lib/paging';
+import { readUpTo, readSliced, REGISTER_PAGE, nextLoad } from '../lib/paging';
 import { SelectPicker } from '../components/ui/SelectPicker';
 import { PickList } from '../components/ui/PickList';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -753,10 +753,12 @@ export function SpareRequests() {
   const loadMore = async () => {
     setBusy(true);
     try {
-      const r = await readSliced((l, o) => listSpareRequestLines(l, o), offset, PAGE);
+      // Each Load more doubles what is loaded (nextLoad, 2026-11-28).
+      const step = nextLoad(offset);
+      const r = await readSliced((l, o) => listSpareRequestLines(l, o), offset, step);
       const mapped = r.map((x, i) => ({ ...x, id: String(`${g(x as Row, 'uid')}-${g(x as Row, 'part')}-${offset + i}`) } as Row));
       const merged = [...rows, ...mapped];
-      setRows(merged); setOffset(offset + r.length); setMore(r.length === PAGE); setLastSync(saveCache(CACHE_KEY, merged));
+      setRows(merged); setOffset(offset + r.length); setMore(r.length === step); setLastSync(saveCache(CACHE_KEY, merged));
     } catch (e) { setMsg({ tone: 'error', text: `Load more failed: ${e instanceof Error ? e.message : String(e)}` }); } finally { setBusy(false); }
   };
   const actor = user?.fullName || user?.email || 'user';

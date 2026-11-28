@@ -1667,7 +1667,10 @@ const MODULES = {
             '0506_product_status_check.sql',
             // ...the spares requested and consumed on each call, for the
             // financial rule (0507).
-            '0507_product_status_spares.sql'],
+            '0507_product_status_spares.sql',
+            // Installation calls left out; engineer and call status for the
+            // search (0508).
+            '0508_product_status_no_installation.sql'],
   },
   feedback_checks: {
     title: 'Feedback Without a Report',

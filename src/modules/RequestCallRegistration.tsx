@@ -327,7 +327,7 @@ export function RequestCallRegistration({ v2 = false }: { v2?: boolean } = {}) {
         columns={columnsWithKyc}
         allFields={extraFields}
         onRowClick={(r) => setDetail(r)}
-        onLoadMore={() => setLimit((l) => l + 2000)}
+        onLoadMore={() => setLimit((l) => l * 2)}
         moreAvailable={moreAvailable}
         loadingMore={busy}
         emptyText={busy ? 'Loading…' : 'No requests yet — raise one with New Request.'}

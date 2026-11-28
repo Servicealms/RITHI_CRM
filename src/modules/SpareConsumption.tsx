@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { readUpTo, readSliced, REGISTER_PAGE } from '../lib/paging';
+import { readUpTo, readSliced, REGISTER_PAGE, nextLoad } from '../lib/paging';
 import { PickList } from '../components/ui/PickList';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { DataTable, type Column } from '../components/table/DataTable';
@@ -279,7 +279,9 @@ export function SpareConsumption() {
   const loadMore = async () => {
     setBusy(true);
     try {
-      const r = await readSliced((l, o) => listConsumptionRows(l, o), offset, PAGE);
+      // Each Load more doubles what is loaded (nextLoad, 2026-11-28).
+      const step = nextLoad(offset);
+      const r = await readSliced((l, o) => listConsumptionRows(l, o), offset, step);
       // _dbId is what an adjustment updates, and a voided line is the ONLY way
       // to correct consumption (0049 blocks deletion). Without it every row
       // past the first page answered "This line has no database id — Refresh",
@@ -287,7 +289,7 @@ export function SpareConsumption() {
       // right at all.
       const mapped = r.map((x, i) => ({ ...x, _dbId: x.id, id: `${pick(x, UCN_KEYS)}-${offset + i}` } as Row));
       const merged = [...rows, ...mapped];
-      setRows(merged); setOffset(offset + r.length); setMore(r.length === PAGE); setLastSync(saveCache(CACHE_KEY, merged));
+      setRows(merged); setOffset(offset + r.length); setMore(r.length === step); setLastSync(saveCache(CACHE_KEY, merged));
     } catch (e) { setMsg({ tone: 'error', text: `Load more failed: ${e instanceof Error ? e.message : String(e)}` }); } finally { setBusy(false); }
   };
 

@@ -1884,10 +1884,9 @@ console.log('\n-- the evidence workbook --');
     // FOR, not one page — else a full 2,000-row open reads as the end.
     eq('...and "more" is judged against the whole opening request',
       /more: r\.length >= OPEN_PAGES \* PAGE\[t\]/.test(cov), true);
-    // A STEADY 2,000 PER LOAD MORE (the user, 2026-11-28: "every Load more
-    // should be set to the Max it can load in 1 go") -- it used to double.
-    eq('...and Load more fetches a steady 2,000, never more',
-      /step: OPEN_PAGES \}\);/.test(cov) && !/step: feed\.step \* 2/.test(cov), true);
+    // EACH LOAD MORE DOUBLES, here as on every register (the user, 2026-11-28).
+    eq('...and Load more doubles what it fetches',
+      /step: feed\.step \* 2/.test(cov), true);
     // The user, 2026-10-02: "Move Load More to Top like all other Pages in
     // both Contract and Warranty Pages". One button, in the heading beside the
     // count; neither table offers its own.
