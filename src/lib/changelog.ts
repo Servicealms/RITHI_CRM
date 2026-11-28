@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.331',
+    date: '2026-11-28',
+    title: 'The CallReg script redeployed with the mirror timeout fix',
+    changes: [
+      'Every device now uses the CallReg script deployed on 28-Nov that reads the Product Database 300 machines at a time. No Settings change is needed.',
+    ],
+  },
+  {
     version: '0.10.330',
     date: '2026-11-28',
     title: 'Product Database mirror: the timeout, fixed properly',
