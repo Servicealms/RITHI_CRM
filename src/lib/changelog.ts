@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.329',
+    date: '2026-11-28',
+    title: 'The CallReg script redeployed with the mirror destinations and Run now',
+    changes: [
+      'Every device now uses the CallReg script deployed on 28-Nov with the Product Database mirror destinations and the Run now buttons. No Settings change is needed.',
+    ],
+  },
+  {
     version: '0.10.328',
     date: '2026-11-28',
     title: 'Run the mirrors now, from Admin Config',

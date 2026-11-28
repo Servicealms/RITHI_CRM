@@ -23,6 +23,9 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.329 — CallReg redeployed (2026-11-28)
+- New /exec URL in DEFAULT_SHEETS_URL; DEFAULT_URL_VERSION 17 -> 18.
+
 ## v0.10.328 — Run the mirrors now (2026-11-28)
 - ProductMirrorCard: "▶ Run Product Database mirror now" / "▶ Run DCCR mirror now" (config.manage), confirm first, shows rows / destinations / failures, audit mirror.product_run_now / mirror.dccr_run_now. `runMirrorNow()` in sheets.ts: JSONP ONLY, 6-minute wait, never retried -- getJson()'s 8 s fetch-then-JSONP fallback would start a run twice.
 - CallReg.gs: productDbMirror() and dccrMirror() take LockService.getScriptLock() (tryLock 5 s, released in finally); a second run gets { ok:false, error:'A mirror run is already going' }. One script lock, so the two mirrors also wait for each other.
