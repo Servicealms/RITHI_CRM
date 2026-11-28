@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.333',
+    date: '2026-11-28',
+    title: 'The CallReg script redeployed: the mirror leaves row 1 alone',
+    changes: [
+      'Every device now uses the CallReg script deployed on 28-Nov whose Product Database mirror writes from row 2 and leaves row 1 as it is. No Settings change is needed.',
+    ],
+  },
+  {
     version: '0.10.332',
     date: '2026-11-28',
     title: 'Product Database mirror: row 1 left alone',
