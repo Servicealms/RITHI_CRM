@@ -2541,7 +2541,13 @@ with checks(sort_order, bundle, provides, present) as (
         to_regprocedure('public.uniform_call_type(text)') is not null
         and exists (select 1 from pg_trigger where tgname = 'a0_call_type_uniform' and tgrelid = to_regclass('public.pm_calls'))
         and exists (select 1 from pg_trigger where tgname = 'a0_call_type_uniform' and tgrelid = to_regclass('public.feedback'))
-        and not exists (select 1 from public.pm_calls where replace(upper(coalesce(call_type, '')), ' ', '') in ('PM', 'PMVISIT') and call_type <> 'P M VISIT'))
+        and not exists (select 1 from public.pm_calls where replace(upper(coalesce(call_type, '')), ' ', '') in ('PM', 'PMVISIT') and call_type <> 'P M VISIT')),
+    (414, 'Product Database mirror destinations', 'product_mirror_targets (0510): one row per destination spreadsheet + tab and the Item Names it receives, set on Admin Config -> Product Database mirror; row-level security on, read and written only with config.manage, nothing for the public key. NO means the card cannot list or save, and CallReg.gs productDbMirror() has nowhere to write. Restore: product_database_2.sql (0510)',
+        to_regclass('public.product_mirror_targets') is not null
+        and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.product_mirror_targets')), false)
+        and exists (select 1 from pg_policy where polrelid = to_regclass('public.product_mirror_targets') and polname = 'pmt_update'
+                     and pg_get_expr(polqual, polrelid) like '%config.manage%')
+        and not coalesce(has_table_privilege('anon', 'public.product_mirror_targets', 'select'), true))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

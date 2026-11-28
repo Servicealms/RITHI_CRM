@@ -8227,3 +8227,37 @@ export async function dccrFailureCalls(objectiveId: number, asof?: string): Prom
   return allRows<DccrFailureCall>((a, b) => c.rpc('dccr_failure_calls', { p_objective: objectiveId, p_asof: asof ?? null })
     .order('reg_date', { ascending: false }).order('ucn').range(a, b));
 }
+
+// ---- Product Database mirror destinations (0510) ---------------------------
+// One row per destination spreadsheet + tab, set on Admin Config. CallReg.gs
+// productDbMirror() reads the rows that are On and writes each tab; it records
+// the outcome on the row. config.manage reads and writes them.
+export interface ProductMirrorTarget {
+  id?: number; name: string; spreadsheet: string; tab_name: string;
+  item_names: string[]; needs_address: boolean; active: boolean;
+  last_run_at?: string | null; last_rows?: number | null; last_error?: string;
+}
+export async function listProductMirrorTargets(): Promise<ProductMirrorTarget[]> {
+  const { data, error } = await must().from('product_mirror_targets')
+    .select('id,name,spreadsheet,tab_name,item_names,needs_address,active,last_run_at,last_rows,last_error')
+    .order('id');
+  if (error) throw new Error(errMsg(error));
+  return (data ?? []) as ProductMirrorTarget[];
+}
+export async function saveProductMirrorTarget(t: ProductMirrorTarget): Promise<{ ok: boolean; error?: string }> {
+  const row = { name: t.name.trim(), spreadsheet: t.spreadsheet.trim(), tab_name: t.tab_name.trim(),
+    item_names: t.item_names, needs_address: t.needs_address, active: t.active };
+  // ASKS FOR THE ROW BACK: row-level security refuses an edit by matching
+  // nothing, and that must not read as saved (finding 48).
+  const q = t.id
+    ? must().from('product_mirror_targets').update(row).eq('id', t.id).select('id')
+    : must().from('product_mirror_targets').insert([row]).select('id');
+  const { data, error } = await q;
+  if (error) return { ok: false, error: errMsg(error) };
+  return (data ?? []).length ? { ok: true } : { ok: false, error: 'Nothing was saved -- this needs the Admin config permission.' };
+}
+export async function deleteProductMirrorTarget(id: number): Promise<{ ok: boolean; error?: string }> {
+  const { data, error } = await must().from('product_mirror_targets').delete().eq('id', id).select('id');
+  if (error) return { ok: false, error: errMsg(error) };
+  return (data ?? []).length ? { ok: true } : { ok: false, error: 'Nothing was removed -- this needs the Admin config permission.' };
+}
