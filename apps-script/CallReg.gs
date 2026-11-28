@@ -1928,6 +1928,13 @@ function _pdbLine(r) {
     else if (typeof v === 'object') v = JSON.stringify(v);
     cells.push(v);
   }
+  // ITEM DETAILS ARE BUILT, NOT STORED (the user, 2026-11-28: "Long is
+  // Code|Item Name|Serial No, Item Details is Item Name|Serial No"). The
+  // install base carries them blank, so each is assembled from this machine's
+  // own Item Code (cells[7]), Item Name (cells[8]) and Serial (cells[9]).
+  var part = function (x) { return String(x == null ? '' : x).trim(); };
+  cells[0] = part(cells[7]) + '|' + part(cells[8]) + '|' + part(cells[9]);
+  cells[1] = part(cells[8]) + '|' + part(cells[9]);
   return {
     item: String(r.item_name || '').trim().toLowerCase(),
     address: String(cells[6] || '').trim() !== '',
