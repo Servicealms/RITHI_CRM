@@ -20,6 +20,25 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.328',
+    date: '2026-11-28',
+    title: 'Run the mirrors now, from Admin Config',
+    changes: [
+      'Admin Config → Product Database mirror: "Run Product Database mirror now" writes every destination that is On straight away, and "Run DCCR mirror now" rewrites DCCR_Mirror. Each asks first, waits for the script (up to six minutes) and then says how many rows were written, or what failed.',
+      'Only one mirror runs at a time: a run started while another is going is refused with "A mirror run is already going".',
+      'Needs the CallReg script pasted and redeployed.',
+    ],
+  },
+  {
+    version: '0.10.327',
+    date: '2026-11-28',
+    title: 'PM calls: Public Health Threat, Death and Serious Incident default to NO',
+    changes: [
+      'Every PM call now reads NO for Public Health Threat?, Death? and Serious Incident? unless somebody answered otherwise. The 1,903 PM calls that had them blank were filled with NO now, and a new, generated or uploaded PM call with them blank reads NO. An answer of YES is never changed, and re-uploading a call with those cells empty keeps the answers it has.',
+      'Because the DCCR reads these answers from the call, those PM calls are no longer "Review 1 Pending".',
+    ],
+  },
+  {
     version: '0.10.326',
     date: '2026-11-28',
     title: 'Product Database mirror: choose the sheets and products on Admin Config',

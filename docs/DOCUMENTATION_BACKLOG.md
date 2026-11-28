@@ -23,6 +23,17 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.328 — Run the mirrors now (2026-11-28)
+- ProductMirrorCard: "▶ Run Product Database mirror now" / "▶ Run DCCR mirror now" (config.manage), confirm first, shows rows / destinations / failures, audit mirror.product_run_now / mirror.dccr_run_now. `runMirrorNow()` in sheets.ts: JSONP ONLY, 6-minute wait, never retried -- getJson()'s 8 s fetch-then-JSONP fallback would start a run twice.
+- CallReg.gs: productDbMirror() and dccrMirror() take LockService.getScriptLock() (tryLock 5 s, released in finally); a second run gets { ok:false, error:'A mirror run is already going' }. One script lock, so the two mirrors also wait for each other.
+- The web-app action runs the DEPLOYED version: paste + redeploy for the button to work.
+
+## v0.10.327 — PM vigilance answers default NO (2026-11-28)
+- 0511 (product_database_2 bundle): trigger `a1_pm_vigilance_default` (BEFORE INSERT OR UPDATE OF the three) on pm_calls ON INSERT writes 'NO' into any blank public_health_threat / death / serious_incident; ON UPDATE a blank NEW keeps OLD (never introduces a change -- the 0127 vigilance guard refuses a change by anyone without <reg>.edit.vigilance, and the visit sync rewrites the call in the engineer's session; found by call_dates_test); one owner UPDATE filled the stored blanks. Never replaces a given answer. Live before: 1,903 PM calls blank on all three, 7,931 NO, none YES; Field/Installation all NO already. Spelt 'NO' (the stored value and the form default).
+- Consequence: DCCR review1_done for those PM calls -> no longer "Review 1 Pending"; Review 2's 9:15 auto rule may then reach them as it does other calls.
+- `_status.sql` row 415; suite pm_vigilance_default_test.
+- Write up: HOW_TO_USE PM register / DCCR (PM calls default NO).
+
 ## v0.10.326 — Product Database mirror destinations on Admin Config (2026-11-28)
 - 0510 (product_database_2 bundle): `product_mirror_targets` (name, spreadsheet link/ID, tab_name, item_names text[] -- empty = every product, needs_address default true = the old sheets' `Where Col7 <> ''`, active, last_run_at/last_rows/last_error); unique (spreadsheet, tab_name); RLS, all four policies `(select has_perm('config.manage'))`; nothing for anon; sys columns attached. `_status.sql` row 414; suite product_mirror_targets_test.
 - Admin Config card `ProductMirrorCard`: list / add / edit / delete, Item Names through MultiPick over the install base's names (sbListProductNames), machine count per destination (upper bound when Address-only), last run / rows / error. Writes ask for rows back (finding 48); audit config.product_mirror_add/edit/delete.

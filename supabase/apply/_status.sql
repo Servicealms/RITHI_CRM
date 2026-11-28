@@ -2547,7 +2547,12 @@ with checks(sort_order, bundle, provides, present) as (
         and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.product_mirror_targets')), false)
         and exists (select 1 from pg_policy where polrelid = to_regclass('public.product_mirror_targets') and polname = 'pmt_update'
                      and pg_get_expr(polqual, polrelid) like '%config.manage%')
-        and not coalesce(has_table_privilege('anon', 'public.product_mirror_targets', 'select'), true))
+        and not coalesce(has_table_privilege('anon', 'public.product_mirror_targets', 'select'), true)),
+    (415, 'PM calls answer the vigilance questions NO by default', 'a1_pm_vigilance_default on pm_calls (0511, the user 2026-11-28: "Set Public Health Threat?, Death?, Serious Incident? to No for all P M VISITs by Default and Update for all calls now"): a blank answer is written NO when a PM call is created or uploaded new, the blanks already stored were filled once, and an edit never changes an answer by sending a blank; an answer given is never replaced. NO means the trigger is missing, or a PM call still has one of the three blank. Restore: product_database_2.sql (0511)',
+        exists (select 1 from pg_trigger where tgname = 'a1_pm_vigilance_default' and tgrelid = to_regclass('public.pm_calls'))
+        and not exists (select 1 from public.pm_calls
+                         where btrim(coalesce(public_health_threat, '')) = '' or btrim(coalesce(death, '')) = ''
+                            or btrim(coalesce(serious_incident, '')) = ''))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

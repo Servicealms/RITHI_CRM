@@ -1677,7 +1677,9 @@ const MODULES = {
             '0509_pm_call_type_uniform.sql',
             // Where the Product Database mirror writes, set on Admin Config
             // (0510): one row per destination spreadsheet + tab + Item Names.
-            '0510_product_mirror_targets.sql'],
+            '0510_product_mirror_targets.sql',
+            // A PM call's three vigilance answers read NO when blank (0511).
+            '0511_pm_vigilance_default_no.sql'],
   },
   feedback_checks: {
     title: 'Feedback Without a Report',
