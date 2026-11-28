@@ -1674,7 +1674,10 @@ const MODULES = {
             // One spelling for a PM call's type, "P M VISIT", on every table
             // with a call_type (0509). Here because it reaches call_history and
             // dccr_history_import, created by later modules.
-            '0509_pm_call_type_uniform.sql'],
+            '0509_pm_call_type_uniform.sql',
+            // Where the Product Database mirror writes, set on Admin Config
+            // (0510): one row per destination spreadsheet + tab + Item Names.
+            '0510_product_mirror_targets.sql'],
   },
   feedback_checks: {
     title: 'Feedback Without a Report',

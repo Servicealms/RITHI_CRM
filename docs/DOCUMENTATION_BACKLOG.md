@@ -23,6 +23,12 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.326 — Product Database mirror destinations on Admin Config (2026-11-28)
+- 0510 (product_database_2 bundle): `product_mirror_targets` (name, spreadsheet link/ID, tab_name, item_names text[] -- empty = every product, needs_address default true = the old sheets' `Where Col7 <> ''`, active, last_run_at/last_rows/last_error); unique (spreadsheet, tab_name); RLS, all four policies `(select has_perm('config.manage'))`; nothing for anon; sys columns attached. `_status.sql` row 414; suite product_mirror_targets_test.
+- Admin Config card `ProductMirrorCard`: list / add / edit / delete, Item Names through MultiPick over the install base's names (sbListProductNames), machine count per destination (upper bound when Address-only), last run / rows / error. Writes ask for rows back (finding 48); audit config.product_mirror_add/edit/delete.
+- CallReg.gs productDbMirror(): reads On destinations, reads product_database ONCE (keyset), shapes each machine once, filters per destination (item name trimmed, case-insensitive), clears and rewrites the tab with the 16 ProdMaster B:Q columns, PATCHes the row's last_* fields; one failing destination does not stop the others (status PARTLY). ProductDB_Mirror tab no longer written; "Open Call" gone with it. Mirror login is a super admin (0343) so passes config.manage.
+- Write up: HOW_TO_USE Admin Config (new card) and the mirror section; requirement for the new Admin Config actions (FRS) when documentation resumes.
+
 ## v0.10.325 — PM Call Type uniform "P M VISIT" (2026-11-28)
 - 0509 (product_database_2 bundle): `uniform_call_type()` -- upper case, spaces removed, EXACTLY 'PM' or 'PMVISIT' -> 'P M VISIT'; anything else unchanged ('P M VISIT & FIELD' is a combined type found live: 487 Call History, 8 FFR, so not callFamily()'s starts-with). Trigger `a0_call_type_uniform` (BEFORE INSERT OR UPDATE OF call_type, runs first) on field/installation/pm_calls, call_requests, pending_registrations, feedback, field_failure_reports, call_history (cloned to each year partition), dccr_history_import, dccr_call_history; one UPDATE per table. Not call_history_pre_split (the backup copy).
 - Live before (probe `_pm_call_type_spellings.sql`): pm_calls PM 7,920 / P M VISIT 1,914; feedback PM 1,214; call_history PM VISIT 128.

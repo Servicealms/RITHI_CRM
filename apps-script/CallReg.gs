@@ -1793,15 +1793,23 @@ function _dccrStatus(outcome, rows, started, err) {
 // way, and each column falls back to the file's own value in `extra` exactly
 // as productRowToSheet() in src/lib/supabase.ts does.
 // ===========================================================================
-var PDB_MIRROR_TAB = 'ProductDB_Mirror';
+// WHERE IT WRITES IS SET ON A SCREEN (0510, the user, 2026-11-28: "the Sheet
+// might change or Increase tomorrow, So i will need a Ui to configure this so
+// that i dont come and touch the Code"). Admin Config -> Product Database
+// mirror holds one row per destination -- a spreadsheet (link or ID), a tab,
+// the Item Names it receives (none = every product) and "only machines with an
+// Address" (the old sheets' QUERY `Where Col7 <> ''`). Each run reads the
+// install base ONCE, writes every destination that is On, and records the
+// outcome on its row. The single full ProductDB_Mirror tab is no longer written
+// (the user: "Can be dropped").
 var PDB_STATUS_TAB = 'ProductDB_Mirror_Status';
 var PDB_VIEW  = 'product_database';
+var PDB_TARGETS = 'product_mirror_targets';
 
-// THE USER'S 30 HEADINGS, IN THEIR ORDER (2026-11-28). [heading, column,
-// extra-key]. "Open Call" is not a field of the Product Database: written
-// BLANK, keeping the heading so the layout is the one asked for.
+// THE 16 COLUMNS OF THE OLD ProdMaster B:Q, IN THAT ORDER (the user,
+// 2026-11-28). [heading, column, extra-key]: each falls back to the file's own
+// value in `extra`, exactly as productRowToSheet() in src/lib/supabase.ts does.
 var PDB_COLUMNS = [
-  ['Open Call', '', ''],
   ['Item Details Long', 'item_details_long', 'Item Details Long'],
   ['Item Details', 'item_details', 'Item Details'],
   ['Party Name', 'party_name', ''],
@@ -1818,35 +1826,127 @@ var PDB_COLUMNS = [
   ['Warranty Start Date', 'warranty_start', ''],
   ['Warranty End Date', 'warranty_end', ''],
   ['Warranty Status', 'warranty_status_keyed', 'Warranty Status'],
-  ['Contract Number', 'contract_number', ''],
-  ['Contract Start Date', 'contract_start', ''],
-  ['Contract End Date', 'contract_end', ''],
-  ['Contract Type', 'contract_type', ''],
-  ['Contract Status', 'contract_status_keyed', 'Contract Status'],
-  ['PM Visits', 'pm_visits', 'PM Visits'],
-  ['Other Details', 'other_details', 'Other Details'],
-  ['Service Engineer', 'service_engineer', 'Service Engineer'],
-  ['Item Status', 'item_status', ''],
-  ['ProdFinal', 'prod_final', 'ProdFinal'],
-  ['INST Call', 'inst_call', 'INST Call'],
-  ['INST Date', 'inst_date', 'INST Date'],
-  ['Report', 'report', 'Report'],
 ];
-var PDB_DATE_HEADS = ['PO Date', 'Warranty Start Date', 'Warranty End Date',
-                      'Contract Start Date', 'Contract End Date', 'INST Date'];
+var PDB_DATE_HEADS = ['PO Date', 'Warranty Start Date', 'Warranty End Date'];
 
 /** The entry point the time-driven triggers call. */
 function productDbMirror() {
   var started = new Date();
   try {
-    var rows = _pdbFetchAll();
-    var written = _pdbWrite(rows);
-    _pdbStatus('OK', written, started, '');
-    return { ok: true, rows: written };
+    var auth = _dccrAuth();
+    _pdbAuthUsed = auth.as;
+    var targets = _pdbTargets(auth);
+    if (!targets.length) {
+      _pdbStatus('OK', 0, started, 'No destination is On -- add one on Admin Config -> Product Database mirror.');
+      return { ok: true, destinations: 0 };
+    }
+    var lines = _pdbFetchAll(auth).map(_pdbLine);
+    var total = 0, failed = [];
+    targets.forEach(function (t) {
+      var at = new Date();
+      try {
+        var n = _pdbWriteTarget(t, lines);
+        total += n;
+        _pdbRecord(auth, t.id, { last_run_at: at.toISOString(), last_rows: n, last_error: '' });
+      } catch (e) {
+        // ONE DESTINATION FAILING DOES NOT STOP THE OTHERS: it is named on its
+        // own row and in the status tab.
+        var msg = String(e && e.message ? e.message : e).slice(0, 500);
+        failed.push((t.name || t.tab_name) + ': ' + msg);
+        _pdbRecord(auth, t.id, { last_run_at: at.toISOString(), last_rows: 0, last_error: msg });
+      }
+    });
+    _pdbStatus(failed.length ? 'PARTLY' : 'OK', total, started,
+      targets.length + ' destination(s)' + (failed.length ? ' -- failed: ' + failed.join(' ; ') : ''));
+    return { ok: !failed.length, destinations: targets.length, rows: total, failed: failed };
   } catch (err) {
     _pdbStatus('FAILED', 0, started, String(err));
     throw err;
   }
+}
+
+/** The destinations that are On, from the Admin Config screen. */
+function _pdbTargets(auth) {
+  var res = UrlFetchApp.fetch(auth.url + '/rest/v1/' + PDB_TARGETS
+      + '?select=id,name,spreadsheet,tab_name,item_names,needs_address&active=eq.true&order=id.asc', {
+    method: 'get',
+    headers: { apikey: auth.apikey, Authorization: 'Bearer ' + auth.bearer },
+    muteHttpExceptions: true,
+  });
+  if (res.getResponseCode() !== 200) {
+    throw new Error('Could not read the destinations (' + res.getResponseCode() + '): ' + res.getContentText().slice(0, 300));
+  }
+  return _parse(res.getContentText()) || [];
+}
+
+/** The outcome, written back on the destination's row for the screen. */
+function _pdbRecord(auth, id, patch) {
+  try {
+    UrlFetchApp.fetch(auth.url + '/rest/v1/' + PDB_TARGETS + '?id=eq.' + Number(id), {
+      method: 'patch',
+      contentType: 'application/json',
+      headers: { apikey: auth.apikey, Authorization: 'Bearer ' + auth.bearer, Prefer: 'return=minimal' },
+      payload: JSON.stringify(patch),
+      muteHttpExceptions: true,
+    });
+  } catch (e) {
+    // Recording the outcome failing must not undo the write.
+  }
+}
+
+/** A spreadsheet link or a bare ID -> the ID. */
+function _pdbSheetId(v) {
+  var s = String(v || '').trim();
+  var m = /\/d\/([a-zA-Z0-9_-]{20,})/.exec(s);
+  return m ? m[1] : s;
+}
+
+/** One machine, shaped once: its 16 cells plus what the filters test. */
+function _pdbLine(r) {
+  var ex = r.extra || {};
+  var cells = [];
+  for (var c = 0; c < PDB_COLUMNS.length; c++) {
+    var col = PDB_COLUMNS[c][1], key = PDB_COLUMNS[c][2];
+    var v = r[col];
+    if ((v === undefined || v === null || v === '') && key) v = ex[key];
+    if (v === undefined || v === null) v = '';
+    if (PDB_DATE_HEADS.indexOf(PDB_COLUMNS[c][0]) >= 0) v = _pdbDate(v);
+    else if (typeof v === 'object') v = JSON.stringify(v);
+    cells.push(v);
+  }
+  return {
+    item: String(r.item_name || '').trim().toLowerCase(),
+    address: String(cells[6] || '').trim() !== '',
+    cells: cells,
+  };
+}
+
+function _pdbWriteTarget(t, lines) {
+  var want = {};
+  (t.item_names || []).forEach(function (n) { want[String(n || '').trim().toLowerCase()] = true; });
+  var any = Object.keys(want).length === 0;   // none chosen = every product
+  var heads = PDB_COLUMNS.map(function (c) { return c[0]; });
+  var grid = [heads];
+  for (var i = 0; i < lines.length; i++) {
+    var l = lines[i];
+    if (!any && !want[l.item]) continue;
+    if (t.needs_address && !l.address) continue;
+    grid.push(l.cells);
+  }
+  var ss = SpreadsheetApp.openById(_pdbSheetId(t.spreadsheet));
+  var sh = ss.getSheetByName(t.tab_name) || ss.insertSheet(t.tab_name);
+  // THE TAB HOLDS ONLY THE MIRROR'S DATA (the user), so it is cleared whole and
+  // rewritten, never appended: a corrected machine changes a row that exists.
+  sh.clearContents();
+  if (grid.length > 1) sh.getRange(2, heads.indexOf('Item Serial Number') + 1, grid.length - 1, 1).setNumberFormat('@');
+  sh.getRange(1, 1, grid.length, heads.length).setValues(grid);
+  if (grid.length > 1) {
+    PDB_DATE_HEADS.forEach(function (h) {
+      sh.getRange(2, heads.indexOf(h) + 1, grid.length - 1, 1).setNumberFormat('dd-mmm-yyyy');
+    });
+  }
+  sh.setFrozenRows(1);
+  return grid.length - 1;
 }
 
 /** Create its daily triggers at the DCCR hours. Run ONCE, by hand. */
@@ -1878,9 +1978,7 @@ function removeProductDbMirror() {
 // machines (351 in 1.4 s). 500 a request keeps each well inside the limit; a
 // request that still times out is retried once at half the size.
 var PDB_PAGE = 500;
-function _pdbFetchAll() {
-  var auth = _dccrAuth();
-  _pdbAuthUsed = auth.as;
+function _pdbFetchAll(auth) {
   var out = [];
   var after = 0, size = PDB_PAGE, retried = false;
   for (var n = 0; n < 1000; n++) {
@@ -1916,43 +2014,6 @@ function _pdbDate(v) {
   if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
   if (/^\d{4}-\d{2}-\d{2}T/.test(s)) { var d = new Date(s); if (!isNaN(d.getTime())) return d; }
   return s;
-}
-
-function _pdbWrite(rows) {
-  var ss = SpreadsheetApp.openById(DCCR_MIRROR_ID);
-  var sh = ss.getSheetByName(PDB_MIRROR_TAB) || ss.insertSheet(PDB_MIRROR_TAB);
-  var heads = PDB_COLUMNS.map(function (c) { return c[0]; });
-  var grid = [heads];
-  for (var i = 0; i < rows.length; i++) {
-    var r = rows[i];
-    var ex = r.extra || {};
-    var line = [];
-    for (var c = 0; c < PDB_COLUMNS.length; c++) {
-      var col = PDB_COLUMNS[c][1], key = PDB_COLUMNS[c][2];
-      var v = col ? r[col] : '';
-      if ((v === undefined || v === null || v === '') && key) v = ex[key];
-      if (v === undefined || v === null) v = '';
-      if (PDB_DATE_HEADS.indexOf(heads[c]) >= 0) v = _pdbDate(v);
-      else if (typeof v === 'object') v = JSON.stringify(v);
-      line.push(v);
-    }
-    grid.push(line);
-  }
-  // CLEARED AND REWRITTEN WHOLE, as the DCCR tab: a machine corrected at source
-  // changes a row that already exists.
-  var lastRow = sh.getLastRow();
-  var lastCol = sh.getLastColumn();
-  if (lastRow > 0 && lastCol > 0) sh.getRange(1, 1, lastRow, Math.max(lastCol, heads.length)).clearContent();
-  // A serial of digits must stay text, or Sheets drops its leading zeros.
-  if (grid.length > 1) sh.getRange(2, heads.indexOf('Item Serial Number') + 1, grid.length - 1, 1).setNumberFormat('@');
-  sh.getRange(1, 1, grid.length, heads.length).setValues(grid);
-  if (grid.length > 1) {
-    PDB_DATE_HEADS.forEach(function (h) {
-      sh.getRange(2, heads.indexOf(h) + 1, grid.length - 1, 1).setNumberFormat('dd-mmm-yyyy');
-    });
-  }
-  sh.setFrozenRows(1);
-  return rows.length;
 }
 
 function _pdbStatus(outcome, rows, started, err) {

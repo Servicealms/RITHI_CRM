@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.326',
+    date: '2026-11-28',
+    title: 'Product Database mirror: choose the sheets and products on Admin Config',
+    changes: [
+      'Admin Config → Product Database mirror: add a destination with its Sheet link or ID, its Tab name and the Products (Item Name) it should get — none picked means every product. "Only machines with an Address" is on by default, as the old sheets\' QUERY did. Each destination can be switched On or Off, edited or deleted, and shows when it was last written and how many rows.',
+      'At each run the CallReg script writes every destination that is On with the 16 columns of the old ProdMaster (Item Details Long … Warranty Status). The single ProductDB_Mirror tab is no longer written.',
+      'Changing a destination needs the Admin config permission. The script\'s Google account needs edit access to each spreadsheet.',
+    ],
+  },
+  {
     version: '0.10.325',
     date: '2026-11-28',
     title: 'PM calls: one Call Type, "P M VISIT"',
