@@ -23,6 +23,10 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.320 — Product Status Check: Note filter (2026-11-28)
+- A Note drop-down in the search row: the notes the report holds ("Contract / Warranty entry made after the call was registered") plus "(No note)" for calls with neither. Matched whole; the report (Excel/CSV) is what is shown, so it follows the filter.
+- Write up: HOW_TO_USE Product Status Check search row.
+
 ## v0.10.319 — Product Status Check: no installation calls; search row (2026-11-28)
 - Asked: "Ignore Installation Calls"; "Give a Search like Field Call Register in Product Status Check"; "Is consumption also considered now?" (yes: 0507).
 - 0508 (product_database_2): _product_status_judged / product_status_mismatches / product_status_report dropped and re-made: calls whose call_type starts INSTALL are left out (so never updated either); + engineer (allocated_to) and call_state (cancelled, else reopened, else open_state). 0506 now drops the three before creating them (check:replay: a bundle re-run on a project with 0508 stopped at "cannot change return type"). Suite product_status_check_test 14 assertions.
