@@ -1985,37 +1985,53 @@ function removeProductDbMirror() {
   return { ok: true, removed: n };
 }
 
-// BY KEYSET, NEVER BY OFFSET (measured 2026-11-28, _product_database_read_timing.sql):
-// read signed in, the view's Party Master join runs as a nested loop, so a
-// page by OFFSET costs the WHOLE view every time -- 67 to 75 SECONDS, past the
-// statement timeout -- where `id > <last id>` touches only that page's
-// machines (351 in 1.4 s). 500 a request keeps each well inside the limit; a
-// request that still times out is retried once at half the size.
-var PDB_PAGE = 500;
-function _pdbFetchAll(auth) {
-  var out = [];
-  var after = 0, size = PDB_PAGE, retried = false;
-  for (var n = 0; n < 1000; n++) {
+// IN WINDOWS OF IDS, CLOSED AT BOTH ENDS (measured 2026-11-28,
+// _product_database_read_timing.sql). Read signed in, the view's Party Master
+// join runs as a nested loop over EVERY machine the query lets through BEFORE
+// the limit is applied: by OFFSET a page took 67-75 s, and `id > last` alone
+// still let all 20,000 through on the first page (the run of 28-Nov 02:15 died
+// on it). `id >= A and id <= B` lets through only that window's machines
+// (351 in 1.4 s). So: list the ids from the plain table first -- one column,
+// no join, fast -- then read the view one window of PDB_PAGE ids at a time.
+var PDB_PAGE = 300;
+function _pdbIds(auth) {
+  var ids = [];
+  for (var after = 0, n = 0; n < 500; n++) {
     var res = UrlFetchApp.fetch(
-      auth.url + '/rest/v1/' + PDB_VIEW + '?select=*&id=gt.' + after + '&order=id.asc&limit=' + size,
-      {
-        method: 'get',
-        headers: { apikey: auth.apikey, Authorization: 'Bearer ' + auth.bearer },
-        muteHttpExceptions: true,
-      });
-    var code = res.getResponseCode();
-    if (code !== 200) {
-      var text = res.getContentText();
-      if (!retried && /57014/.test(text)) { retried = true; size = Math.max(100, Math.floor(size / 2)); n--; continue; }
-      throw new Error('Supabase answered ' + code + ' after ' + out.length + ' machines: ' + text.slice(0, 300));
+      auth.url + '/rest/v1/products?select=id&id=gt.' + after + '&order=id.asc&limit=1000',
+      { method: 'get', headers: { apikey: auth.apikey, Authorization: 'Bearer ' + auth.bearer }, muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) {
+      throw new Error('Could not list the machines (' + res.getResponseCode() + '): ' + res.getContentText().slice(0, 300));
     }
-    retried = false;
     var page = _parse(res.getContentText()) || [];
+    for (var i = 0; i < page.length; i++) ids.push(Number(page[i].id));
+    if (page.length < 1000) break;
+    after = ids[ids.length - 1];
+  }
+  return ids;
+}
+function _pdbFetchAll(auth) {
+  var ids = _pdbIds(auth);
+  var out = [];
+  for (var w = 0; w < ids.length; w += PDB_PAGE) {
+    var lo = ids[w], hi = ids[Math.min(w + PDB_PAGE, ids.length) - 1];
+    var page = _pdbWindow(auth, lo, hi, out.length);
     out = out.concat(page);
-    if (page.length < size) break;        // a SHORT page is the only end signal
-    after = Number(page[page.length - 1].id);
   }
   return out;
+}
+// One window; a window that still times out is read again as two halves.
+function _pdbWindow(auth, lo, hi, done) {
+  var res = UrlFetchApp.fetch(
+    auth.url + '/rest/v1/' + PDB_VIEW + '?select=*&id=gte.' + lo + '&id=lte.' + hi + '&order=id.asc',
+    { method: 'get', headers: { apikey: auth.apikey, Authorization: 'Bearer ' + auth.bearer }, muteHttpExceptions: true });
+  if (res.getResponseCode() === 200) return _parse(res.getContentText()) || [];
+  var text = res.getContentText();
+  if (/57014/.test(text) && hi - lo > 20) {
+    var mid = Math.floor((lo + hi) / 2);
+    return _pdbWindow(auth, lo, mid, done).concat(_pdbWindow(auth, mid + 1, hi, done));
+  }
+  throw new Error('Supabase answered ' + res.getResponseCode() + ' after ' + done + ' machines: ' + text.slice(0, 300));
 }
 var _pdbAuthUsed = '';
 
