@@ -10620,6 +10620,9 @@ console.log('\n-- module review batch 3: paging that keeps its place, searches t
     // Landed on main from another session the same day this check did; its
     // header numbers its grids 0-3 for running one at a time.
     '_which_products_are_missing.sql',
+    // A WORKFLOW probe (mode: probe prints every result), not for the SQL
+    // editor: EXPLAIN ANALYZE timings of the Product Database read, 2026-11-28.
+    '_product_database_read_timing.sql',
   ];
   const dir = 'supabase/apply/';
   const over = readdirSync(dir)

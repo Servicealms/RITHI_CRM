@@ -23,6 +23,11 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.324 — Product Database mirror: keyset reads (2026-11-28)
+- 57014 on the first run. Measured (`_product_database_read_timing.sql`, workflow probe): signed in (RLS on), `product_database` runs its Party Master join as a nested loop (46M comparisons) -- 67-75 s per page by OFFSET; as owner 0.4 s; by keyset (`id > last`) 351 rows in 1.4 s. Mirror now reads `id=gt.<last>&order=id.asc&limit=500`, one retry at half size on 57014.
+- OPEN (not fixed): the same nested loop makes any signed-in, unfiltered read of `product_database` slow for the app's server path too (the device copy reads `products` and is unaffected). Candidate fix in SQL: make the parties join hash (e.g. a definer helper or pre-aggregated join), to be measured the same way.
+- Write up: the DCCR mirror section of HOW_TO_USE (second tab).
+
 ## v0.10.323 — CallReg redeployed (2026-11-28)
 - New /exec URL baked into DEFAULT_SHEETS_URL; DEFAULT_URL_VERSION 16 → 17 so every client supersedes its stored URL.
 

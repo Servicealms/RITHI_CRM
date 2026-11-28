@@ -1796,7 +1796,6 @@ function _dccrStatus(outcome, rows, started, err) {
 var PDB_MIRROR_TAB = 'ProductDB_Mirror';
 var PDB_STATUS_TAB = 'ProductDB_Mirror_Status';
 var PDB_VIEW  = 'product_database';
-var PDB_ORDER = 'id.asc';
 
 // THE USER'S 30 HEADINGS, IN THEIR ORDER (2026-11-28). [heading, column,
 // extra-key]. "Open Call" is not a field of the Product Database: written
@@ -1872,31 +1871,37 @@ function removeProductDbMirror() {
   return { ok: true, removed: n };
 }
 
+// BY KEYSET, NEVER BY OFFSET (measured 2026-11-28, _product_database_read_timing.sql):
+// read signed in, the view's Party Master join runs as a nested loop, so a
+// page by OFFSET costs the WHOLE view every time -- 67 to 75 SECONDS, past the
+// statement timeout -- where `id > <last id>` touches only that page's
+// machines (351 in 1.4 s). 500 a request keeps each well inside the limit; a
+// request that still times out is retried once at half the size.
+var PDB_PAGE = 500;
 function _pdbFetchAll() {
   var auth = _dccrAuth();
   _pdbAuthUsed = auth.as;
   var out = [];
-  for (var from = 0; ; from += DCCR_PAGE) {
+  var after = 0, size = PDB_PAGE, retried = false;
+  for (var n = 0; n < 1000; n++) {
     var res = UrlFetchApp.fetch(
-      auth.url + '/rest/v1/' + PDB_VIEW + '?select=*&order=' + encodeURIComponent(PDB_ORDER),
+      auth.url + '/rest/v1/' + PDB_VIEW + '?select=*&id=gt.' + after + '&order=id.asc&limit=' + size,
       {
         method: 'get',
-        headers: {
-          apikey: auth.apikey,
-          Authorization: 'Bearer ' + auth.bearer,
-          Range: from + '-' + (from + DCCR_PAGE - 1),
-          'Range-Unit': 'items',
-        },
+        headers: { apikey: auth.apikey, Authorization: 'Bearer ' + auth.bearer },
         muteHttpExceptions: true,
       });
     var code = res.getResponseCode();
-    if (code !== 200 && code !== 206) {
-      throw new Error('Supabase answered ' + code + ': ' + res.getContentText().slice(0, 300));
+    if (code !== 200) {
+      var text = res.getContentText();
+      if (!retried && /57014/.test(text)) { retried = true; size = Math.max(100, Math.floor(size / 2)); n--; continue; }
+      throw new Error('Supabase answered ' + code + ' after ' + out.length + ' machines: ' + text.slice(0, 300));
     }
+    retried = false;
     var page = _parse(res.getContentText()) || [];
     out = out.concat(page);
-    if (page.length < DCCR_PAGE) break;   // a SHORT page is the only end signal
-    if (from / DCCR_PAGE > 200) break;    // a guard: 200,000 machines
+    if (page.length < size) break;        // a SHORT page is the only end signal
+    after = Number(page[page.length - 1].id);
   }
   return out;
 }
