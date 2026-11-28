@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.324',
+    date: '2026-11-28',
+    title: 'Product Database mirror: no more timeout',
+    changes: [
+      'The Product Database mirror stopped with "canceling statement due to statement timeout". It now reads the install base 500 machines at a time, each read starting after the last machine it has, which takes seconds instead of over a minute. Paste the updated CallReg script and redeploy for it to take effect.',
+    ],
+  },
+  {
     version: '0.10.323',
     date: '2026-11-28',
     title: 'The CallReg script redeployed with the Product Database mirror',
