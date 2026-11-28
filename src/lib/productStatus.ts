@@ -15,6 +15,12 @@ import { coverCode } from './fieldcall';
 // within the same charging) costs nothing. A status this cannot place (a
 // contract with no type, a blank) is treated as possibly free -> charged, so
 // it is never waved through, and the same exception applies.
+//
+// SECOND EXCEPTION (the user, 2026-11-28: "If the Contract was Collected After
+// the Call but covered the Call Registration Period, it can be Considered as
+// Non Impacting"): a CONTRACT covering the registration date that was entered
+// after the call makes an impact case NON-IMPACTING -- the cover was there, the
+// paperwork came later. A late WARRANTY entry is not part of this rule.
 // ===========================================================================
 
 export type Charge = 'Charged' | 'Free' | 'Unknown';
@@ -25,7 +31,7 @@ export const chargeOf = (status: string): Charge => {
 
 export interface ImpactJudgement { impact: boolean; charge: string; note: string }
 
-export function financialImpact(stored: string, correct: string, sparesRequested: number, sparesConsumed: number): ImpactJudgement {
+export function financialImpact(stored: string, correct: string, sparesRequested: number, sparesConsumed: number, lateContract = false): ImpactJudgement {
   const before = chargeOf(stored);
   const after = chargeOf(correct);
   const charge = `${before} → ${after}`;
@@ -37,6 +43,12 @@ export function financialImpact(stored: string, correct: string, sparesRequested
   if (sparesRequested === 0 && sparesConsumed === 0) {
     return { impact: false, charge, note: 'None — no spare requested or consumed on the call' };
   }
+  if (lateContract) {
+    return { impact: false, charge, note: 'None — a contract covering the registration date was entered after the call' };
+  }
   return { impact: true, charge,
     note: `Spares should have been charged — ${sparesRequested} requested, ${sparesConsumed} consumed` };
 }
+
+// The report's note names a late CONTRACT entry this way (0508's report: kind || ' entry made after ...').
+export const isLateContract = (lateNote: string | null | undefined) => /^contract entry\b/i.test(String(lateNote ?? '').trim());

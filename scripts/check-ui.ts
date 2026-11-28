@@ -63,7 +63,7 @@ import { TRAINING_METHODOLOGY as TRAINING_METHODOLOGY_FOR_CHECK, TRAINING_FORM a
 import { parseTrainingDoc as parseTrainingDocForCheck } from '../src/lib/trainingDoc';
 import { unassignedScreens as unassignedScreensForCheck, coverage as coverageForCheck } from '../src/lib/validationDoc';
 import { RISKS as RISKS_FOR_DOC_CHECK } from '../src/lib/validation';
-import { financialImpact } from '../src/lib/productStatus';
+import { financialImpact, isLateContract } from '../src/lib/productStatus';
 
 let fail = 0;
 // CODE ONLY, COMMENTS STRIPPED.
@@ -11196,6 +11196,12 @@ console.log('\n-- Product Status Check: the financial rule --');
     [imp('CMC', 'OGP', 0, 0), imp('CMC', 'AMC', 0, 0), imp('WGP', 'OGP', 0, 0), imp('WGP', 'AMC', 0, 0)], [false, false, false, false]);
   // A status it cannot place is never waved through.
   eq('an unplaceable status with spares counts as an impact', imp('CONTRACT (TYPE NOT RECORDED)', 'OGP', 1, 0), true);
+  // Second exception: a contract covering the registration date entered after the call.
+  eq('a late contract entry makes CMC -> AMC with spares non-impacting', financialImpact('CMC', 'AMC', 2, 1, true).impact, false);
+  eq('a late contract entry makes WGP -> OGP with spares non-impacting', financialImpact('WGP', 'OGP', 1, 1, true).impact, false);
+  eq('the report note reads as a late contract', isLateContract('Contract entry made after the call was registered'), true);
+  eq('a late WARRANTY note is not a late contract', isLateContract('Warranty entry made after the call was registered'), false);
+  eq('no note is not a late contract', isLateContract(''), false);
 }
 
 console.log(fail ? `\n${fail} FAILED\n` : '\nall passed\n');

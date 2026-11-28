@@ -23,6 +23,10 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.321 — Product Status Check: late contract is non-impacting (2026-11-28)
+- Second exception to the financial rule: an impact case (WGP/CMC → OGP/AMC with spares) is NON-IMPACTING when a CONTRACT covering the registration date was entered after the call (the report's Note reads "Contract entry made after…"). A late WARRANTY entry does not qualify. `financialImpact(…, lateContract)` + `isLateContract(note)` in productStatus.ts; check:ui cases.
+- Write up: HOW_TO_USE Product Status Check financial rule; NAR-031 text if it states the rule.
+
 ## v0.10.320 — Product Status Check: Note filter (2026-11-28)
 - A Note drop-down in the search row: the notes the report holds ("Contract / Warranty entry made after the call was registered") plus "(No note)" for calls with neither. Matched whole; the report (Excel/CSV) is what is shown, so it follows the filter.
 - Write up: HOW_TO_USE Product Status Check search row.

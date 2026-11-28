@@ -9,7 +9,7 @@ import { xlsxDownload, xlsxCell, xlsxText } from '../lib/xlsx';
 import { formatDay, formatDayTime, todayLocal } from '../lib/dates';
 import { logAudit } from '../lib/audit';
 import { COMPLETE } from '../lib/exportscope';
-import { financialImpact } from '../lib/productStatus';
+import { financialImpact, isLateContract } from '../lib/productStatus';
 import { supabaseConfigured, productStatusReport, fixProductStatus, type ProductStatusRow } from '../lib/supabase';
 
 // ===========================================================================
@@ -28,7 +28,7 @@ type Row = ProductStatusRow & {
 };
 // THE FINANCIAL RULE (the user, 2026-11-28) -- productStatus.ts, tested in check:ui.
 const shape = (r: ProductStatusRow, i: number): Row => {
-  const j = financialImpact(r.stored_status, r.correct_status, r.spares_requested ?? 0, r.spares_consumed ?? 0);
+  const j = financialImpact(r.stored_status, r.correct_status, r.spares_requested ?? 0, r.spares_consumed ?? 0, isLateContract(r.late_note));
   return {
     ...r, id: `${r.ucn}-${i}`,
     group: `${r.stored_status || '(blank)'} → ${r.correct_status}`,
@@ -153,7 +153,7 @@ export function ProductStatusCheck() {
           { Item: 'Calls', Value: String(rows.length) },
           { Item: 'Spare requests to update', Value: String(rows.reduce((n, r) => n + r.spare_requests, 0)) },
           { Item: 'Scope', Value: [groups.size ? `groups: ${[...groups].join('; ')}` : 'every group', impactView === 'all' ? '' : impactView === 'none' ? 'no financial impact only' : 'financial impact only'].filter(Boolean).join(' · ') },
-          { Item: 'Financial impact', Value: 'Spares are free under WGP and CMC and charged under OGP and AMC. Impact: the call read free (WGP / CMC) and the correct status is charged (OGP / AMC) -- CMC to OGP, CMC to AMC, WGP to OGP, WGP to AMC -- unless no spare was requested or consumed on the call. Every other change (e.g. OGP to CMC, OGP to AMC, WGP to CMC) has none.' },
+          { Item: 'Financial impact', Value: 'Spares are free under WGP and CMC and charged under OGP and AMC. Impact: the call read free (WGP / CMC) and the correct status is charged (OGP / AMC) -- CMC to OGP, CMC to AMC, WGP to OGP, WGP to AMC -- unless no spare was requested or consumed on the call, or a contract covering the registration date was entered after the call. Every other change (e.g. OGP to CMC, OGP to AMC, WGP to CMC) has none.' },
           { Item: 'Checked', Value: checkedAt ? formatDayTime(checkedAt) : '' },
         ] },
       ], COMPLETE);
