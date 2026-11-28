@@ -23,6 +23,10 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.330 — Mirror reads in id windows (2026-11-28)
+- v0.10.324's keyset (`id > last` + limit) still timed out on the FIRST page: the view joins every machine the WHERE lets through before the limit, so only a window closed at BOTH ends bounds it. `_pdbIds()` lists products.id (plain table, 1,000 a page), `_pdbWindow(lo, hi)` reads `product_database?id=gte.lo&id=lte.hi` in windows of 300 ids, splitting a window in two on 57014. Measured (`_product_database_window_timing.sql`, signed in as admin): first window 1.56 s, middle 2.20 s.
+- The underlying slowness (parties join as a nested loop under RLS) is still OPEN -- see v0.10.324.
+
 ## v0.10.329 — CallReg redeployed (2026-11-28)
 - New /exec URL in DEFAULT_SHEETS_URL; DEFAULT_URL_VERSION 17 -> 18.
 
