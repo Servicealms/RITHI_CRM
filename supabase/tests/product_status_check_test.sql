@@ -44,6 +44,9 @@ insert into public.field_calls (ucn, call_number, call_type, product_name, seria
   ('PSC-3', 'C-PSC3', 'FIELD', 'PSC MODEL', 'PSC-S2', '2026-11-21', '2026-11-21 11:00+05:30', '2026-11-21', 'PSC PARTY', 'WGP', 'E'),
   ('PSC-4', 'C-PSC4', 'FIELD', 'PSC MODEL', '',       '2026-11-20', '2026-11-20 11:00+05:30', '2026-11-20', 'PSC PARTY', 'CMC', 'E');
 insert into public.spare_requests (uid, engineer, ucn, complaint, item_status) values ('PSC-R2', 'E', 'PSC-2', 'x', 'OGP');
+-- AN INSTALLATION CALL, stored CMC with no cover: left out altogether (0508).
+insert into public.installation_calls (ucn, call_number, call_type, product_name, serial, reg_date, reg_at, complaint_date, party_name, item_status, allocated_to) values
+  ('PSC-I1', 'C-PSCI1', 'INSTALLATION', 'PSC MODEL', 'PSC-S9', '2026-11-20', '2026-11-20 11:00+05:30', '2026-11-20', 'PSC PARTY', 'CMC', 'E');
 
 \echo '--- the rule ---'
 select (select correct_status from public._product_status_judged() where ucn = 'PSC-1') = 'OGP'
@@ -82,6 +85,10 @@ select (select late_ref from rep where ucn = 'PSC-1') = 'PSC-MC-NEW'
 select (select cover_ref from rep where ucn = 'PSC-2') = 'PSC-SA-1' and (select late_ref from rep where ucn = 'PSC-2') = ''
        as "...and a call judged on cover that existed names that cover, with nothing entered late";
 
+select not exists (select 1 from rep where ucn = 'PSC-I1') and not exists (select 1 from public._product_status_judged() where ucn = 'PSC-I1')
+       as "an installation call is left out (0508)";
+select (select engineer from rep where ucn = 'PSC-1') = 'E' and (select call_state from rep where ucn = 'PSC-1') <> ''
+       as "each call carries its engineer and call status (0508)";
 select (select spares_requested from rep where ucn = 'PSC-2') = 1 and (select spares_consumed from rep where ucn = 'PSC-2') = 0
    and (select spares_requested from rep where ucn = 'PSC-1') = 0
        as "each call carries its spares requested and consumed (0507)";

@@ -45,6 +45,13 @@
 -- so the check covers the whole register, not the reader's visible part.
 -- ===========================================================================
 
+-- DROPPED FIRST: 0507 and 0508 add OUT columns, and a re-run of this bundle on
+-- a project that has them would otherwise stop at "cannot change return type of
+-- existing function" (check:replay found it).
+drop function if exists public.product_status_report();
+drop function if exists public.product_status_mismatches();
+drop function if exists public._product_status_judged();
+
 -- The judgement for every call. Internal: callable by nobody through the API.
 create or replace function public._product_status_judged()
 returns table (

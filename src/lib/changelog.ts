@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.319',
+    date: '2026-11-28',
+    title: 'Product Status Check: no installation calls; the Field Call search',
+    changes: [
+      'Installation calls are left out of the Product Status Check — not listed and never updated.',
+      'The check has the Field Call register’s search row: UC No., Product, Serial, Party, Engineer, Call Status and Global, with Reset. Each call now shows its Engineer and Call Status.',
+      'Spares consumed already count both RITHI’s consumption and the historical consumption.',
+    ],
+  },
+  {
     version: '0.10.318',
     date: '2026-11-28',
     title: 'Load more doubles, on every register',

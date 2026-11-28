@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { SelectPicker } from '../components/ui/SelectPicker';
+import './fieldcalls.css';
 import { DataTable, type Column } from '../components/table/DataTable';
 import { PageHeader, SectionCard } from '../components/ui/ui';
 import { useAuth } from '../lib/auth';
@@ -41,6 +43,8 @@ const COLUMNS: { key: keyof ProductStatusRow; header: string; date?: 'day' | 'ti
   { key: 'party_name', header: 'Party' },
   { key: 'product_name', header: 'Product' },
   { key: 'serial', header: 'Serial' },
+  { key: 'engineer', header: 'Engineer' },
+  { key: 'call_state', header: 'Call Status' },
   { key: 'stored_status', header: 'Status on the call' },
   { key: 'correct_status', header: 'Status at registration' },
   { key: 'cover_ref', header: 'Cover counted (SA / MC No.)' },
@@ -67,6 +71,17 @@ export function ProductStatusCheck() {
   const [groups, setGroups] = useState<Set<string>>(new Set());
   const [impactView, setImpactView] = useState<'all' | 'none' | 'impact'>('all');
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  // THE FIELD CALL REGISTER'S SEARCH ROW (the user, 2026-11-28: "Give a Search
+  // like Field Call Register in Product Status Check"): UCN, Serial and Party as
+  // fragments; Product, Engineer and Call Status picked from what the report
+  // holds and matched whole; Global across the main columns. The whole report
+  // is already on the screen, so it filters here, at once.
+  const BLANK = { ucn: '', product: '', serial: '', party: '', engineer: '', status: '', q: '' };
+  const [hs, setHs] = useState(BLANK);
+  const setHs1 = (k: keyof typeof BLANK, v: string) => setHs((c) => ({ ...c, [k]: v }));
+  const hsSet = Object.values(hs).some((v) => v.trim() !== '');
+  const pickOf = (k: 'product_name' | 'engineer' | 'call_state') =>
+    [...new Set((rows ?? []).map((r) => String(r[k] ?? '').trim()).filter(Boolean))].sort();
 
   const check = async () => {
     setBusy('Checking every call…'); setMsg(null);
@@ -79,9 +94,18 @@ export function ProductStatusCheck() {
     } finally { setBusy(''); }
   };
 
-  const shown = useMemo(() => (rows ?? []).filter((r) =>
-    (groups.size === 0 || groups.has(r.group))
-    && (impactView === 'all' || (impactView === 'impact' ? r.impact : !r.impact))), [rows, groups, impactView]);
+  const shown = useMemo(() => {
+    const has = (v: unknown, n: string) => !n.trim() || String(v ?? '').toLowerCase().includes(n.trim().toLowerCase());
+    const is = (v: unknown, n: string) => !n || String(v ?? '').trim().toLowerCase() === n.trim().toLowerCase();
+    const q = hs.q.trim().toLowerCase();
+    return (rows ?? []).filter((r) =>
+      (groups.size === 0 || groups.has(r.group))
+      && (impactView === 'all' || (impactView === 'impact' ? r.impact : !r.impact))
+      && has(r.ucn, hs.ucn) && is(r.product_name, hs.product) && has(r.serial, hs.serial) && has(r.party_name, hs.party)
+      && is(r.engineer, hs.engineer) && is(r.call_state, hs.status)
+      && (!q || [r.ucn, r.party_name, r.product_name, r.serial, r.engineer, r.cover_ref, r.late_ref, r.spare_request_refs]
+        .some((v) => String(v ?? '').toLowerCase().includes(q))));
+  }, [rows, groups, impactView, hs]);
   const groupCounts = useMemo(() => {
     const m = new Map<string, { n: number; free: number }>();
     (rows ?? []).forEach((r) => { const g = m.get(r.group) ?? { n: 0, free: 0 }; g.n += 1; if (!r.impact) g.free += 1; m.set(r.group, g); });
@@ -187,6 +211,16 @@ export function ProductStatusCheck() {
         )}
         {rows && rows.length > 0 && (
           <div style={{ marginTop: 10, display: 'grid', gap: 8 }}>
+            <div className="call-search call-search-compact">
+              <input className="input" placeholder="UCN No" value={hs.ucn} onChange={(e) => setHs1('ucn', e.target.value)} />
+              <SelectPicker className="call-search-product" value={hs.product} onChange={(v) => setHs1('product', v)} placeholder="Product" options={pickOf('product_name')} />
+              <input className="input" placeholder="Serial" value={hs.serial} onChange={(e) => setHs1('serial', e.target.value)} />
+              <input className="input" placeholder="Party" value={hs.party} onChange={(e) => setHs1('party', e.target.value)} />
+              <SelectPicker className="call-search-engineer" value={hs.engineer} onChange={(v) => setHs1('engineer', v)} placeholder="Engineer" options={pickOf('engineer')} />
+              <SelectPicker className="call-search-status" value={hs.status} onChange={(v) => setHs1('status', v)} placeholder="Call Status" options={pickOf('call_state')} />
+              <input className="input call-search-global" placeholder="🔎 Global" value={hs.q} onChange={(e) => setHs1('q', e.target.value)} />
+              <button className="btn btn-sm btn-ghost" onClick={() => setHs(BLANK)} disabled={!hsSet} title="Clear every search">✕ Reset</button>
+            </div>
             <div className="row" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
               <span className="muted" style={{ fontSize: 12 }}>Groups:</span>
               {groupCounts.map(([g, c]) => (

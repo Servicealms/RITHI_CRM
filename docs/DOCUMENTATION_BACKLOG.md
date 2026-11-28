@@ -23,6 +23,12 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.319 — Product Status Check: no installation calls; search row (2026-11-28)
+- Asked: "Ignore Installation Calls"; "Give a Search like Field Call Register in Product Status Check"; "Is consumption also considered now?" (yes: 0507).
+- 0508 (product_database_2): _product_status_judged / product_status_mismatches / product_status_report dropped and re-made: calls whose call_type starts INSTALL are left out (so never updated either); + engineer (allocated_to) and call_state (cancelled, else reopened, else open_state). 0506 now drops the three before creating them (check:replay: a bundle re-run on a project with 0508 stopped at "cannot change return type"). Suite product_status_check_test 14 assertions.
+- Screen: the call-search-compact row (UCN, Product, Serial, Party, Engineer, Call Status, Global, Reset) filters the loaded report; Engineer and Call Status columns.
+- Write up: NAR-031 (installation calls excluded); HOW_TO_USE.
+
 ## v0.10.318 — Load more doubles everywhere (2026-11-28)
 - Asked: "Load more used to double each time for all registers" -- asked, chose "Double each time, everywhere".
 - paging.ts nextLoad(loaded) = max(REGISTER_PAGE, loaded): each Load more fetches as many rows as are loaded (read in 1,000-row slices), "more" judged against that step. Applied to every register in v0.10.316's list; FieldCalls l + nextLoad(l); CallReview n*2; PendingCalls / RequestCallRegistration limit*2; CallHistory size max(PAGE, loaded); CoverRegister step*2 again (check:ui assertion restored).

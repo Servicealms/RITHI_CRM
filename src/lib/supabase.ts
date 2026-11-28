@@ -6097,6 +6097,8 @@ export interface ProductStatusRow {
   cover_ref: string; late_ref: string; late_note: string; late_entered_at: string | null;
   /** Every spare request on the call, and every spare consumed on it (0507). */
   spares_requested: number; spares_consumed: number;
+  /** Call Allocated To, and the status the register shows (0508). */
+  engineer: string; call_state: string;
 }
 /** The whole Product Status Check report, in one response (0506). */
 export async function productStatusReport(): Promise<ProductStatusRow[]> {
