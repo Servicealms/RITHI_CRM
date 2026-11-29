@@ -1803,7 +1803,7 @@ function CallSheetModule({ config }: { config: CallSheetConfig }) {
                   <a className="svc-report-link svc-drive-link" style={{ alignSelf: 'center' }}
                     href={safeUrl(svcReport.url)} target="_blank" rel="noopener noreferrer"
                     title="Open the service report in Google Drive, in a new tab">
-                    <DriveIcon /> Drive
+                    <DriveIcon /> Report
                   </a>
                 )}
                 </span>
