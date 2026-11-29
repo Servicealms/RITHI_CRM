@@ -134,7 +134,7 @@ const FORMAT_COLUMNS: Column<Row>[] = [
         const href = driveHref(v);
         return href
           ? <a className="svc-report-link svc-drive-link" href={safeUrl(href)} target="_blank" rel="noopener noreferrer" title={href}
-              onClick={(e) => e.stopPropagation()}>{isDriveUrl(href) ? <DriveIcon /> : '📄'} {isDriveUrl(href) ? 'Drive' : 'Open'}</a>
+              onClick={(e) => e.stopPropagation()}>{isDriveUrl(href) ? <DriveIcon /> : '📄'} {isDriveUrl(href) ? 'Report' : 'Open'}</a>
           : v;
       }
       : undefined,
@@ -775,7 +775,7 @@ function CallDetail({ row, onClose }: { row: Row; onClose: () => void }) {
                 {driveUrl
                   // THE SAME DRIVE BUTTON AS THE CALL SCREEN (the user, 2026-11-28).
                 ? <a className="svc-report-link svc-drive-link" href={safeUrl(driveUrl)} target="_blank" rel="noopener noreferrer"
-                    title="Open the report in Google Drive, in a new tab">{isDriveUrl(driveUrl) ? <DriveIcon /> : '📄'} {isDriveUrl(driveUrl) ? 'Drive' : 'Open report'}</a>
+                    title="Open the report in Google Drive, in a new tab">{isDriveUrl(driveUrl) ? <DriveIcon /> : '📄'} {isDriveUrl(driveUrl) ? 'Report' : 'Open report'}</a>
                   : <span className="muted">{driveVal ? `Drive Link: ${driveVal}` : 'No Drive Link on this call.'}</span>}
               </div>
               {group('Visit & Report', rowsOf('Visit & Report', 'Drive Link'))}

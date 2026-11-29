@@ -23,6 +23,9 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.336 — Drive button reads Report (2026-11-29)
+- FieldCalls.tsx call-status row and CallHistory.tsx (table cell + pop-up): label "Drive" -> "Report", DriveIcon kept; non-Drive links unchanged ("Open" / "Open report").
+
 ## v0.10.335 — CallReg redeployed (2026-11-28)
 - New /exec URL in DEFAULT_SHEETS_URL; DEFAULT_URL_VERSION 20 -> 21.
 

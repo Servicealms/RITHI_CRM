@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.336',
+    date: '2026-11-29',
+    title: 'The Drive button reads "Report"',
+    changes: [
+      'In Field, Installation and PM calls and in Call History, the button that opens the report in Google Drive now reads "Report", with the Drive logo kept.',
+    ],
+  },
+  {
     version: '0.10.335',
     date: '2026-11-28',
     title: 'The CallReg script redeployed: the mirror fills Item Details',
