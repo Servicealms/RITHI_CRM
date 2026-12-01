@@ -8319,3 +8319,12 @@ export async function setAuditHidden(paths: string[], keys: string[]): Promise<{
   const { error } = await must().rpc('set_audit_hidden', { p_paths: paths, p_keys: keys });
   return error ? { ok: false, error: errMsg(error) } : { ok: true };
 }
+
+
+// THE RAISER'S SIGNATURE FOR AN FFR PRINT (0516): the raiser's current saved
+// signature, for a report the reader may open; null otherwise (or if none).
+export async function ffrRaiserSignature(ffrNo: string): Promise<string | null> {
+  const { data, error } = await must().rpc('ffr_raiser_signature', { p_ffr_no: ffrNo });
+  if (error) throw new Error(errMsg(error));
+  return data ? String(data) : null;
+}

@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.343',
+    date: '2026-12-01',
+    title: 'FFR report: the raiser\'s signature on every print',
+    changes: [
+      'The Field Failure Report now prints the signature of the person who raised it, whoever prints it — including in Audit Mode. It is the raiser\'s current saved signature (My Profile → Signature); a raiser with no saved signature still gets an empty block to sign by hand.',
+    ],
+  },
+  {
     version: '0.10.342',
     date: '2026-12-01',
     title: 'Audit Mode: only the Super Admin switches it off, and chooses what it hides',

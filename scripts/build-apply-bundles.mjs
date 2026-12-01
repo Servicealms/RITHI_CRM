@@ -622,7 +622,9 @@ const MODULES = {
             '0503_call_history_emptied_again.sql',
             // Each Call History upload numbered, listed and deletable as a whole
             // with call_history.delete (the user, 2026-11-28).
-            '0504_call_history_upload_delete.sql'],
+            '0504_call_history_upload_delete.sql',
+            // The raiser's signature on every print of an FFR (0516).
+            '0516_ffr_raiser_signature.sql'],
   },
   notifications: {
     title: 'Notifications',
