@@ -1,0 +1,83 @@
+name: Copy export templates to git
+
+# THE UPLOADED EXPORT TEMPLATES (0518), COPIED INTO GIT (the user, 2026-12-01:
+# "Store a copy in git for now, but realistically speaking it would be in
+# Drive" -- told the repository is PUBLIC, they confirmed the templates are not
+# sensitive).
+#
+# Run by hand (Actions -> Copy export templates to git -> Run workflow). Every
+# version in export_templates is written to templates/<report>/<id>-<file> on
+# the `export-templates` branch -- never `main`, so nothing deploys and no
+# migration runs. The log names files and sizes only, never their content.
+#
+# A STOP-GAP: the lasting home is Drive.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: export-templates-copy
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install psql
+        run: |
+          if ! command -v psql >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          fi
+
+      - name: Check out the export-templates branch (or start it)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Read the templates out of the database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_DB_URL:-}" ]; then echo "::error::SUPABASE_DB_URL is not set"; exit 1; fi
+          git fetch origin export-templates:export-templates 2>/dev/null && git checkout -q export-templates \
+            || git checkout -q --orphan export-templates
+          git rm -rq --cached . >/dev/null 2>&1 || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          mkdir -p templates
+          # One line per template: id <TAB> report <TAB> file name <TAB> base64. psql
+          # reads the URL from the environment, never the command line.
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$SUPABASE_DB_URL" -X -At -F $'\t' -c \
+            "select id, report, file_name, content from public.export_templates order by id" > /tmp/templates.tsv
+          node -e '
+            const fs = require("fs"), path = require("path");
+            const lines = fs.readFileSync("/tmp/templates.tsv", "utf8").split("\n").filter(Boolean);
+            const safe = (s) => String(s).replace(/[^A-Za-z0-9._ -]+/g, "_").trim() || "file";
+            for (const l of lines) {
+              const [id, report, name, b64] = l.split("\t");
+              const dir = path.join("templates", safe(report));
+              fs.mkdirSync(dir, { recursive: true });
+              const file = path.join(dir, `${id}-${safe(name)}`);
+              const buf = Buffer.from(b64 || "", "base64");
+              fs.writeFileSync(file, buf);
+              console.log(`${file}  ${buf.length} bytes`);
+            }
+            console.log(`${lines.length} template file(s)`);
+          '
+          rm -f /tmp/templates.tsv
+          printf '%s\n' '# Export templates (copy)' '' \
+            'Copied from RITHI (export_templates, migration 0518) by the "Copy export templates to git" workflow.' \
+            'A stop-gap until templates are kept in Drive. Do not edit here; upload on Admin Config -> Export templates.' > README.md
+
+      - name: Commit and push to export-templates
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No change since the last copy."; exit 0; fi
+          git commit -qm "Copy export templates from RITHI"
+          git push -q origin export-templates
+          echo "Pushed to export-templates."
