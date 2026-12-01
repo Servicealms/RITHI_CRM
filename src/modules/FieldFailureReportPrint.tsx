@@ -18,7 +18,7 @@
 // ===========================================================================
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { getFfr, supabaseConfigured } from '../lib/supabase';
+import { getFfr, ffrRaiserSignature, supabaseConfigured } from '../lib/supabase';
 import { ffrDocFrom } from '../lib/ffr';
 import { ffrDocDownload, type FfrDocFields } from '../lib/ffrdoc';
 import {
@@ -52,6 +52,11 @@ export function FieldFailureReportPrint() {
   const mySig = useMySignature();
   const [row, setRow] = useState<Record<string, unknown> | null>(null);
   const [err, setErr] = useState('');
+  // THE RAISER'S SIGNATURE, WHOEVER PRINTS (0516, the user, 2026-12-01: "In FFR
+  // Report I want to add Signature which is missing today"; asked, they chose
+  // the raiser's current saved signature on every print). undefined = not
+  // asked yet, null = none / not allowed.
+  const [raiserSig, setRaiserSig] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
     if (!supabaseConfigured()) { setErr('Connect the database in Settings to print a report.'); return; }
@@ -62,6 +67,9 @@ export function FieldFailureReportPrint() {
         if (!r) setErr(`Field Failure Report ${decodeURIComponent(ffrNo)} was not found, or you cannot view it.`);
         else setRow(r);
       })
+      // A failed lookup is an empty signature block, never a broken report.
+      .then(() => ffrRaiserSignature(decodeURIComponent(ffrNo)).catch(() => null))
+      .then((s) => { if (live) setRaiserSig(s); })
       .catch((e) => { if (live) setErr(e instanceof Error ? e.message : String(e)); });
     return () => { live = false; };
   }, [ffrNo]);
@@ -79,9 +87,10 @@ export function FieldFailureReportPrint() {
   if (!row) return <div className="ffr-page"><div className="ffr-missing"><p>Loading report…</p></div></div>;
 
   const raisedBy = String(row.raised_by_name ?? '') || (user?.email ?? '');
-  // THE BLOCK THAT NAMES YOU, and no other (src/lib/signature.ts). Somebody
-  // else printing this report gets an empty block to sign by hand.
-  const signature = signatureBelongsTo(raisedBy, user) ? (mySig?.signature ?? '') : '';
+  // The raiser's saved signature (0516) on every print; while that answer is
+  // still coming, or if the lookup is not live yet, the raiser printing their
+  // own report still gets their own (signature.ts).
+  const signature = raiserSig || (signatureBelongsTo(raisedBy, user) ? (mySig?.signature ?? '') : '');
   const f: FfrDocFields = { ...ffrDocFrom(row, raisedBy), signature };
 
   return (

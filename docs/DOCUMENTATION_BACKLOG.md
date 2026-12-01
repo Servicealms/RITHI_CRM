@@ -23,6 +23,10 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.343 — FFR report prints the raiser's signature (2026-12-01)
+- 0516 (daily_review bundle): `ffr_raiser_signature(ffr_no)` definer -- the raiser's (raised_by) current user_signatures image, only if the caller passes ffr_read's five ways in (ffr.view / can_view_all_calls / is raiser / no UCN / call_visible_to_me(ucn)); NULL otherwise; works in Audit Mode (not the admin signature viewer). The user chose the CURRENT signature on every print (not stamped on the record) -- note: changes if the raiser later changes their signature. Suite ffr_raiser_signature_test; `_status.sql` row 420.
+- FieldFailureReportPrint: uses it; falls back to the raiser's own signature when the raiser prints; a failed lookup is an empty block.
+
 ## v0.10.342 — Audit Mode owner; hidden list on Roles & Permissions (2026-12-01)
 - 0515 (audit bundle, after 0307/0315): `is_audit_owner()` = auth.users email 'service.almsind@gmail.com' (ONE address, not the super-admin list, which holds the DCCR mirror's login); `set_audit_mode()` refuses ON->OFF by anyone else; `set_audit_hidden(paths, keys)` (owner only) stores app_settings 'audit_hidden' JSON. audit_mode_test: admin refused to switch off, owner switches off and saves the list. `_status.sql` row 419.
 - auditHidden.ts: `AUDIT_OWNER`, `isAuditOwner()`, override (`setAuditHiddenOverride`, `hiddenPaths()`, `hiddenKeys()`) -- the built-in lists are the starting set until first saved; isAuditHiddenPath/Key read the override, so every screen follows. auditMode.ts loads it with the switch; `publishAuditHidden()` after Save.
