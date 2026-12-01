@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.341',
+    date: '2026-12-01',
+    title: 'The list opens first on the document pages',
+    changes: [
+      'QMS Documents, Service Manuals and Technical / Service Notes open on their list again; Drive folders is the second tab. If you choose Drive folders it is remembered on that device.',
+    ],
+  },
+  {
     version: '0.10.340',
     date: '2026-12-01',
     title: 'Beta Edit on Service Manuals',

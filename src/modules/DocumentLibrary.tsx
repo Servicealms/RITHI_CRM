@@ -801,17 +801,20 @@ function Library({ cfg }: { cfg: Cfg }) {
 // Latest tags and controlled-document fields live there. The tab chosen is
 // remembered per page on this device.
 // ===========================================================================
-type ShelfTab = 'drive' | 'list';
+type ShelfTab = 'list' | 'drive';
 const tabKey = (shelf: string) => `rithi.docshelf.tab.${shelf}`;
 function ShelfPage({ cfg, shelf }: { cfg: Cfg; shelf: DriveShelfKey }) {
   const [tab, setTab] = useState<ShelfTab>(() => {
-    try { return localStorage.getItem(tabKey(shelf)) === 'list' ? 'list' : 'drive'; } catch { return 'drive'; }
+    // THE LIST OPENS FIRST (the user, 2026-12-01: "Make the list as the primary
+    // view, not the drive folders"). The Drive folders tab is one click away,
+    // and remembered on this device once chosen.
+    try { return localStorage.getItem(tabKey(shelf)) === 'drive' ? 'drive' : 'list'; } catch { return 'list'; }
   });
   const pick = (t: ShelfTab) => { setTab(t); try { localStorage.setItem(tabKey(shelf), t); } catch { /* per-device only */ } };
   const tabs = (
     <div className="dccr-tabs" role="tablist" aria-label={cfg.title} style={{ marginBottom: 12 }}>
-      <button role="tab" aria-selected={tab === 'drive'} className={`dccr-tab${tab === 'drive' ? ' is-active' : ''}`} onClick={() => pick('drive')}>📁 Drive folders</button>
       <button role="tab" aria-selected={tab === 'list'} className={`dccr-tab${tab === 'list' ? ' is-active' : ''}`} onClick={() => pick('list')}>{cfg.icon} {cfg.title} list</button>
+      <button role="tab" aria-selected={tab === 'drive'} className={`dccr-tab${tab === 'drive' ? ' is-active' : ''}`} onClick={() => pick('drive')}>📁 Drive folders</button>
     </div>
   );
   if (tab === 'list') return <div>{tabs}<Library cfg={cfg} /></div>;

@@ -23,6 +23,9 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.341 — List first on the document pages (2026-12-01)
+- ShelfPage: default tab 'list' (the user: "Make the list as the primary view, not the drive folders"); tab order list | Drive folders; 'drive' remembered per device once picked.
+
 ## v0.10.340 — Beta Edit on Service Manuals (2026-12-01)
 - 0514 (documents bundle, after 0356): `save_service_notes()` writes kind IN ('service_note', 'service_manual'); still refuses every other kind (QMS); messages say "Document". service_notes_batch_save_test: the refused kind is now QMS, plus a manual saved. `_status.sql` row 418.
 - DocumentLibrary: `Cfg.betaEdit` (Service Manuals); grid columns per shelf (`betaCols`): manuals drop Dated / Doc No / Revision / Effective and pick ONE product (SelectPicker, blank = Every product); wording "documents" vs "notes".
