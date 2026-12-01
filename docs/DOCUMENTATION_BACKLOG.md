@@ -23,6 +23,9 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.350 — Sync now / Run now read the result back (2026-12-01)
+- Reported: Sync now said "Could not load from the sheet (network or deployment access)"; the live probe showed all four shelves synced at 23:52 IST (qms 10, service_manual 56, technical_note 148, user_manual 19, no errors) -- the JSONP reply was lost, not the run. DriveShelvesCard / ProductMirrorCard: on a failed reply, re-read drive_shelves / product_mirror_targets and report any shelf/destination whose last sync/run is at or after the press (t0 - 5 s); otherwise the error, worded as "may still be running or may have failed". DCCR Run now has no table to read; its message names DCCR_Mirror_Status.
+
 ## v0.10.349 — 3-level grouping on the document lists; cover registers' PM lists hidden in Audit Mode (2026-12-01)
 - DocumentLibrary: ShelfRow `_f1/_f2/_f3` (Drive path split on ' / ', 'Top folder' for the root), `_map` (To map / Mapped), `_product` on every list; groupable Product / Folder level 1-3 / Drive folder / Mapping (DataTable MAX_LEVELS = 3). Technical Notes: lockGroup -> defaultGroup ['_product'] so it can be changed; "Save for everyone" (role view '' via setRoleTableView) carries the grouping.
 - CoverRegister: in Audit Mode the PM Schedule tab button + its PmDue view and the entry pop-up's PmScheduleSection are not rendered (pmTab falls back to Entries); installSection unchanged.

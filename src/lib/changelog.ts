@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.350',
+    date: '2026-12-01',
+    title: 'Sync now and Run now say when they worked, even when the reply is lost',
+    changes: [
+      'Admin Config → Drive folders → Sync now, and the Product Database mirror\'s Run now, could report "Could not load from the sheet" although the run had finished (the reply from Google did not reach the browser). They now check the database afterwards and report the result — items or rows written per destination — when the run did complete.',
+    ],
+  },
+  {
     version: '0.10.349',
     date: '2026-12-01',
     title: 'Three levels of grouping on the document lists; PM Calls hidden on the cover registers in Audit Mode',

@@ -60,7 +60,20 @@ export function DriveShelvesCard() {
         ? { tone: 'ok', text: `Done in ${secs}s — ${done.join(' · ') || 'no folder is linked and On'}.` }
         : { tone: 'error', text: String(r.error ?? '') || `Failed: ${failed.join(' · ')}${done.length ? ` (done: ${done.join(' · ')})` : ''}` });
     } catch (e) {
-      setMsg({ tone: 'error', text: `${e instanceof Error ? e.message : String(e)} The sync may still have finished on the script's side — Last sync says.` });
+      // THE REPLY CAN BE LOST WHEN THE RUN WAS NOT (reported 2026-12-01: "Could
+      // not load from the sheet" while all four folders had synced). So the
+      // database is asked: a Last sync newer than this run's start is the
+      // answer, and is reported as one.
+      try {
+        const now = await listDriveShelves();
+        const done = now.filter((s) => s.last_sync_at && new Date(s.last_sync_at).getTime() >= t0 - 5000);
+        if (done.length) {
+          setMsg({ tone: done.some((s) => s.last_error) ? 'error' : 'ok',
+            text: `Synced — ${done.map((s) => `${s.label}: ${(s.last_items ?? 0).toLocaleString()}${s.last_error ? ` (failed: ${s.last_error})` : ''}`).join(' · ')}. (The script's reply did not reach the browser, so this was read back from the database.)` });
+          return;
+        }
+      } catch { /* fall through to the error */ }
+      setMsg({ tone: 'error', text: `${e instanceof Error ? e.message : String(e)} The sync may still be running or may have failed — press Refresh in a minute and check Last sync.` });
     } finally {
       setBusy(false);
       await load();
