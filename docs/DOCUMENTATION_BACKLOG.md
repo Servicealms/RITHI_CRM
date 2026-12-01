@@ -23,6 +23,12 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.339 — Drive files into the Service Manual / Technical Note lists (2026-12-01)
+- 0513 (lockdown bundle, after 0512): `documents.drive_file`, `in_drive`, `needs_mapping`; `drive_file_id(url)` (/d/<id> or ?id=<id>); `drive_items_to_documents(shelf)` (definer, internal) at the end of `replace_drive_items()` for service_manual -> kind service_manual and technical_note -> service_note: link existing entries by Drive file id in their url, refresh Drive facts (source_modified_at, extra 'Drive folder', in_drive), insert new files (title = name without extension, needs_mapping, uploaded_by_name 'Drive sync'), mark gone files in_drive = false. Never touches title/product/tags/dated/active; never deletes. Trigger `documents_mapped` clears needs_mapping when product or tags change; the Edit form sends needs_mapping = false on save. QMS / User Manual not listed. `_status.sql` row 417; suite drive_files_into_lists_test.
+- Calls: `serviceManualsForProduct` drops needs_mapping rows (a manual with no product is general = every call).
+- List UI: "To map" / "Not in Drive" badges on the title; "To map only (n)" filter.
+- Write up: HOW_TO_USE Service Manuals / Technical Notes (mapping Drive files), FRS.
+
 ## v0.10.338 — Drive folders: expandable tree, column picker (2026-12-01)
 - DriveShelfBrowser rewritten (the user: "The UI is way too bad" -> "One expandable tree + Match the UI of the App"): table.css frame (.dt-wrap / .dt-toolbar / .dt), folders expand in place (open set), Expand all / Collapse all, search keeps matches + their ancestors opened (keep map), file count per folder, whole folder row toggles, file row links to Drive.
 - ⚙ Columns (the user: "I want to be able to Hide or Unhide columns"): Modified / Size / Type (off by default) / Open in Drive; Name fixed; localStorage `rithi.driveshelf.cols.<shelf>`, try/catch.

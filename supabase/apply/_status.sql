@@ -2561,7 +2561,14 @@ with checks(sort_order, bundle, provides, present) as (
         and not has_function_privilege('anon', 'public.replace_drive_items(text, jsonb)', 'execute')
         and not coalesce(has_table_privilege('anon', 'public.drive_items', 'select'), true)
         and exists (select 1 from pg_policy where polrelid = to_regclass('public.drive_items') and polname = 'di_read'
-                     and pg_get_expr(polqual, polrelid) like '%has_a_profile%'))
+                     and pg_get_expr(polqual, polrelid) like '%has_a_profile%')),
+    (417, 'Drive files go into the Service Manual and Technical Note lists', 'drive_items_to_documents() runs at the end of replace_drive_items() (0513, the user 2026-12-01: "push it into the Existing Service Manual, Technical Note list"): each file is matched to its list entry by Drive file id, a new one is added marked needs_mapping and is not offered on calls until mapped, nothing a person set is overwritten, and a file gone from Drive reads in_drive = false. NO means the lists do not follow the Drive sync. Restore: lockdown.sql (0513)',
+        to_regprocedure('public.drive_items_to_documents(text)') is not null
+        and to_regprocedure('public.drive_file_id(text)') is not null
+        and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'documents' and column_name = 'needs_mapping')
+        and exists (select 1 from pg_trigger where tgname = 'documents_mapped' and tgrelid = to_regclass('public.documents'))
+        and position('drive_items_to_documents' in pg_get_functiondef(to_regprocedure('public.replace_drive_items(text, jsonb)'))) > 0
+        and not has_function_privilege('anon', 'public.drive_items_to_documents(text)', 'execute'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,
