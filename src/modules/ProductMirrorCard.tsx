@@ -106,7 +106,20 @@ export function ProductMirrorCard() {
         setMsg({ tone: 'error', text: String(r.error ?? '') || `Some destinations failed: ${failed.join(' · ')}` });
       }
     } catch (e) {
-      setMsg({ tone: 'error', text: `${e instanceof Error ? e.message : String(e)} The run may still have finished on the script's side — the Last run column says.` });
+      // THE REPLY CAN BE LOST WHEN THE RUN WAS NOT (see DriveShelvesCard): for
+      // the Product Database mirror the destinations' Last run says.
+      if (which === 'product') {
+        try {
+          const now = await listProductMirrorTargets();
+          const done = now.filter((t) => t.last_run_at && new Date(t.last_run_at).getTime() >= t0 - 5000);
+          if (done.length) {
+            setMsg({ tone: done.some((t) => t.last_error) ? 'error' : 'ok',
+              text: `Done — ${done.map((t) => `${t.name || t.tab_name}: ${(t.last_rows ?? 0).toLocaleString()} rows${t.last_error ? ` (failed: ${t.last_error})` : ''}`).join(' · ')}. (The script's reply did not reach the browser, so this was read back from the database.)` });
+            return;
+          }
+        } catch { /* fall through to the error */ }
+      }
+      setMsg({ tone: 'error', text: `${e instanceof Error ? e.message : String(e)} The run may still be going or may have failed — check the Last run column in a minute${which === 'dccr' ? ' (for the DCCR mirror, the DCCR_Mirror_Status tab)' : ''}.` });
     } finally {
       setRunning('');
       if (which === 'product') await load();
