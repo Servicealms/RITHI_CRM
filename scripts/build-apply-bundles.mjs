@@ -1825,7 +1825,9 @@ const MODULES = {
             // ...and the QMS folder into the QMS Documents list (0517).
             '0517_qms_files_into_list.sql',
             // Export templates (0518): read policy is has_a_profile() (0464).
-            '0518_export_templates.sql'],
+            '0518_export_templates.sql',
+            // The QMS files already copied, listed once (0519).
+            '0519_qms_list_catch_up.sql'],
   },
 };
 

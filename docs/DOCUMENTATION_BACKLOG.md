@@ -23,6 +23,10 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.351 — QMS list catch-up (2026-12-01)
+- 0519 (lockdown, after 0518): one call of drive_items_to_documents('qms') over the 7 QMS files already in drive_items (last sync 23:52 IST, 0517 applied 23:57). Idempotent.
+- Probe `_drive_sync_state.sql`: per shelf last sync / items / error / files copied / list entries / to map. At 01-Dec ~01:00 IST no sync had reached the database since 23:52 and none recorded an error -- the failures stop before the script talks to the database (lock, Drive access or the deployment); needs the Apps Script Executions log.
+
 ## v0.10.350 — Sync now / Run now read the result back (2026-12-01)
 - Reported: Sync now said "Could not load from the sheet (network or deployment access)"; the live probe showed all four shelves synced at 23:52 IST (qms 10, service_manual 56, technical_note 148, user_manual 19, no errors) -- the JSONP reply was lost, not the run. DriveShelvesCard / ProductMirrorCard: on a failed reply, re-read drive_shelves / product_mirror_targets and report any shelf/destination whose last sync/run is at or after the press (t0 - 5 s); otherwise the error, worded as "may still be running or may have failed". DCCR Run now has no table to read; its message names DCCR_Mirror_Status.
 

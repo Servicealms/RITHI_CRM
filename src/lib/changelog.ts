@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.351',
+    date: '2026-12-01',
+    title: 'QMS files from Drive now in the QMS Documents list',
+    changes: [
+      'The QMS files already copied from Drive have been added to the QMS Documents list, marked "To map". They were missing because the last successful sync ran a few minutes before the QMS list step went live.',
+    ],
+  },
+  {
     version: '0.10.350',
     date: '2026-12-01',
     title: 'Sync now and Run now say when they worked, even when the reply is lost',
