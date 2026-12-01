@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.349',
+    date: '2026-12-01',
+    title: 'Three levels of grouping on the document lists; PM Calls hidden on the cover registers in Audit Mode',
+    changes: [
+      'Service Manuals, QMS Documents and Technical / Service Notes can be grouped up to three levels deep by Folder (level 1, 2, 3 — Drive\'s own structure), the full Drive folder, Product, or Mapping (To map / Mapped). To set it for everyone, pick the grouping and use "Save for everyone" in the table\'s column picker.',
+      'Technical Notes still open grouped by product, but that grouping can now be changed.',
+      'While Audit Mode is on, the Warranty and Contract registers do not show the PM Schedule tab or an entry\'s PM schedule. Installation calls are still shown.',
+    ],
+  },
+  {
     version: '0.10.348',
     date: '2026-12-01',
     title: 'A copy of the export templates in git',
