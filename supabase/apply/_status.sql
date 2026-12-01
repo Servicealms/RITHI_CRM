@@ -2581,7 +2581,10 @@ with checks(sort_order, bundle, provides, present) as (
     (420, 'The raiser''s signature prints on every FFR report', 'ffr_raiser_signature(ffr_no) (0516, the user 2026-12-01: "In FFR Report I want to add Signature which is missing today"): the raiser''s current saved signature for a report the caller may open -- the five ways in of ffr_read -- NULL otherwise, working in Audit Mode, nothing for the public key. NO means the report prints the signature only when its raiser prints it. Restore: daily_review.sql (0516)',
         to_regprocedure('public.ffr_raiser_signature(text)') is not null
         and has_function_privilege('authenticated', 'public.ffr_raiser_signature(text)', 'execute')
-        and not has_function_privilege('anon', 'public.ffr_raiser_signature(text)', 'execute'))
+        and not has_function_privilege('anon', 'public.ffr_raiser_signature(text)', 'execute')),
+    (421, 'QMS Drive files go into the QMS Documents list', 'drive_items_to_documents() (0517, the user 2026-12-01: "QMS documents also move to the list like service manual and Technical note"): the QMS folder''s files enter the QMS Documents list as To map, matched by Drive file id, nothing a person set touched. NO means a Drive sync leaves the QMS list as it was. Restore: lockdown.sql (0517)',
+        to_regprocedure('public.drive_items_to_documents(text)') is not null
+        and position('''qms''' in pg_get_functiondef(to_regprocedure('public.drive_items_to_documents(text)'))) > 0)
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

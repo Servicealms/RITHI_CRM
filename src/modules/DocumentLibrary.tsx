@@ -120,12 +120,21 @@ const EVERY_PRODUCT = 'Every product';
 // ALWAYS grouped by product (the user, 2026-10-04: "Group it by Product always.
 // Default.") -- locked, so an earlier "no grouping" a reader saved cannot undo it.
 const GROUP_BY_PRODUCT = ['_product'];
-type ShelfRow = DocRow & { _key: string; _product: string; _latest: boolean };
+type ShelfRow = DocRow & { _key: string; _product: string; _latest: boolean; _folder: string };
+// THE DRIVE FOLDER A FILE SITS IN (0513 extra 'Drive folder'; the user,
+// 2026-12-01: "Add the folder path ... like the drive's structure in the list
+// so that it is easy to categorise the product"). '' is the shelf's own top
+// folder; an entry the Drive sync never saw has none.
+const folderOf = (r: DocRow): string => {
+  const v = r.extra?.['Drive folder'];
+  if (typeof v !== 'string') return r.drive_file ? 'Top folder' : '';
+  return v.trim() ? v.trim() : 'Top folder';
+};
 const perProduct = (r: DocRow): ShelfRow[] => {
   const marks = new Set((r.latest_for ?? []).map((p) => p.trim().toLowerCase()));
   const prods = splitProducts(r.product);
   return (prods.length ? prods : ['']).map((p) => ({
-    ...r, _key: `${r.id}|${p.toLowerCase()}`, _product: p || EVERY_PRODUCT, _latest: marks.has(p.toLowerCase()),
+    ...r, _key: `${r.id}|${p.toLowerCase()}`, _product: p || EVERY_PRODUCT, _latest: marks.has(p.toLowerCase()), _folder: folderOf(r),
   }));
 };
 // The fields Beta Edit offers, in grid order. The upload's extra columns stay
@@ -366,7 +375,7 @@ function Library({ cfg }: { cfg: Cfg }) {
     return rows
       .filter((r) => showInactive || r.active)
       .filter((r) => !toMapOnly || !!r.needs_mapping)
-      .filter((r) => !q || [r.title, r.product, r.doc_no, r.revision, r.tags, r.notes,
+      .filter((r) => !q || [r.title, r.product, r.doc_no, r.revision, r.tags, r.notes, folderOf(r),
         (r.latest_for ?? []).length ? 'latest' : ''].some((v) => String(v ?? '').toLowerCase().includes(q)));
   }, [rows, search, showInactive, toMapOnly]);
   const toMapCount = useMemo(() => rows.filter((r) => r.active && r.needs_mapping).length, [rows]);
@@ -374,7 +383,7 @@ function Library({ cfg }: { cfg: Cfg }) {
   // Dated first; every other shelf as it is.
   const shelf = useMemo(() => (cfg.latestByProduct
     ? [...visible].sort(byDatedDesc).flatMap(perProduct)
-    : visible.map((r) => ({ ...r, _key: String(r.id), _product: '', _latest: false }))), [visible, cfg.latestByProduct]);
+    : visible.map((r) => ({ ...r, _key: String(r.id), _product: '', _latest: false, _folder: folderOf(r) }))), [visible, cfg.latestByProduct]);
 
   const columns: Column<ShelfRow & Record<string, unknown>>[] = useMemo(() => {
     const cols: Column<ShelfRow & Record<string, unknown>>[] = [
@@ -389,6 +398,10 @@ function Library({ cfg }: { cfg: Cfg }) {
               title="This file is no longer in its Drive folder. The entry is kept; retire it if it is superseded.">Not in Drive</span>}
           </>
         ),
+      },
+      {
+        key: '_folder', header: 'Drive folder', width: 220,
+        render: (r) => (r._folder ? <span>📁 {r._folder}</span> : <span className="muted">—</span>),
       },
     ];
     if (cfg.latestByProduct) {
@@ -577,7 +590,7 @@ function Library({ cfg }: { cfg: Cfg }) {
         columns={columns}
         rows={shelf as (ShelfRow & Record<string, unknown>)[]}
         getRowId={(r) => r._key}
-        groupable={cfg.latestByProduct ? [{ key: '_product', label: 'Product' }] : undefined}
+        groupable={cfg.latestByProduct ? [{ key: '_product', label: 'Product' }] : [{ key: '_folder', label: 'Drive folder' }]}
         lockGroup={cfg.latestByProduct ? GROUP_BY_PRODUCT : undefined}
         storageKey={`documents-${cfg.kind}`}
         rowsBeforeScroll={14}

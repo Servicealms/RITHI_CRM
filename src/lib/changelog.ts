@@ -20,6 +20,23 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.345',
+    date: '2026-12-01',
+    title: 'DCCR: the Frequent Failure alert is hidden in Audit Mode',
+    changes: [
+      'On the Daily Customer Complaint Register review, the red "Meets rule 1 / rule 2 …" box (and its "Below both rules" note) is not shown while Audit Mode is on. The Frequent Failure answer itself and the list of earlier failures on the machine are unchanged.',
+    ],
+  },
+  {
+    version: '0.10.344',
+    date: '2026-12-01',
+    title: 'QMS files into the QMS list; a Drive folder column in the lists',
+    changes: [
+      'Each Drive sync now also puts the QMS folder\'s files into the QMS Documents list, marked "To map" until you give them their document number, revision and effective date. Files already in the list are recognised and not added twice.',
+      'QMS Documents, Service Manuals and Technical / Service Notes lists have a Drive folder column showing where each file sits in Drive (Top folder for the main folder). Search finds folders too, and Service Manuals and QMS Documents can be grouped by Drive folder. Technical Notes stay grouped by product.',
+    ],
+  },
+  {
     version: '0.10.343',
     date: '2026-12-01',
     title: 'FFR report: the raiser\'s signature on every print',

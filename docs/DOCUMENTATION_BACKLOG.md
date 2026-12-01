@@ -23,6 +23,13 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.345 — DCCR Frequent Failure verdict hidden in Audit Mode (2026-12-01)
+- DailyCallReview ReviewDrawer: the rule verdict box (dccr-warn "Meets rule 1/2" / "Below both rules") renders only when Audit Mode is off (the user's screenshot: "This alert should be hidden in Audit Mode"). Answer, history list and rule unchanged; view only.
+
+## v0.10.344 — QMS files into the list; Drive folder column (2026-12-01)
+- 0517 (lockdown bundle, after 0513): `drive_items_to_documents()` maps shelf qms -> kind qms as well (To map, doc_no '' so doc_key stays NULL -- no collision with documents_doc_key_uniq). drive_files_into_lists_test now expects the QMS file listed. `_status.sql` row 421.
+- DocumentLibrary: `_folder` (extra 'Drive folder'; 'Top folder' for the shelf root; blank for non-Drive entries) as a "Drive folder" column on every list, in the search; groupable by Drive folder on Service Manuals and QMS (Technical Notes keep the locked group by product).
+
 ## v0.10.343 — FFR report prints the raiser's signature (2026-12-01)
 - 0516 (daily_review bundle): `ffr_raiser_signature(ffr_no)` definer -- the raiser's (raised_by) current user_signatures image, only if the caller passes ffr_read's five ways in (ffr.view / can_view_all_calls / is raiser / no UCN / call_visible_to_me(ucn)); NULL otherwise; works in Audit Mode (not the admin signature viewer). The user chose the CURRENT signature on every print (not stamped on the record) -- note: changes if the raiser later changes their signature. Suite ffr_raiser_signature_test; `_status.sql` row 420.
 - FieldFailureReportPrint: uses it; falls back to the raiser's own signature when the raiser prints; a failed lookup is an empty block.
