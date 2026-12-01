@@ -23,6 +23,9 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.352 — QMS needs no mapping (2026-12-01)
+- 0520 (lockdown, after 0519): drive_items_to_documents() inserts QMS entries with needs_mapping = false (k <> 'qms'); clears existing QMS needs_mapping. drive_files_into_lists_test expects no mapping on the QMS file; `_status.sql` row 421 also asserts no QMS entry needs mapping.
+
 ## v0.10.351 — QMS list catch-up (2026-12-01)
 - 0519 (lockdown, after 0518): one call of drive_items_to_documents('qms') over the 7 QMS files already in drive_items (last sync 23:52 IST, 0517 applied 23:57). Idempotent.
 - Probe `_drive_sync_state.sql`: per shelf last sync / items / error / files copied / list entries / to map. At 01-Dec ~01:00 IST no sync had reached the database since 23:52 and none recorded an error -- the failures stop before the script talks to the database (lock, Drive access or the deployment); needs the Apps Script Executions log.
