@@ -158,6 +158,8 @@ function Library({ cfg }: { cfg: Cfg }) {
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState('');
   const [showInactive, setShowInactive] = useState(false);
+  // Drive files waiting for a product / tags (0513).
+  const [toMapOnly, setToMapOnly] = useState(false);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error' | 'info'; text: string } | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [editing, setEditing] = useState<DocRow | null>(null);
@@ -251,6 +253,9 @@ function Library({ cfg }: { cfg: Cfg }) {
       notes: draft.notes.trim(),
       uploaded_by_name: user?.fullName || user?.email || '',
       ...(cfg.latestByProduct ? { dated: draft.dated || null } : {}),
+      // SAVING THE FORM MAPS A DRIVE FILE (0513), even with the product left
+      // blank on purpose -- a general manual is a decision, not a gap.
+      ...(editing?.needs_mapping ? { needs_mapping: false } : {}),
       // Only the text values were offered; everything else in extra is kept.
       ...(cfg.allFields && editing ? { extra: { ...(editing.extra ?? {}), ...draft.extra } } : {}),
     };
@@ -348,9 +353,11 @@ function Library({ cfg }: { cfg: Cfg }) {
     const q = search.trim().toLowerCase();
     return rows
       .filter((r) => showInactive || r.active)
+      .filter((r) => !toMapOnly || !!r.needs_mapping)
       .filter((r) => !q || [r.title, r.product, r.doc_no, r.revision, r.tags, r.notes,
         (r.latest_for ?? []).length ? 'latest' : ''].some((v) => String(v ?? '').toLowerCase().includes(q)));
-  }, [rows, search, showInactive]);
+  }, [rows, search, showInactive, toMapOnly]);
+  const toMapCount = useMemo(() => rows.filter((r) => r.active && r.needs_mapping).length, [rows]);
   // What the table lists: the notes shelf one row per note per product, newest
   // Dated first; every other shelf as it is.
   const shelf = useMemo(() => (cfg.latestByProduct
@@ -362,7 +369,13 @@ function Library({ cfg }: { cfg: Cfg }) {
       {
         key: 'title', header: 'Title', width: 260,
         render: (r) => (
-          <a href={safeUrl(r.url)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} title="Open in Drive">{r.title}</a>
+          <>
+            <a href={safeUrl(r.url)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} title="Open in Drive">{r.title}</a>
+            {r.needs_mapping && <span className="badge badge-warning" style={{ marginLeft: 6 }}
+              title="Added by the Drive sync. Give it a product or tags (or save it on Edit) and it is offered on calls.">To map</span>}
+            {r.in_drive === false && <span className="badge badge-danger" style={{ marginLeft: 6 }}
+              title="This file is no longer in its Drive folder. The entry is kept; retire it if it is superseded.">Not in Drive</span>}
+          </>
         ),
       },
     ];
@@ -559,6 +572,13 @@ function Library({ cfg }: { cfg: Cfg }) {
               <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
               Show retired
             </label>
+            {(toMapCount > 0 || toMapOnly) && (
+              <label className="muted" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}
+                title="Files the Drive sync added that have no product or tags yet. They are not offered on calls until mapped.">
+                <input type="checkbox" checked={toMapOnly} onChange={(e) => setToMapOnly(e.target.checked)} />
+                To map only <span className="badge badge-warning">{toMapCount.toLocaleString()}</span>
+              </label>
+            )}
             <div className="spacer" />
             <span className="muted">{visible.length.toLocaleString()} {visible.length === 1 ? 'document' : 'documents'}</span>
           </Toolbar>

@@ -6606,9 +6606,13 @@ export interface DocRow {
   dated?: string | null; latest_for?: string[];
   // Every column the source file carried that has no field of its own (0265).
   extra?: Record<string, unknown>;
+  // THE DRIVE SYNC (0513): the Drive file this entry came from or was linked
+  // to, whether it is still in its folder, and whether it waits to be mapped
+  // (a new Drive file is not offered on calls until a person maps it).
+  drive_file?: string | null; in_drive?: boolean | null; needs_mapping?: boolean;
 }
 export type DocInput = Pick<DocRow, 'kind' | 'title' | 'product' | 'doc_no' | 'revision' | 'tags' | 'url' | 'file_name' | 'notes'>
-  & { effective_date?: string | null; uploaded_by_name?: string; dated?: string | null; extra?: Record<string, unknown> };
+  & { effective_date?: string | null; uploaded_by_name?: string; dated?: string | null; extra?: Record<string, unknown>; needs_mapping?: boolean };
 
 export async function listDocuments(kind?: DocKind, includeInactive = true): Promise<DocRow[]> {
   const c = getSupabase(); if (!c) return [];
@@ -6638,7 +6642,9 @@ export async function serviceManualsForProduct(
     // here ("list only the Technical notes tagged as Latest"; noteMatchesCall).
     .select('*').in('kind', ['service_manual', 'service_note']).eq('active', true).order('kind').order('title');
   if (error) return [];
-  const rows = (data ?? []) as DocRow[];
+  // A DRIVE FILE NOBODY HAS MAPPED YET IS NOT OFFERED (0513): with no product
+  // a service manual counts as a general one, offered on every call.
+  const rows = ((data ?? []) as DocRow[]).filter((r) => !r.needs_mapping);
   if (!(product ?? '').trim() && !complaint && !reported) {
     return rows.filter((r) => r.kind !== 'service_note' || (r.latest_for ?? []).length > 0);
   }

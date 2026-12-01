@@ -1809,7 +1809,11 @@ const MODULES = {
             // Drive folders on the document pages (0512). AFTER 0464 because
             // its read policy is has_a_profile() itself, which 0464 creates --
             // so it needs none of 0464's restrictive policy, and gets none.
-            '0512_drive_shelves.sql'],
+            '0512_drive_shelves.sql',
+            // ...and the Maintenance Manual / Technical Note files into the
+            // Service Manual and Technical Note lists (0513), after 0512 whose
+            // replace_drive_items() it redefines.
+            '0513_drive_files_into_document_lists.sql'],
   },
 };
 

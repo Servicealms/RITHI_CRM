@@ -20,6 +20,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.339',
+    date: '2026-12-01',
+    title: 'Drive files go into the Service Manual and Technical Note lists',
+    changes: [
+      'Each Drive sync now puts every file from the Maintenance Manual and Technical Note folders into the Service Manuals and Technical / Service Notes lists, so you can give each one its Product and Tags there. A file already in the list is recognised by its Drive file and not added twice; the title, product, tags and Dated you set are never overwritten.',
+      'A new file from Drive is marked "To map" and is NOT offered on calls until you map it: give it a product or tags, or open it with Edit and Save. Tick "To map only" in the list to see just these.',
+      'A file removed from Drive keeps its entry and is marked "Not in Drive"; retire it if it has been replaced.',
+      'Technical Notes from Drive still need a Dated before they can be tagged Latest.',
+    ],
+  },
+  {
     version: '0.10.338',
     date: '2026-12-01',
     title: 'Drive folders: one expandable tree, and columns you can hide',
