@@ -1128,6 +1128,10 @@ function ReviewDrawer({
   // call, and the two are held by different people here.
   const nav = useNavigate();
   const { can: canDo } = useAuth();
+  // THE FREQUENT-FAILURE VERDICT IS HIDDEN IN AUDIT MODE (the user, 2026-12-01:
+  // "This alert should be hidden in Audit Mode" -- the red "Meets rule 2 ..."
+  // box). Only the box: the answer on the review and the rule itself are untouched.
+  const auditOnHere = useAuditMode().on;
   const canFfr = canDo('ffr.manage');
   // `review.correct_date` (0302): correcting a completion date is its own key,
   // no longer an administrator's alone -- and the database now asks for it too.
@@ -1700,7 +1704,7 @@ function ReviewDrawer({
                 ))}
               </ul>
             )}
-            {history !== null && history.known && (
+            {history !== null && history.known && !auditOnHere && (
               // THE RULE IN FORCE, on the screen. An administrator can change
               // the window and the threshold, so a reviewer reading a verdict
               // months later needs to see which rule produced it.

@@ -1821,7 +1821,9 @@ const MODULES = {
             // ...and the Maintenance Manual / Technical Note files into the
             // Service Manual and Technical Note lists (0513), after 0512 whose
             // replace_drive_items() it redefines.
-            '0513_drive_files_into_document_lists.sql'],
+            '0513_drive_files_into_document_lists.sql',
+            // ...and the QMS folder into the QMS Documents list (0517).
+            '0517_qms_files_into_list.sql'],
   },
 };
 
