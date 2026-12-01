@@ -21,8 +21,8 @@ const TAB_KEY = 'rithi.sheets.tab';
 // out-of-the-box. Bump DEFAULT_URL_VERSION whenever the URL changes — clients
 // on an older version adopt the new default automatically (their stale saved
 // URL is superseded until they explicitly Save a new one in Settings).
-const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbz21kazSwgCbuyp0NuIcQzPJ4RJZEaqJ-tDsH9s1hfHxqKsvYvJAV3gqlluM73vJIO3/exec';
-const DEFAULT_URL_VERSION = 21;  // v21: redeployed 28-Nov with the mirror building Item Details; v20: redeployed 28-Nov with the mirror leaving row 1 alone; v19: redeployed 28-Nov with the mirror reading in id windows; v18: redeployed 28-Nov with mirror destinations + Run now; v17: redeployed 28-Nov with the Product Database mirror; v16: redeployed 08-Oct with the DCCR mirror sending 2026 calls only; v15: redeployed 04-Oct with the DCCR mirror formulas + oldest-first; v14 Save as Google Sheet; v13 the 04-Oct redeploy; v12 carried the DCCR mirror (26-Sep)
+const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbzoiRD80isJ1twzCis-CcaVDnFcbSjv_Yu0914mefT4QKPJQFayAnbejE6f615yBHHU/exec';
+const DEFAULT_URL_VERSION = 22;  // v22: redeployed 01-Dec with the Drive folder sync; v21: redeployed 28-Nov with the mirror building Item Details; v20: redeployed 28-Nov with the mirror leaving row 1 alone; v19: redeployed 28-Nov with the mirror reading in id windows; v18: redeployed 28-Nov with mirror destinations + Run now; v17: redeployed 28-Nov with the Product Database mirror; v16: redeployed 08-Oct with the DCCR mirror sending 2026 calls only; v15: redeployed 04-Oct with the DCCR mirror formulas + oldest-first; v14 Save as Google Sheet; v13 the 04-Oct redeploy; v12 carried the DCCR mirror (26-Sep)
                                  //      to the "Reports" shared drive (0.9.326)
 // THE BUMP IS THE WHOLE POINT, not bookkeeping. A device that has ever saved a
 // URL in Settings keeps using it, and an engineer's phone holding the OLD /exec
