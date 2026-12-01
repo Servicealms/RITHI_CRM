@@ -23,6 +23,9 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.348 — Export templates copied to git (2026-12-01)
+- `.github/workflows/export-templates-copy.yml` (workflow_dispatch, contents: write): reads every export_templates row read-only via SUPABASE_DB_URL, writes templates/<report>/<id>-<file> to the `export-templates` branch (never main; preview only builds claude/** and preview/**), logs file names and sizes only. The user confirmed the templates are not sensitive although the repository is PUBLIC. Stop-gap -- the lasting home is Drive.
+
 ## v0.10.347 — Export templates upload (2026-12-01)
 - 0518 (lockdown bundle, has_a_profile read): `export_templates` (report key, label, file_name, mime, size, content base64 <= 14M chars, notes, active, uploaded_by/_name/_at); trigger `export_templates_one_active` retires the previous active of the same report (kept, never deleted); insert/update config.manage, read has_a_profile, nothing for anon. Suite export_templates_test; `_status.sql` row 422.
 - Admin Config `ExportTemplatesCard`: report (Field Failure Register / DCCR / FFR Report / another named), file, notes, upload; list with in use / earlier versions, download.

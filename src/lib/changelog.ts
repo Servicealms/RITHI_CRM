@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.348',
+    date: '2026-12-01',
+    title: 'A copy of the export templates in git',
+    changes: [
+      'The uploaded export templates can now be copied into the project\'s git repository (the export-templates branch, not the live site), so they can be read and the exports built to match. This is a stop-gap: templates will move to Drive.',
+    ],
+  },
+  {
     version: '0.10.347',
     date: '2026-12-01',
     title: 'Upload the export templates',
