@@ -8328,3 +8328,30 @@ export async function ffrRaiserSignature(ffrNo: string): Promise<string | null> 
   if (error) throw new Error(errMsg(error));
   return data ? String(data) : null;
 }
+
+// ---- Export templates (0518) ------------------------------------------------
+// The fixed formats the Quality & Analytics exports follow. Every version kept;
+// the newest active per report is the template. config.manage uploads.
+export interface ExportTemplate {
+  id: number; report: string; label: string; file_name: string; mime_type: string; size_bytes: number;
+  notes: string; active: boolean; uploaded_by_name: string; uploaded_at: string;
+}
+export async function listExportTemplates(): Promise<ExportTemplate[]> {
+  const { data, error } = await must().from('export_templates')
+    .select('id,report,label,file_name,mime_type,size_bytes,notes,active,uploaded_by_name,uploaded_at')
+    .order('report').order('uploaded_at', { ascending: false });
+  if (error) throw new Error(errMsg(error));
+  return (data ?? []) as ExportTemplate[];
+}
+export async function uploadExportTemplate(t: { report: string; label: string; file_name: string; mime_type: string;
+  size_bytes: number; content: string; notes: string; uploaded_by_name: string }): Promise<{ ok: boolean; error?: string }> {
+  const { data, error } = await must().from('export_templates').insert([t]).select('id');
+  if (error) return { ok: false, error: errMsg(error) };
+  return (data ?? []).length ? { ok: true } : { ok: false, error: 'Nothing was saved -- this needs the Admin config permission.' };
+}
+/** The file itself, base64, for a download. */
+export async function exportTemplateContent(id: number): Promise<string> {
+  const { data, error } = await must().from('export_templates').select('content').eq('id', id).single();
+  if (error) throw new Error(errMsg(error));
+  return String(data?.content ?? '');
+}
