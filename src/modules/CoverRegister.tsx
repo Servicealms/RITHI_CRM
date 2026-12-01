@@ -45,6 +45,7 @@ import { itemTaxAmount, totalAfterTax, upliftRate, pickableMachine, contractItem
 import './fieldcalls.css';
 import { partial } from '../lib/exportscope';
 import { xlsxDownload, xlsxCell } from '../lib/xlsx';
+import { useAuditMode } from '../lib/auditMode';
 
 // ===========================================================================
 // WARRANTY / CONTRACT REGISTER — one screen, two shapes.
@@ -967,6 +968,11 @@ export function CoverRegister({ kind }: { kind: CoverKind }) {
   const cfg = configFor(kind);
   const { can } = useAuth();
   const navigate = useNavigate();
+  // THE PM CALLS LISTS ARE HIDDEN IN AUDIT MODE (the user, 2026-12-01: "hide the
+  // PM Calls log view in Contract register for audit..same for Warranty
+  // register, keep installation call and hide PM Calls list"): the entry's PM
+  // schedule and the PM Schedule tab. Installation calls stay. View only.
+  const auditOn = useAuditMode().on;
   // EACH REGISTER ITS OWN KEYS (findings 63, 67; 0291): the Warranty Register
   // answers to cover.edit, the Contract Register to contract.edit, and each
   // splits adding/editing an entry from deleting a whole one.
@@ -987,6 +993,8 @@ export function CoverRegister({ kind }: { kind: CoverKind }) {
   // THE PM SCHEDULE TAB (0407): PM Due narrowed to this register. Its own
   // switch rather than a third Tab, because every Tab is a paged feed here.
   const [pmTab, setPmTab] = useState(false);
+  // Audit Mode switched on while the PM Schedule tab is open: back to Entries.
+  useEffect(() => { if (auditOn && pmTab) setPmTab(false); }, [auditOn, pmTab]);
   const [q, setQ] = useState('');
   const [state, setState] = useState('');
   // PENDING INSTALLATION CALL -- a Warranty filter, on the server (cover.ts).
@@ -2087,7 +2095,7 @@ export function CoverRegister({ kind }: { kind: CoverKind }) {
             {machineList}
             {/* THE ENTRY'S PM SCHEDULE (0407): every visit of every machine,
                 generated or not, with Generate on a due or missed one. */}
-            {!!open?.id && !!str(open[cfg.key]).trim() && (
+            {!!open?.id && !!str(open[cfg.key]).trim() && !auditOn && (
               <PmScheduleSection source={kind === 'sale' ? 'Warranty' : 'Contract'} refNo={str(open[cfg.key]).trim()} />
             )}
             {installSection}
@@ -2229,10 +2237,10 @@ export function CoverRegister({ kind }: { kind: CoverKind }) {
       <div className="row" style={{ gap: 8, marginBottom: 10 }}>
         <button className={`btn btn-sm ${!pmTab && tab === 'entries' ? 'btn-primary' : ''}`} onClick={() => { setPmTab(false); setTab('entries'); }}>Entries</button>
         <button className={`btn btn-sm ${!pmTab && tab === 'machines' ? 'btn-primary' : ''}`} onClick={() => { setPmTab(false); setTab('machines'); }}>Register</button>
-        <button className={`btn btn-sm ${pmTab ? 'btn-primary' : ''}`} onClick={() => setPmTab(true)}>PM Schedule</button>
+        {!auditOn && <button className={`btn btn-sm ${pmTab ? 'btn-primary' : ''}`} onClick={() => setPmTab(true)}>PM Schedule</button>}
       </div>
 
-      {pmTab && <PmDue source={kind === 'sale' ? 'Warranty' : 'Contract'} embedded />}
+      {pmTab && !auditOn && <PmDue source={kind === 'sale' ? 'Warranty' : 'Contract'} embedded />}
 
       {/* THE SAME FILTER ON THE ENTRIES TAB: sales with at least one machine
           still waiting for its installation call. */}

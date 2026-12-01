@@ -23,6 +23,11 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.349 — 3-level grouping on the document lists; cover registers' PM lists hidden in Audit Mode (2026-12-01)
+- DocumentLibrary: ShelfRow `_f1/_f2/_f3` (Drive path split on ' / ', 'Top folder' for the root), `_map` (To map / Mapped), `_product` on every list; groupable Product / Folder level 1-3 / Drive folder / Mapping (DataTable MAX_LEVELS = 3). Technical Notes: lockGroup -> defaultGroup ['_product'] so it can be changed; "Save for everyone" (role view '' via setRoleTableView) carries the grouping.
+- CoverRegister: in Audit Mode the PM Schedule tab button + its PmDue view and the entry pop-up's PmScheduleSection are not rendered (pmTab falls back to Entries); installSection unchanged.
+- BACKLOG: Contract Register PM counted against the wrong year -- queued, to trace with one MC number.
+
 ## v0.10.348 — Export templates copied to git (2026-12-01)
 - `.github/workflows/export-templates-copy.yml` (workflow_dispatch, contents: write): reads every export_templates row read-only via SUPABASE_DB_URL, writes templates/<report>/<id>-<file> to the `export-templates` branch (never main; preview only builds claude/** and preview/**), logs file names and sizes only. The user confirmed the templates are not sensitive although the repository is PUBLIC. Stop-gap -- the lasting home is Drive.
 
