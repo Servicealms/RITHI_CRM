@@ -2568,7 +2568,11 @@ with checks(sort_order, bundle, provides, present) as (
         and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'documents' and column_name = 'needs_mapping')
         and exists (select 1 from pg_trigger where tgname = 'documents_mapped' and tgrelid = to_regclass('public.documents'))
         and position('drive_items_to_documents' in pg_get_functiondef(to_regprocedure('public.replace_drive_items(text, jsonb)'))) > 0
-        and not has_function_privilege('anon', 'public.drive_items_to_documents(text)', 'execute'))
+        and not has_function_privilege('anon', 'public.drive_items_to_documents(text)', 'execute')),
+    (418, 'Beta Edit saves Service Manuals as well as Technical Notes', 'save_service_notes() (0514, the user 2026-12-01: "I need beta edit in service manuals as well") writes service manuals and technical notes in one all-or-nothing batch, and still no other kind (a QMS document is not edited in the grid). NO means Beta Edit on Service Manuals fails with "was not saved". Restore: documents.sql (0514)',
+        to_regprocedure('public.save_service_notes(jsonb)') is not null
+        and position('''service_manual''' in pg_get_functiondef(to_regprocedure('public.save_service_notes(jsonb)'))) > 0
+        and not has_function_privilege('anon', 'public.save_service_notes(jsonb)', 'execute'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,
