@@ -19,11 +19,13 @@
 
 insert into auth.users (id,email) values
  ('a0a0a0a0-0000-0000-0000-000000000001','am_admin@x.com'),
- ('a0a0a0a0-0000-0000-0000-000000000002','am_engineer@x.com')
+ ('a0a0a0a0-0000-0000-0000-000000000002','am_engineer@x.com'),
+ ('a0a0a0a0-0000-0000-0000-000000000003','service.almsind@gmail.com')
 on conflict do nothing;
 insert into public.profiles (id,email,full_name,role) values
  ('a0a0a0a0-0000-0000-0000-000000000001','am_admin@x.com','An Administrator','admin'),
- ('a0a0a0a0-0000-0000-0000-000000000002','am_engineer@x.com','An Engineer','engineer')
+ ('a0a0a0a0-0000-0000-0000-000000000002','am_engineer@x.com','An Engineer','engineer'),
+ ('a0a0a0a0-0000-0000-0000-000000000003','service.almsind@gmail.com','The Owner','admin')
 on conflict (id) do update set full_name = excluded.full_name, role = excluded.role;
 create or replace procedure public.be(p text) language plpgsql as $$
 begin update public.harness set uid = (select id from auth.users where email = p), email = p; end $$;
@@ -71,12 +73,34 @@ begin;
 commit;
 select count(*) as history_rows from public.audit_mode_changes;
 
-\echo '--- 6. turning it off is kept too ---'
-\echo 'expect: 2 rows, on then off'
+\echo '--- 6a. another administrator cannot switch it OFF (0515) ---'
+\echo 'expect ERROR: Only the Super Admin (service.almsind@gmail.com) can switch Audit Mode off'
 begin;
   set local role authenticated;
+  select public.set_audit_mode(false, 'not mine to close') as mode_on;
+commit;
+\echo 'expect: t -- still on'
+select public.audit_mode() as mode_on;
+
+\echo '--- 6b. 0515: only the owner decides what Audit Mode hides ---'
+\echo 'expect ERROR: Only the Super Admin (service.almsind@gmail.com) can change what Audit Mode hides'
+begin;
+  set local role authenticated;
+  select public.set_audit_hidden(array['/kpi'], array['review.auto']);
+commit;
+
+\echo '--- 6. the owner turns it off, and that is kept too ---'
+\echo 'expect: 2 rows, on then off'
+call public.be('service.almsind@gmail.com');
+begin;
+  set local role authenticated;
+  select public.set_audit_hidden(array['/kpi', ' /objective ', ''], array['review.auto']) as hidden_saved;
   select public.set_audit_mode(false, 'inspection closed') as mode_on;
 commit;
+select (value::jsonb->'paths') = '["/kpi", "/objective"]'::jsonb as hidden_paths_trimmed_and_blank_dropped
+  from public.app_settings where key = 'audit_hidden';
+delete from public.app_settings where key = 'audit_hidden';
+call public.be('am_admin@x.com');
 select turned_on, reason from public.audit_mode_changes order by id;
 
 \echo '--- 7. the history cannot be written through the API ---'

@@ -41,11 +41,28 @@ export const AUDIT_VERSION = '3.0.0';
 /** The version a screen shows: AUDIT_VERSION in Audit Mode, else the build's. */
 export const shownVersion = (auditOn: boolean, real: string): string => (auditOn ? AUDIT_VERSION : real);
 
+// THE LIST IS SET ON ROLES & PERMISSIONS NOW (0515, the user, 2026-12-01:
+// "Make changes to Roles and Permissions - To enable or Disable views and
+// Actions in Audit Mode"), by its owner alone. The two lists above are the
+// starting set, used until the owner first saves one; once saved, the stored
+// lists are the whole answer. auditMode.ts loads them with the switch itself,
+// so every screen that asks below follows them.
+/** The one login that switches Audit Mode OFF and decides what it hides --
+ *  is_audit_owner() in the database (0515). Not the super-admin list. */
+export const AUDIT_OWNER = 'service.almsind@gmail.com';
+export const isAuditOwner = (email: string | null | undefined): boolean =>
+  String(email ?? '').trim().toLowerCase() === AUDIT_OWNER;
+let override: { paths: readonly string[]; keys: readonly string[] } | null = null;
+/** Applied by auditMode.ts when the stored lists are read; null = the built-in lists. */
+export function setAuditHiddenOverride(o: { paths: readonly string[]; keys: readonly string[] } | null): void { override = o; }
+export const hiddenPaths = (): readonly string[] => override?.paths ?? AUDIT_HIDDEN_PATHS;
+export const hiddenKeys = (): readonly string[] => override?.keys ?? AUDIT_HIDDEN_KEYS;
+
 /** True for a route on the list or below one: `/indoor` and `/indoor/pdqc`,
  *  `/indoor-dc/DC-1`; never `/indoorx`, never `/kpi-export`. */
 export function isAuditHiddenPath(path: string): boolean {
   const p = (path.split(/[?#]/)[0] || '/').replace(/\/+$/, '') || '/';
-  return AUDIT_HIDDEN_PATHS.some((h) => p === h || p.startsWith(`${h}/`));
+  return hiddenPaths().some((h) => p === h || p.startsWith(`${h}/`));
 }
 
 /** Permission keys not shown on Roles & Permissions, User Master -> Access or
@@ -68,6 +85,6 @@ export const AUDIT_HIDDEN_KEYS: readonly string[] = [
 /** A permission key hidden while Audit Mode is on: one on the list above, or
  *  the module key of a hidden screen (`mod:/kpi`, `mod:/exports/unused`). */
 export function isAuditHiddenKey(key: string): boolean {
-  if (AUDIT_HIDDEN_KEYS.includes(key)) return true;
+  if (hiddenKeys().includes(key)) return true;
   return key.startsWith('mod:') && isAuditHiddenPath(key.slice(4));
 }

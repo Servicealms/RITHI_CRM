@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.342',
+    date: '2026-12-01',
+    title: 'Audit Mode: only the Super Admin switches it off, and chooses what it hides',
+    changes: [
+      'While Audit Mode is on, only service.almsind@gmail.com can switch it off. Anyone else with "Switch Audit Mode" can still switch it on; the Switch OFF button is greyed out for them and the database refuses it too.',
+      'Roles & Permissions → Hidden in Audit Mode (shown only to service.almsind@gmail.com): tick any page or action to hide it from everyone while Audit Mode is on — menu, search, the page and its buttons. It starts from the pages hidden until now. Nobody\'s permissions change, and Save takes effect on every open screen at once.',
+    ],
+  },
+  {
     version: '0.10.341',
     date: '2026-12-01',
     title: 'The list opens first on the document pages',

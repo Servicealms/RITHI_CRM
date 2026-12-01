@@ -23,6 +23,12 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.342 — Audit Mode owner; hidden list on Roles & Permissions (2026-12-01)
+- 0515 (audit bundle, after 0307/0315): `is_audit_owner()` = auth.users email 'service.almsind@gmail.com' (ONE address, not the super-admin list, which holds the DCCR mirror's login); `set_audit_mode()` refuses ON->OFF by anyone else; `set_audit_hidden(paths, keys)` (owner only) stores app_settings 'audit_hidden' JSON. audit_mode_test: admin refused to switch off, owner switches off and saves the list. `_status.sql` row 419.
+- auditHidden.ts: `AUDIT_OWNER`, `isAuditOwner()`, override (`setAuditHiddenOverride`, `hiddenPaths()`, `hiddenKeys()`) -- the built-in lists are the starting set until first saved; isAuditHiddenPath/Key read the override, so every screen follows. auditMode.ts loads it with the switch; `publishAuditHidden()` after Save.
+- `AuditHiddenEditor` on Roles & Permissions (owner only): every PERM_TREE page (hide page) and its actions (hide action), search, Save. View-only: database Audit-Mode gates unchanged. AuditModeCard: Switch OFF disabled for non-owner with the reason.
+- Pending from the same request: DCCR Frequent Failure items (user attaching), export templates upload + template-format view + arrange views (user sending files), FFR signature (design question).
+
 ## v0.10.341 — List first on the document pages (2026-12-01)
 - ShelfPage: default tab 'list' (the user: "Make the list as the primary view, not the drive folders"); tab order list | Drive folders; 'drive' remembered per device once picked.
 

@@ -2572,7 +2572,12 @@ with checks(sort_order, bundle, provides, present) as (
     (418, 'Beta Edit saves Service Manuals as well as Technical Notes', 'save_service_notes() (0514, the user 2026-12-01: "I need beta edit in service manuals as well") writes service manuals and technical notes in one all-or-nothing batch, and still no other kind (a QMS document is not edited in the grid). NO means Beta Edit on Service Manuals fails with "was not saved". Restore: documents.sql (0514)',
         to_regprocedure('public.save_service_notes(jsonb)') is not null
         and position('''service_manual''' in pg_get_functiondef(to_regprocedure('public.save_service_notes(jsonb)'))) > 0
-        and not has_function_privilege('anon', 'public.save_service_notes(jsonb)', 'execute'))
+        and not has_function_privilege('anon', 'public.save_service_notes(jsonb)', 'execute')),
+    (419, 'Audit Mode: only its owner switches it off and chooses what it hides', 'is_audit_owner(), set_audit_mode() and set_audit_hidden() (0515, the user 2026-12-01: "when Audit is On, only me (Super Admin - Service.almsind@gmail.com) should be able to disable it"; what it hides set on Roles & Permissions, by them alone). NO means anybody holding Switch Audit Mode can switch it off, or the Hidden in Audit Mode list on Roles & Permissions cannot be saved. Restore: audit.sql (0515)',
+        to_regprocedure('public.is_audit_owner()') is not null
+        and to_regprocedure('public.set_audit_hidden(text[], text[])') is not null
+        and position('is_audit_owner' in pg_get_functiondef(to_regprocedure('public.set_audit_mode(boolean, text)'))) > 0
+        and not has_function_privilege('anon', 'public.set_audit_hidden(text[], text[])', 'execute'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

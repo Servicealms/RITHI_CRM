@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
+import { AuditHiddenEditor } from './AuditHiddenEditor';
 import { PageHeader, SectionCard } from '../components/ui/ui';
 import { SelectPicker } from '../components/ui/SelectPicker';
 import { useAuth } from '../lib/auth';
@@ -569,6 +570,9 @@ export function RolePermissions() {
             : <span className="muted">You can read this matrix but not change it.</span>}
         </div>
       </SectionCard>
+      <div style={{ height: 16 }} />
+      {/* WHAT AUDIT MODE HIDES (0515) -- shown only to its owner. */}
+      <AuditHiddenEditor />
     </div>
   );
 }
