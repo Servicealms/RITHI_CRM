@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.338',
+    date: '2026-12-01',
+    title: 'Drive folders: one expandable tree, and columns you can hide',
+    changes: [
+      'The Drive folders tab is now one expandable tree in the same table style as the rest of RITHI: click a folder (▸) to open it in place, Expand all / Collapse all, and a search that keeps each match with its folders opened. Each folder shows how many files it holds.',
+      '⚙ Columns hides or shows Modified, Size, Type and Open in Drive. Name always shows. Your choice is remembered per page on this device.',
+    ],
+  },
+  {
     version: '0.10.337',
     date: '2026-12-01',
     title: 'Drive folders on the document pages, and a User Manual page',
