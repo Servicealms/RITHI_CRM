@@ -174,6 +174,7 @@ export const NAV: NavGroup[] = [
       { to: '/knowledge-base', label: 'Field Solutions', icon: '🧠', alwaysOpen: true },
       { to: '/service-manuals', label: 'Service Manuals', icon: '📘' },
       { to: '/service-manuals/notes', label: 'Technical / Service Notes', icon: '📝' },
+      { to: '/service-manuals/user-manuals', label: 'User Manual', icon: '📙' },
     ],
   },
   {
@@ -382,7 +383,7 @@ function ModuleSearch() {
     };
     if (g.kind === 'kb') return true;   // Field Solutions is open to everyone
     if (g.kind === 'call') return ['/field-calls', '/installations', '/pm-calls'].some((r) => can(actionForPath(r)));
-    if (g.kind === 'document') return ['/service-manuals', '/service-manuals/notes', '/qms'].some((r) => can(actionForPath(r)));
+    if (g.kind === 'document') return ['/service-manuals', '/service-manuals/notes', '/service-manuals/user-manuals', '/qms'].some((r) => can(actionForPath(r)));
     return can(actionForPath(probe[g.kind]));
   }), [can]);
 

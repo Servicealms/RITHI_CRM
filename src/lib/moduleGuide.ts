@@ -428,6 +428,20 @@ export const MODULE_GUIDE: ModuleGuideEntry[] = [
     ],
   },
   {
+    route: '/service-manuals/user-manuals',
+    purpose: 'The User Manual folder of the shared drive, copied in with its folders and files in the same structure as in Drive.',
+    does: [
+      'Open a folder to go in, and go back up through the trail at the top',
+      'Search every folder at once; each match says which folder it is in',
+      'Open a file in Google Drive',
+    ],
+    records: ['drive_items'],
+    rules: [
+      'Whoever can open Service Manuals can open this page',
+      'It is a copy, refreshed at the DCCR mirror\'s times or by Sync now on Admin Config; opening a file needs access to the shared drive',
+    ],
+  },
+  {
     route: '/service-manuals/notes',
     purpose: 'Technical bulletins and service notes, by product, kept the same way as the manuals and offered on calls.',
     does: [

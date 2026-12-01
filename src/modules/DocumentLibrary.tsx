@@ -17,6 +17,9 @@ import {
   listDirectory, type DirectoryRow,
 } from '../lib/supabase';
 import { safeUrl } from '../lib/safeUrl';
+import { DriveShelfBrowser } from '../components/DriveShelfBrowser';
+import type { DriveShelfKey } from '../lib/supabase';
+import './dccr.css';
 
 // ===========================================================================
 // DOCUMENT LIBRARY — the service-manual shelf and the QMS shelf, the same
@@ -752,6 +755,48 @@ function Library({ cfg }: { cfg: Cfg }) {
   );
 }
 
-export function ServiceManuals() { return <Library cfg={MANUALS} />; }
-export function QmsDocuments() { return <Library cfg={QMS} />; }
-export function ServiceNotes() { return <Library cfg={NOTES} />; }
+// ===========================================================================
+// THE DRIVE FOLDERS TAB (0512, the user, 2026-12-01: each page mirrors its
+// Drive folder "recursively and maintain the Structure as in Drive"). It
+// opens first; the catalogue above stays as the second tab, because a call
+// offers the engineer the manual for the machine from THAT list, and the
+// Latest tags and controlled-document fields live there. The tab chosen is
+// remembered per page on this device.
+// ===========================================================================
+type ShelfTab = 'drive' | 'list';
+const tabKey = (shelf: string) => `rithi.docshelf.tab.${shelf}`;
+function ShelfPage({ cfg, shelf }: { cfg: Cfg; shelf: DriveShelfKey }) {
+  const [tab, setTab] = useState<ShelfTab>(() => {
+    try { return localStorage.getItem(tabKey(shelf)) === 'list' ? 'list' : 'drive'; } catch { return 'drive'; }
+  });
+  const pick = (t: ShelfTab) => { setTab(t); try { localStorage.setItem(tabKey(shelf), t); } catch { /* per-device only */ } };
+  const tabs = (
+    <div className="dccr-tabs" role="tablist" aria-label={cfg.title} style={{ marginBottom: 12 }}>
+      <button role="tab" aria-selected={tab === 'drive'} className={`dccr-tab${tab === 'drive' ? ' is-active' : ''}`} onClick={() => pick('drive')}>📁 Drive folders</button>
+      <button role="tab" aria-selected={tab === 'list'} className={`dccr-tab${tab === 'list' ? ' is-active' : ''}`} onClick={() => pick('list')}>{cfg.icon} {cfg.title} list</button>
+    </div>
+  );
+  if (tab === 'list') return <div>{tabs}<Library cfg={cfg} /></div>;
+  return (
+    <div>
+      {tabs}
+      <PageHeader title={cfg.title} subtitle="The Drive folder, as it is in Drive — open a folder to go in, search to look through every folder." icon={cfg.icon} />
+      <DriveShelfBrowser shelf={shelf} title={cfg.title} />
+    </div>
+  );
+}
+
+export function ServiceManuals() { return <ShelfPage cfg={MANUALS} shelf="service_manual" />; }
+export function QmsDocuments() { return <ShelfPage cfg={QMS} shelf="qms" />; }
+export function ServiceNotes() { return <ShelfPage cfg={NOTES} shelf="technical_note" />; }
+
+// USER MANUAL (the user, 2026-12-01: "Goes as a Separate Page"): the Drive
+// folder only -- there is no catalogue of user manuals to keep beside it.
+export function UserManuals() {
+  return (
+    <div>
+      <PageHeader title="User Manual" subtitle="The User Manual folder, as it is in Drive — open a folder to go in, search to look through every folder." icon="📙" />
+      <DriveShelfBrowser shelf="user_manual" title="User Manual" />
+    </div>
+  );
+}

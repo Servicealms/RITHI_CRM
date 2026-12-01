@@ -133,6 +133,9 @@ function _dispatchGet(e) {
   if (action === 'pdbmirror') return productDbMirror();
   if (action === 'pdbinstall') return installProductDbMirror();
   if (action === 'pdbremove') return removeProductDbMirror();
+  // Drive folders onto the document pages (see DRIVE SHELVES).
+  if (action === 'drivesync') return driveShelvesSync();
+  if (action === 'driveinstall') return installDriveShelvesSync();
   if (action === 'getview') return { ok: true, view: _getView(e.parameter.key) };
   if (action === 'setview') return _setView(e.parameter.key, e.parameter.data);
   // Writes are also accepted over GET (JSONP) so they work when the browser
@@ -2076,6 +2079,106 @@ function _pdbStatus(outcome, rows, started, err) {
   } catch (e) {
     // The status tab failing must not take the mirror down with it.
   }
+}
+
+// ===========================================================================
+// DRIVE SHELVES — the shared drive's folders, mirrored onto the document pages
+// (0512, the user, 2026-12-01: "inside that there are Folders and Files - So i
+// need to mimic it here - recursively and maintain the Structure as in Drive").
+//
+// Admin Config -> Drive folders sets which Drive folder feeds which page
+// (drive_shelves). Each run walks every folder that is On, and every folder
+// under it, and hands the whole tree to replace_drive_items(), which swaps the
+// page's rows in one transaction. Reads as the DCCR mirror's login (a super
+// admin), at the DCCR hours on triggers of its own, or now from the Sync now
+// button. The account that owns this script must be able to open the folders.
+// ===========================================================================
+var DRIVE_SYNC_BUDGET_MS = 5 * 60 * 1000;   // stop before Apps Script's six minutes
+
+function driveShelvesSync() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return { ok: false, error: 'A mirror or sync run is already going -- try again in a few minutes.' };
+  var started = new Date().getTime();
+  try {
+    var auth = _dccrAuth();
+    var res = UrlFetchApp.fetch(auth.url + '/rest/v1/drive_shelves?select=shelf,label,folder,active&active=eq.true&order=shelf.asc', {
+      method: 'get', headers: { apikey: auth.apikey, Authorization: 'Bearer ' + auth.bearer }, muteHttpExceptions: true,
+    });
+    if (res.getResponseCode() !== 200) throw new Error('Could not read the Drive folder settings (' + res.getResponseCode() + '): ' + res.getContentText().slice(0, 300));
+    var shelves = (_parse(res.getContentText()) || []).filter(function (s) { return String(s.folder || '').trim(); });
+    var done = [], failed = [];
+    shelves.forEach(function (s) {
+      try {
+        var items = _driveTree(_driveFolderId(s.folder), started);
+        var put = UrlFetchApp.fetch(auth.url + '/rest/v1/rpc/replace_drive_items', {
+          method: 'post', contentType: 'application/json',
+          headers: { apikey: auth.apikey, Authorization: 'Bearer ' + auth.bearer },
+          payload: JSON.stringify({ p_shelf: s.shelf, p_items: items }), muteHttpExceptions: true,
+        });
+        if (put.getResponseCode() !== 200) throw new Error('Saving answered ' + put.getResponseCode() + ': ' + put.getContentText().slice(0, 300));
+        done.push((s.label || s.shelf) + ': ' + items.length);
+      } catch (e) {
+        var msg = String(e && e.message ? e.message : e).slice(0, 500);
+        failed.push((s.label || s.shelf) + ': ' + msg);
+        // The page keeps its last good tree; the error is shown on Admin Config.
+        UrlFetchApp.fetch(auth.url + '/rest/v1/drive_shelves?shelf=eq.' + encodeURIComponent(s.shelf), {
+          method: 'patch', contentType: 'application/json',
+          headers: { apikey: auth.apikey, Authorization: 'Bearer ' + auth.bearer, Prefer: 'return=minimal' },
+          payload: JSON.stringify({ last_error: msg }), muteHttpExceptions: true,
+        });
+      }
+    });
+    return { ok: !failed.length, shelves: shelves.length, done: done, failed: failed };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** A Drive folder link (…/drive/folders/<id>?…, …/d/<id>, ?id=<id>) or a bare id -> the id. */
+function _driveFolderId(v) {
+  var t = String(v || '').trim();
+  var m = /\/folders\/([a-zA-Z0-9_-]{10,})/.exec(t) || /\/d\/([a-zA-Z0-9_-]{10,})/.exec(t) || /[?&]id=([a-zA-Z0-9_-]{10,})/.exec(t);
+  return m ? m[1] : t;
+}
+
+/** Every folder and file under a folder, recursively, as flat rows that keep
+ *  the tree: each row names its parent (none at the top) and its path. */
+function _driveTree(rootId, started) {
+  var root = DriveApp.getFolderById(rootId);
+  var out = [];
+  var walk = function (folder, parentId, path) {
+    if (new Date().getTime() - started > DRIVE_SYNC_BUDGET_MS) {
+      throw new Error('Stopped after ' + out.length + ' items: the folder is too large to walk in one run.');
+    }
+    var subs = folder.getFolders();
+    while (subs.hasNext()) {
+      var f = subs.next();
+      out.push({ id: f.getId(), parent_id: parentId, name: f.getName(), is_folder: true, mime_type: 'folder',
+                 url: f.getUrl(), size_bytes: null, modified_at: f.getLastUpdated().toISOString(), path: path });
+      walk(f, f.getId(), path ? path + ' / ' + f.getName() : f.getName());
+    }
+    var files = folder.getFiles();
+    while (files.hasNext()) {
+      var x = files.next();
+      out.push({ id: x.getId(), parent_id: parentId, name: x.getName(), is_folder: false, mime_type: x.getMimeType(),
+                 url: x.getUrl(), size_bytes: x.getSize(), modified_at: x.getLastUpdated().toISOString(), path: path });
+    }
+  };
+  walk(root, '', '');
+  return out;
+}
+
+/** Its daily triggers, at the DCCR hours. Run ONCE, by hand. */
+function installDriveShelvesSync() {
+  var made = [];
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'driveShelvesSync') ScriptApp.deleteTrigger(t);
+  });
+  DCCR_HOURS.forEach(function (h) {
+    ScriptApp.newTrigger('driveShelvesSync').timeBased().atHour(h).nearMinute(30).everyDays(1).create();
+    made.push(h + ':30');
+  });
+  return { ok: true, hours: made, timezone: Session.getScriptTimeZone() };
 }
 
 function _json(obj) {

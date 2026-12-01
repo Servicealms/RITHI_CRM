@@ -102,6 +102,10 @@ export const MODULES: ModuleDef[] = [
   // open it, so every role that reads the manuals reads the notes with no
   // role changed (the user's standing rule).
   { path: '/service-manuals/notes', label: 'Technical / Service Notes' },
+  // USER MANUAL (0512, the user, 2026-12-01: "Goes as a Separate Page"): the
+  // Drive folder of user manuals. A sub-page of Service Manuals like the notes,
+  // so parentAction() opens it to every role that reads the manuals.
+  { path: '/service-manuals/user-manuals', label: 'User Manual' },
   { path: '/qms', label: 'QMS Documents' },
   // TRAINING (0264): assignments, sessions, everyone's records. `admin: true`
   // keeps it out of the everyday roles' code defaults; 0264 grants it to VP
@@ -808,6 +812,7 @@ export const PERM_TREE: PermHeader[] = [
     { path: '/knowledge-base/how-it-works', label: 'How RITHI Functions', actions: [] },
     { path: '/service-manuals', label: 'Service Manuals', actions: ['docs.manage'] },
     { path: '/service-manuals/notes', label: 'Technical / Service Notes', actions: ['docs.manage'] },
+    { path: '/service-manuals/user-manuals', label: 'User Manual', actions: [] },
   ] },
   { title: 'Service Calls', pages: [
     { path: '/request-registration', label: 'Request Registration', actions: ['request.create', 'calls.create', 'pending.register'] },

@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.337',
+    date: '2026-12-01',
+    title: 'Drive folders on the document pages, and a User Manual page',
+    changes: [
+      'QMS Documents, Service Manuals and Technical / Service Notes open on a new "Drive folders" tab: their Google Drive folder, with every folder and file inside it in the same structure as in Drive. Open a folder to go in, use the trail at the top to go back, or search every folder at once. A file opens in Google Drive. The list you had before is the second tab.',
+      'New page: User Manual (Knowledge, beside Service Manuals) — the User Manual Drive folder, the same way. Whoever can open Service Manuals can open it.',
+      'Admin Config → Drive folders: paste the Drive folder link for each page and press Sync now. The folders are copied again at the DCCR mirror\'s times once installDriveShelvesSync has been run in the script editor. Every device now uses the CallReg script deployed on 01-Dec that carries the sync.',
+    ],
+  },
+  {
     version: '0.10.336',
     date: '2026-11-29',
     title: 'The Drive button reads "Report"',

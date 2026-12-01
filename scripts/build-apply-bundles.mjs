@@ -1805,7 +1805,11 @@ const MODULES = {
             '0467_ffr_number_not_public.sql',
             // No profile, no rows (0464, F-02): a restrictive policy on every
             // table with row-level security. LAST, to reach every table.
-            '0464_no_profile_no_rows.sql'],
+            '0464_no_profile_no_rows.sql',
+            // Drive folders on the document pages (0512). AFTER 0464 because
+            // its read policy is has_a_profile() itself, which 0464 creates --
+            // so it needs none of 0464's restrictive policy, and gets none.
+            '0512_drive_shelves.sql'],
   },
 };
 

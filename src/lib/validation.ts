@@ -521,7 +521,7 @@ export const URS: Req[] = [
     // WITHIN the system rather than in a document somebody has to be sent.
     // (The other two Knowledge Base entries are open to everyone and are not
     // modules, so there is nothing to file under them.)
-    modules: ['/service-manuals', '/service-manuals/notes', '/knowledge-base/how-it-works'] },
+    modules: ['/service-manuals', '/service-manuals/notes', '/service-manuals/user-manuals', '/knowledge-base/how-it-works'] },
   { id: 'URS-021', version: '0.10.66', date: '2026-10-03', title: 'Partial issue of spares', text: 'Stores shall be able to issue fewer units of a spare than were requested when only part of the quantity is available, and the outstanding balance shall remain visible as still due.', risk: 'Medium',
     // Issuing fewer than were asked for is done here, and the balance stays
     // open.
