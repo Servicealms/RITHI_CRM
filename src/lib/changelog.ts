@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.340',
+    date: '2026-12-01',
+    title: 'Beta Edit on Service Manuals',
+    changes: [
+      'Service Manuals now has ✏️ Beta Edit, like Technical Notes: edit Title, Product, Tags, Notes, Link and File name for many manuals in one grid, and Save all writes every change together or none of them. Giving a "To map" manual a product or tags there maps it.',
+    ],
+  },
+  {
     version: '0.10.339',
     date: '2026-12-01',
     title: 'Drive files go into the Service Manual and Technical Note lists',

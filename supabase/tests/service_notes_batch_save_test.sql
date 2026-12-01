@@ -35,7 +35,8 @@ end $$;
 insert into public.documents (kind, title, product, url, dated, effective_date, doc_no, extra) values
   ('service_note',   'BS-1', 'VEGA', 'https://x/bs1', '2024-01-01', '2024-01-01', 'TN-1', '{"Folder Path": "/a"}'),
   ('service_note',   'BS-2', 'VEGA', 'https://x/bs2', '2025-01-01', null,         'TN-2', '{}'),
-  ('service_manual', 'BS-M', 'VEGA', 'https://x/bsm', null,         null,         '',     '{}');
+  ('service_manual', 'BS-M', 'VEGA', 'https://x/bsm', null,         null,         '',     '{}'),
+  ('qms',            'BS-Q', '',     'https://x/bsq', null,         null,         'SOP-1', '{}');
 
 \echo ''
 \echo '--- 1. one save, several notes ---'
@@ -64,12 +65,18 @@ select public.save_service_notes(jsonb_build_array(
   jsonb_build_object('id', (select id from public.documents where doc_no = 'TN-2A'), 'tags', 'SHOULD NOT SAVE'),
   jsonb_build_object('id', (select id from public.documents where doc_no = 'TN-1'), 'title', '  ')
 ));
-\echo 'expect ERROR: not saved -- a service manual is not a note'
+\echo 'expect ERROR: not saved -- a QMS document is not edited in the grid (0514 widened it to service manuals only)'
 select public.save_service_notes(jsonb_build_array(
   jsonb_build_object('id', (select id from public.documents where doc_no = 'TN-2A'), 'tags', 'SHOULD NOT SAVE'),
-  jsonb_build_object('id', (select id from public.documents where title = 'BS-M'), 'tags', 'x')
+  jsonb_build_object('id', (select id from public.documents where title = 'BS-Q'), 'tags', 'x')
 ));
 reset role;
+-- 0514: Beta Edit on Service Manuals (the user, 2026-12-01).
+select public.save_service_notes(jsonb_build_array(
+  jsonb_build_object('id', (select id from public.documents where title = 'BS-M'), 'product', 'ORION', 'tags', 'cpx care')
+)) as manual_saved_should_be_1;
+select 'a service manual saves in the grid' as check,
+  (select product || ' | ' || tags from public.documents where title = 'BS-M') as should_be_orion_cpx_care;
 select 'nothing from the failed batches' as check,
   (select tags from public.documents where doc_no = 'TN-2A') as should_be_battery_alarm,
   (select title from public.documents where doc_no = 'TN-1') as should_be_bs1_renamed;

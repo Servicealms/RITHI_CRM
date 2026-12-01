@@ -10,6 +10,7 @@ import { useMaster } from '../lib/masters';
 import { fmtLongDate } from '../lib/format';
 import { formatDay, formatDayTime } from '../lib/dates';
 import { MultiPick } from '../components/ui/MultiPick';
+import { SelectPicker } from '../components/ui/SelectPicker';
 import { MAX_UPLOAD_BYTES, uploadToDrive, sheetsConfigured } from '../lib/sheets';
 import {
   listDocuments, addDocument, updateDocument, setDocumentActive, refreshServiceNoteLatest, saveServiceNotes, type NotePatch,
@@ -61,6 +62,10 @@ interface Cfg {
   // all the fields ... Give me a Beta Edit"): the form shows every field a note
   // carries, and Beta Edit edits many notes in a grid saved by one click (0356).
   allFields?: boolean;
+  // BETA EDIT WITHOUT THE NOTES' EXTRA FIELDS (the user, 2026-12-01: "I need
+  // beta edit in service manuals as well"): the grid, with the fields this
+  // shelf's own form has. save_service_notes() takes both kinds since 0514.
+  betaEdit?: boolean;
 }
 
 // The products on a note, however the cell separated them.
@@ -73,7 +78,7 @@ const fromDrive = (r: DocRow) => !!(r.source_created_at || r.source_modified_at 
 const MANUALS: Cfg = {
   kind: 'service_manual', title: 'Service Manuals', icon: '📘',
   subtitle: 'One shelf per product. What is here is what a call offers the engineer as a supporting document.',
-  perm: 'docs.manage', drivePrefix: 'Service Manual', controlled: false,
+  perm: 'docs.manage', drivePrefix: 'Service Manual', controlled: false, betaEdit: true,
 };
 // TECHNICAL / SERVICE NOTES (the user, 2026-09-30: "Add a placeholder for
 // storing Technical Notes / Service Notes similar to Service Manual"). The
@@ -321,8 +326,14 @@ function Library({ cfg }: { cfg: Cfg }) {
     });
   };
   const changedCount = Object.keys(edits).length;
+  // The grid's columns: the notes' full set, or -- for Service Manuals -- the
+  // fields a manual's own form has (one product, no Dated, no document number).
+  const betaCols = cfg.allFields ? BETA_COLS
+    : BETA_COLS.filter((c) => !['dated', 'doc_no', 'revision', 'effective_date'].includes(c.key))
+      .map((c) => (c.key === 'product' ? { ...c, label: 'Product' } : c));
+  const unit = cfg.latestByProduct ? 'note' : 'document';
   const leaveBeta = () => {
-    if (changedCount && !confirm(`Discard the changes to ${changedCount} ${changedCount === 1 ? 'note' : 'notes'}?`)) return;
+    if (changedCount && !confirm(`Discard the changes to ${changedCount} ${changedCount === 1 ? unit : `${unit}s`}?`)) return;
     setEdits({}); setBeta(false);
   };
   const saveBeta = async () => {
@@ -338,13 +349,14 @@ function Library({ cfg }: { cfg: Cfg }) {
     }
     const patches: NotePatch[] = Object.entries(edits).map(([id, e]) => ({
       id: Number(id), ...e,
-      ...(e.product !== undefined ? { product: splitProducts(String(e.product)).join(', ') } : {}),
+      ...(e.product !== undefined
+        ? { product: cfg.multiProduct ? splitProducts(String(e.product)).join(', ') : String(e.product).trim() } : {}),
     }));
     setBusy(true);
     const res = await saveServiceNotes(patches);
     setBusy(false);
     if (!res.ok) { setMsg({ tone: 'error', text: `Nothing was saved: ${res.error}` }); return; }
-    setMsg({ tone: 'ok', text: `${res.saved} ${res.saved === 1 ? 'note' : 'notes'} saved.` });
+    setMsg({ tone: 'ok', text: `${res.saved} ${res.saved === 1 ? unit : `${unit}s`} saved.` });
     setEdits({}); setBeta(false);
     await load();
   };
@@ -482,7 +494,7 @@ function Library({ cfg }: { cfg: Cfg }) {
         title={cfg.title} subtitle={cfg.subtitle} icon={cfg.icon} count={visible.length}
         actions={mayEdit && (beta ? (
           <>
-            <span className="muted">{changedCount ? `${changedCount} ${changedCount === 1 ? 'note' : 'notes'} changed` : 'No changes yet'}</span>
+            <span className="muted">{changedCount ? `${changedCount} ${changedCount === 1 ? unit : `${unit}s`} changed` : 'No changes yet'}</span>
             <button className="btn" disabled={busy} onClick={leaveBeta}>Cancel</button>
             <button className="btn btn-primary" disabled={busy || !changedCount} onClick={() => void saveBeta()}>
               {busy ? 'Saving…' : `💾 Save all${changedCount ? ` (${changedCount})` : ''}`}
@@ -490,9 +502,9 @@ function Library({ cfg }: { cfg: Cfg }) {
           </>
         ) : (
           <>
-            {cfg.allFields && (
+            {(cfg.allFields || cfg.betaEdit) && (
               <button className="btn" disabled={busy || !rows.length} onClick={() => { setEdits({}); setBeta(true); }}
-                title="Edit many notes in a grid; one Save writes them all">✏️ Beta Edit</button>
+                title={`Edit many ${unit}s in a grid; one Save writes them all`}>✏️ Beta Edit</button>
             )}
             {cfg.latestByProduct && (
               <button className="btn" disabled={busy} onClick={() => void refreshLatest()}
@@ -516,25 +528,31 @@ function Library({ cfg }: { cfg: Cfg }) {
             <input className="input" placeholder="Search title, product, tags…" value={search} onChange={(e) => setSearch(e.target.value)} />
             <span className="muted" style={{ fontSize: 13 }}>
               Beta Edit — change any cell; nothing is saved until <b>Save all</b>, which saves every change together or none of them.
-              The upload's other columns are on each note's Edit form.
+              {cfg.allFields ? 'The upload\'s other columns are on each note\'s Edit form.' : 'Giving a "To map" manual a product or tags maps it.'}
             </span>
           </div>
           <div style={{ overflowX: 'auto', maxHeight: '70vh', overflowY: 'auto' }}>
-            <table className="table" style={{ minWidth: BETA_COLS.reduce((n, c) => n + c.width, 0) }}>
+            <table className="table" style={{ minWidth: betaCols.reduce((n, c) => n + c.width, 0) }}>
               <thead>
-                <tr>{BETA_COLS.map((c) => <th key={c.key} style={{ minWidth: c.width, position: 'sticky', top: 0, background: 'var(--surface)', zIndex: 1 }}>{c.label}</th>)}</tr>
+                <tr>{betaCols.map((c) => <th key={c.key} style={{ minWidth: c.width, position: 'sticky', top: 0, background: 'var(--surface)', zIndex: 1 }}>{c.label}</th>)}</tr>
               </thead>
               <tbody>
                 {[...visible].sort(byDatedDesc).map((r) => (
                   <tr key={r.id} style={edits[r.id] ? { boxShadow: 'inset 4px 0 0 var(--text)' } : undefined}>
-                    {BETA_COLS.map((c) => {
+                    {betaCols.map((c) => {
                       const e = edits[r.id] as Record<string, string> | undefined;
                       const changed = !!e && c.key in e;
                       const value = changed ? e![c.key] : String(r[c.key] ?? '');
                       const mark = changed ? { outline: '2px solid var(--text)' } : undefined;
                       return (
                         <td key={c.key} style={{ minWidth: c.width, verticalAlign: 'top' }}>
-                          {c.kind === 'products' ? (
+                          {c.kind === 'products' && !cfg.multiProduct ? (
+                            <div style={mark}>
+                              <SelectPicker value={value} onChange={(v) => setCell(r, 'product', v)}
+                                options={Array.from(new Set([...products, ...(value ? [value] : [])]))}
+                                placeholder="Every product" />
+                            </div>
+                          ) : c.kind === 'products' ? (
                             <div style={mark}>
                               <MultiPick values={splitProducts(value)}
                                 options={Array.from(new Set([...products, ...splitProducts(value)]))}

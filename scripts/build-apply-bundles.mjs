@@ -1061,7 +1061,10 @@ const MODULES = {
             // product marked (stored, recalculated, and by a button).
             '0354_service_note_dated_latest.sql',
             // Beta Edit: many notes edited, one save, all or nothing (0356).
-            '0356_service_notes_batch_save.sql'],
+            '0356_service_notes_batch_save.sql',
+            // Beta Edit takes Service Manuals too (0514): the same function,
+            // both kinds.
+            '0514_beta_edit_service_manuals.sql'],
   },
   training: {
     title: 'People: profile, Roles & Responsibilities, Training',

@@ -23,6 +23,11 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.340 — Beta Edit on Service Manuals (2026-12-01)
+- 0514 (documents bundle, after 0356): `save_service_notes()` writes kind IN ('service_note', 'service_manual'); still refuses every other kind (QMS); messages say "Document". service_notes_batch_save_test: the refused kind is now QMS, plus a manual saved. `_status.sql` row 418.
+- DocumentLibrary: `Cfg.betaEdit` (Service Manuals); grid columns per shelf (`betaCols`): manuals drop Dated / Doc No / Revision / Effective and pick ONE product (SelectPicker, blank = Every product); wording "documents" vs "notes".
+- Write up: HOW_TO_USE Service Manuals (Beta Edit).
+
 ## v0.10.339 — Drive files into the Service Manual / Technical Note lists (2026-12-01)
 - 0513 (lockdown bundle, after 0512): `documents.drive_file`, `in_drive`, `needs_mapping`; `drive_file_id(url)` (/d/<id> or ?id=<id>); `drive_items_to_documents(shelf)` (definer, internal) at the end of `replace_drive_items()` for service_manual -> kind service_manual and technical_note -> service_note: link existing entries by Drive file id in their url, refresh Drive facts (source_modified_at, extra 'Drive folder', in_drive), insert new files (title = name without extension, needs_mapping, uploaded_by_name 'Drive sync'), mark gone files in_drive = false. Never touches title/product/tags/dated/active; never deletes. Trigger `documents_mapped` clears needs_mapping when product or tags change; the Edit form sends needs_mapping = false on save. QMS / User Manual not listed. `_status.sql` row 417; suite drive_files_into_lists_test.
 - Calls: `serviceManualsForProduct` drops needs_mapping rows (a manual with no product is general = every call).
