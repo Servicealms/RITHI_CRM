@@ -1,4 +1,5 @@
 import { isMissingTable } from '../lib/dberror';
+import { isAuditOwner, AUDIT_OWNER } from '../lib/auditHidden';
 import { useEffect, useState } from 'react';
 import { publishAuditMode } from '../lib/auditMode';
 import { SectionCard } from '../components/ui/ui';
@@ -34,8 +35,10 @@ import {
 // ===========================================================================
 export function AuditModeCard() {
   // ITS OWN KEY, `audit.mode` (0307): the switch and its history, as the database asks.
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   const mayAudit = can('audit.mode');
+  // ONLY ITS OWNER SWITCHES IT OFF (0515, the user, 2026-12-01).
+  const owner = isAuditOwner(user?.email);
   const names = useUserNames();
   const onDb = supabaseConfigured();
   const [on, setOn] = useState<boolean | null>(null);
@@ -99,9 +102,11 @@ export function AuditModeCard() {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
-            <button className="btn btn-primary btn-sm" disabled={busy || on === null} onClick={() => void flip(!on)}>
+            <button className="btn btn-primary btn-sm" disabled={busy || on === null || (!!on && !owner)} onClick={() => void flip(!on)}
+              title={on && !owner ? `Only ${AUDIT_OWNER} can switch Audit Mode off` : undefined}>
               {busy ? 'Saving…' : on ? 'Switch OFF' : 'Switch ON'}
             </button>
+            {on && !owner && <span className="muted" style={{ fontSize: 12 }}>Only {AUDIT_OWNER} can switch it off.</span>}
           </>
         )}
         <button className="btn btn-ghost btn-sm" onClick={() => void load()} disabled={busy}>Refresh</button>

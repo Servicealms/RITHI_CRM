@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getAuditMode, supabaseConfigured } from './supabase';
+import { getAuditMode, getAuditHidden, supabaseConfigured } from './supabase';
+import { setAuditHiddenOverride } from './auditHidden';
 
 // ONE ANSWER FOR EVERY SCREEN, AND IT MOVES WHEN THE SWITCH DOES (the user,
 // 2026-10-04: "I tried to turn on the Audit Mode, Still i am able to see the
@@ -25,11 +26,22 @@ function refresh(force = false): Promise<void> {
   if (!supabaseConfigured()) { set({ on: true, known: false }); return Promise.resolve(); }
   if (!force && current.known && Date.now() - lastRead < FRESH_MS) return Promise.resolve();
   if (inflight) return inflight;
-  inflight = getAuditMode()
+  // THE HIDDEN LIST COMES WITH THE SWITCH (0515): read first, so a screen
+  // never renders with the switch's new answer and the old list. A failed read
+  // keeps whichever list was last known.
+  inflight = getAuditHidden().then(setAuditHiddenOverride).catch(() => {})
+    .then(() => getAuditMode())
     .then((on) => { lastRead = Date.now(); set({ on, known: true }); })
     .catch(() => { set({ on: true, known: false }); })
     .finally(() => { inflight = null; });
   return inflight;
+}
+
+/** Called by Roles & Permissions once a new hidden list is saved: every
+ *  screen re-asks isAuditHiddenPath / isAuditHiddenKey at once. */
+export function publishAuditHidden(o: { paths: string[]; keys: string[] }): void {
+  setAuditHiddenOverride(o);
+  set({ ...current });
 }
 
 /** Called by the Audit Mode switch once the database has accepted the change. */

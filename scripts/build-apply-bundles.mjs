@@ -925,7 +925,10 @@ const MODULES = {
             // Switching Audit Mode is audit.mode. Redefines 0114 above.
             '0307_audit_mode_key.sql',
             // D-066: audit_log admits audit.view as record_audit does (0048).
-            '0315_audit_log_read_admits_audit_view.sql'],
+            '0315_audit_log_read_admits_audit_view.sql',
+            // Only its owner switches Audit Mode off and decides what it hides
+            // (0515): set_audit_mode() redefined after 0307, set_audit_hidden().
+            '0515_audit_mode_owner.sql'],
   },
   tracker: {
     title: 'Tracker (the shared activity list)',

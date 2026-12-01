@@ -8300,3 +8300,22 @@ export async function listDriveItems(shelf: DriveShelfKey): Promise<DriveItem[]>
     .select('id,parent_id,name,is_folder,mime_type,url,size_bytes,modified_at,path,synced_at')
     .eq('shelf', shelf).order('id').range(a, b), 200000);
 }
+
+
+// ---- What Audit Mode hides (0515) -----------------------------------------
+// app_settings 'audit_hidden' = {"paths": [...], "keys": [...]}; null until the
+// owner first saves it, and then the built-in lists in auditHidden.ts apply.
+export async function getAuditHidden(): Promise<{ paths: string[]; keys: string[] } | null> {
+  const { data, error } = await must().from('app_settings').select('value').eq('key', 'audit_hidden').maybeSingle();
+  if (error) throw new Error(errMsg(error));
+  if (!data?.value) return null;
+  try {
+    const v = JSON.parse(String(data.value)) as { paths?: unknown; keys?: unknown };
+    const list = (x: unknown) => (Array.isArray(x) ? x.map(String) : []);
+    return { paths: list(v.paths), keys: list(v.keys) };
+  } catch { return null; }
+}
+export async function setAuditHidden(paths: string[], keys: string[]): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await must().rpc('set_audit_hidden', { p_paths: paths, p_keys: keys });
+  return error ? { ok: false, error: errMsg(error) } : { ok: true };
+}
