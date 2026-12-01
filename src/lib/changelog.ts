@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.346',
+    date: '2026-12-01',
+    title: 'Audit Mode switch on your profile; the hidden list is not shown in Audit Mode',
+    changes: [
+      'My Profile → Account has an Audit Mode on/off switch, shown only to service.almsind@gmail.com. A reason can be typed; if left blank it is recorded as "Audit started" / "Audit finished". It works even when Admin Config is hidden.',
+      'Roles & Permissions → Hidden in Audit Mode is not shown while Audit Mode is on. Switch Audit Mode off to change the list.',
+    ],
+  },
+  {
     version: '0.10.345',
     date: '2026-12-01',
     title: 'DCCR: the Frequent Failure alert is hidden in Audit Mode',
