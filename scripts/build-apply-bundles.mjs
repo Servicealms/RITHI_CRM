@@ -1823,7 +1823,9 @@ const MODULES = {
             // replace_drive_items() it redefines.
             '0513_drive_files_into_document_lists.sql',
             // ...and the QMS folder into the QMS Documents list (0517).
-            '0517_qms_files_into_list.sql'],
+            '0517_qms_files_into_list.sql',
+            // Export templates (0518): read policy is has_a_profile() (0464).
+            '0518_export_templates.sql'],
   },
 };
 

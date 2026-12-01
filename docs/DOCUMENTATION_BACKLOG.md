@@ -23,6 +23,11 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.347 — Export templates upload (2026-12-01)
+- 0518 (lockdown bundle, has_a_profile read): `export_templates` (report key, label, file_name, mime, size, content base64 <= 14M chars, notes, active, uploaded_by/_name/_at); trigger `export_templates_one_active` retires the previous active of the same report (kept, never deleted); insert/update config.manage, read has_a_profile, nothing for anon. Suite export_templates_test; `_status.sql` row 422.
+- Admin Config `ExportTemplatesCard`: report (Field Failure Register / DCCR / FFR Report / another named), file, notes, upload; list with in use / earlier versions, download.
+- NEXT: read the uploaded templates (the user attaches them in chat -- the project host is not reachable from the build environment and workflow logs are public), then make the exports and the template-format views follow them.
+
 ## v0.10.346 — Audit Mode switch on My Profile; editor hidden in Audit Mode (2026-12-01)
 - `AuditModeToggle` (components/people) on My Profile -> Account, owner only (isAuditOwner(realUser.email)): on/off switch, optional reason (blank -> "Audit started"/"Audit finished"), set_audit_mode + publishAuditMode. Depends on no permission key, so a hidden key cannot lock the owner out (reported: Admin Config unreachable with the mode on; the stored list hid 32 routes + 29 action keys, Admin Config not among the routes).
 - AuditHiddenEditor renders nothing while Audit Mode is on ("it gives us away").

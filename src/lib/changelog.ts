@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.347',
+    date: '2026-12-01',
+    title: 'Upload the export templates',
+    changes: [
+      'Admin Config → Export templates: upload the fixed template a report must follow — Field Failure Register, Daily Customer Complaint Register, FFR Report, or another report you name. Excel, Word or PDF, up to 10 MB. The newest upload is the one in use; earlier versions are kept and can be downloaded. The exports will be changed to follow them once each template has been read.',
+    ],
+  },
+  {
     version: '0.10.346',
     date: '2026-12-01',
     title: 'Audit Mode switch on your profile; the hidden list is not shown in Audit Mode',
