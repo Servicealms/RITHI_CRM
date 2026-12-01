@@ -23,6 +23,11 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.346 — Audit Mode switch on My Profile; editor hidden in Audit Mode (2026-12-01)
+- `AuditModeToggle` (components/people) on My Profile -> Account, owner only (isAuditOwner(realUser.email)): on/off switch, optional reason (blank -> "Audit started"/"Audit finished"), set_audit_mode + publishAuditMode. Depends on no permission key, so a hidden key cannot lock the owner out (reported: Admin Config unreachable with the mode on; the stored list hid 32 routes + 29 action keys, Admin Config not among the routes).
+- AuditHiddenEditor renders nothing while Audit Mode is on ("it gives us away").
+- Probe `_audit_mode_state.sql` (routes + action count only).
+
 ## v0.10.345 — DCCR Frequent Failure verdict hidden in Audit Mode (2026-12-01)
 - DailyCallReview ReviewDrawer: the rule verdict box (dccr-warn "Meets rule 1/2" / "Below both rules") renders only when Audit Mode is off (the user's screenshot: "This alert should be hidden in Audit Mode"). Answer, history list and rule unchanged; view only.
 

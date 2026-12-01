@@ -10,6 +10,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { ChangePassword } from './ChangePassword';
 import { MyOwn, MyTeam, useMyPeople } from '../components/people/MyPeople';
 import { TrainingToSign } from '../components/people/TrainingToSign';
+import { AuditModeToggle } from '../components/people/AuditModeToggle';
 import { useSearchParams } from 'react-router-dom';
 import './dccr.css';
 
@@ -115,6 +116,8 @@ export function Profile() {
         </div>
       </SectionCard>
       )}
+      {/* THE AUDIT MODE SWITCH -- its owner only (AuditModeToggle). */}
+      {tab === 'account' && <><div style={{ height: 12 }} /><AuditModeToggle /></>}
 
       {/* PROFILE DETAILS, R&R AND TRAINING -- yours, and your team's (0264). */}
       {tab === 'details' && <MyOwn data={people} part="details" title="My details and Roles & Responsibilities" />}

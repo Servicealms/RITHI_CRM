@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth';
 import { logAudit } from '../lib/audit';
 import { ACTIONS, PERM_TREE } from '../lib/rbac';
 import { hiddenKeys, hiddenPaths, isAuditOwner } from '../lib/auditHidden';
-import { publishAuditHidden } from '../lib/auditMode';
+import { publishAuditHidden, useAuditMode } from '../lib/auditMode';
 import { setAuditHidden, supabaseConfigured } from '../lib/supabase';
 
 // ===========================================================================
@@ -26,6 +26,9 @@ const labelOf = new Map(ACTIONS.map((a) => [a.key, a.label]));
 export function AuditHiddenEditor() {
   const { user } = useAuth();
   const owner = isAuditOwner(user?.email);
+  // NOT SHOWN WHILE AUDIT MODE IS ON (the user, 2026-12-01: "Hidden in audit
+  // mode is still present, it gives us away"). Edit it with the mode off.
+  const auditOn = useAuditMode().on;
   const [paths, setPaths] = useState<Set<string>>(() => new Set(hiddenPaths()));
   const [keys, setKeys] = useState<Set<string>>(() => new Set(hiddenKeys()));
   const [open, setOpen] = useState(false);
@@ -58,7 +61,7 @@ export function AuditHiddenEditor() {
     setMsg({ tone: 'ok', text: `Saved — ${ps.length} page${ps.length === 1 ? '' : 's'} and ${ks.length} action${ks.length === 1 ? '' : 's'} hidden while Audit Mode is on.` });
   };
 
-  if (!owner) return null;
+  if (!owner || auditOn) return null;
   return (
     <SectionCard title="Hidden in Audit Mode">
       <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>
