@@ -23,6 +23,10 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.338 — Drive folders: expandable tree, column picker (2026-12-01)
+- DriveShelfBrowser rewritten (the user: "The UI is way too bad" -> "One expandable tree + Match the UI of the App"): table.css frame (.dt-wrap / .dt-toolbar / .dt), folders expand in place (open set), Expand all / Collapse all, search keeps matches + their ancestors opened (keep map), file count per folder, whole folder row toggles, file row links to Drive.
+- ⚙ Columns (the user: "I want to be able to Hide or Unhide columns"): Modified / Size / Type (off by default) / Open in Drive; Name fixed; localStorage `rithi.driveshelf.cols.<shelf>`, try/catch.
+
 ## v0.10.337 — Drive folders on the document pages; User Manual page (2026-12-01)
 - 0512 (lockdown bundle, after 0464 -- its read policy IS has_a_profile()): `drive_shelves` (qms / user_manual / service_manual / technical_note; folder link, active, last_sync_at/items/error; config.manage) + `drive_items` (shelf, Drive id, parent_id NULL = top, name, is_folder, mime, url, size, modified_at, path, synced_at; read: has_a_profile) + `replace_drive_items(shelf, jsonb)` (definer, asks config.manage, delete+insert in one transaction, records the run). `_status.sql` row 416; suite drive_shelves_test.
 - CallReg.gs `driveShelvesSync()` (action drivesync; `installDriveShelvesSync` = daily at DCCR hours :30): reads On shelves with a link, walks DriveApp folders recursively (folders then files, path kept), 5-minute budget, posts the tree to the RPC; a failing shelf keeps its last tree and gets last_error. `_driveFolderId()` reads /folders/<id>, /d/<id>, ?id= or a bare id. Script lock shared with the mirrors.
