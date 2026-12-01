@@ -1827,7 +1827,9 @@ const MODULES = {
             // Export templates (0518): read policy is has_a_profile() (0464).
             '0518_export_templates.sql',
             // The QMS files already copied, listed once (0519).
-            '0519_qms_list_catch_up.sql'],
+            '0519_qms_list_catch_up.sql',
+            // QMS documents need no mapping (0520).
+            '0520_qms_needs_no_mapping.sql'],
   },
 };
 

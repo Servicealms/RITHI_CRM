@@ -39,8 +39,8 @@ select active and in_drive = false as kept_and_marked from public.documents wher
 select public.replace_drive_items('technical_note', '[{"id":"NOTE0000001","name":"TN-12 Valve.pdf","url":"https://drive.google.com/file/d/NOTE0000001/view"}]'::jsonb) = 1 as notes_synced;
 select count(*) = 1 as one_note from public.documents where kind = 'service_note' and drive_file = 'NOTE0000001' and needs_mapping;
 select public.replace_drive_items('qms', '[{"id":"QMS00000001","name":"SOP-12 Complaints.pdf","url":"https://drive.google.com/file/d/QMS00000001/view","path":"SOPs"}]'::jsonb) = 1 as qms_synced;
--- 0517: QMS files go into the QMS list too, to be mapped there.
-select kind = 'qms' and title = 'SOP-12 Complaints' and needs_mapping and doc_no = '' and extra->>'Drive folder' = 'SOPs' as qms_listed_to_map
+-- 0517: QMS files go into the QMS list too; 0520: with no mapping needed.
+select kind = 'qms' and title = 'SOP-12 Complaints' and not needs_mapping and doc_no = '' and extra->>'Drive folder' = 'SOPs' as qms_listed_needs_no_mapping
   from public.documents where drive_file = 'QMS00000001';
 
 \echo == 0513 the public key cannot run the list step ==

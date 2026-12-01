@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.352',
+    date: '2026-12-01',
+    title: 'QMS documents need no mapping',
+    changes: [
+      'QMS files from Drive are no longer marked "To map" — a QMS document is never offered on a call, so there is nothing to map. The 7 already listed were cleared, and new ones arrive without the mark.',
+    ],
+  },
+  {
     version: '0.10.351',
     date: '2026-12-01',
     title: 'QMS files from Drive now in the QMS Documents list',

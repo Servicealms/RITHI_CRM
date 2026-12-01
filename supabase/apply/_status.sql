@@ -2582,9 +2582,11 @@ with checks(sort_order, bundle, provides, present) as (
         to_regprocedure('public.ffr_raiser_signature(text)') is not null
         and has_function_privilege('authenticated', 'public.ffr_raiser_signature(text)', 'execute')
         and not has_function_privilege('anon', 'public.ffr_raiser_signature(text)', 'execute')),
-    (421, 'QMS Drive files go into the QMS Documents list', 'drive_items_to_documents() (0517, the user 2026-12-01: "QMS documents also move to the list like service manual and Technical note"): the QMS folder''s files enter the QMS Documents list as To map, matched by Drive file id, nothing a person set touched. NO means a Drive sync leaves the QMS list as it was. Restore: lockdown.sql (0517)',
+    (421, 'QMS Drive files go into the QMS Documents list', 'drive_items_to_documents() (0517, the user 2026-12-01: "QMS documents also move to the list like service manual and Technical note"): the QMS folder''s files enter the QMS Documents list, needing no mapping (0520), matched by Drive file id, nothing a person set touched. NO means a Drive sync leaves the QMS list as it was. Restore: lockdown.sql (0517)',
         to_regprocedure('public.drive_items_to_documents(text)') is not null
-        and position('''qms''' in pg_get_functiondef(to_regprocedure('public.drive_items_to_documents(text)'))) > 0),
+        and position('''qms''' in pg_get_functiondef(to_regprocedure('public.drive_items_to_documents(text)'))) > 0
+        -- 0520: QMS entries carry no "To map".
+        and not exists (select 1 from public.documents where kind = 'qms' and needs_mapping)),
     (422, 'Export templates can be uploaded', 'export_templates (0518, the user 2026-12-01: "Give me a Template upload option for Exports specific to things under Quality and Analytics"): every version kept, the newest active per report, uploaded with config.manage, read by everybody with a profile, nothing for the public key. NO means Admin Config -> Export templates cannot upload or list. Restore: lockdown.sql (0518)',
         to_regclass('public.export_templates') is not null
         and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.export_templates')), false)
