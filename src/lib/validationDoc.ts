@@ -70,7 +70,7 @@ export const DOC_PROCESSES: DocProcess[] = [
     checks: ['Party, user and master-list maintenance', 'Roles & permissions; a login only for a person on the User Master', 'Signatures, held for and placed by their owner'],
     keywords: ['user', 'role', 'permission', 'login', 'master', 'party', 'password', 'signature', 'profile'] },
   { id: '10', name: 'Training and controlled documents', responsibility: 'VP Technical · Engineer R&D and QMS',
-    paths: ['/training', '/qms', '/service-manuals', '/service-manuals/notes', '/knowledge-base/how-it-works'],
+    paths: ['/training', '/qms', '/service-manuals', '/service-manuals/notes', '/service-manuals/user-manuals', '/knowledge-base/how-it-works'],
     checks: ['Training assignment, sessions and Training Form R/HR/11', 'QMS documents and service manuals'],
     keywords: ['training', 'document', 'qms', 'manual', 'knowledge'] },
   { id: '11', name: 'Reports, KPI and quality objectives', responsibility: 'NSM · Customer Support Manager',

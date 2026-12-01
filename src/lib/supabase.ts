@@ -8261,3 +8261,36 @@ export async function deleteProductMirrorTarget(id: number): Promise<{ ok: boole
   if (error) return { ok: false, error: errMsg(error) };
   return (data ?? []).length ? { ok: true } : { ok: false, error: 'Nothing was removed -- this needs the Admin config permission.' };
 }
+
+// ---- Drive folders on the document pages (0512) -----------------------------
+// drive_shelves: which Drive folder feeds which page (Admin Config,
+// config.manage). drive_items: the folder tree the CallReg script copied in,
+// read by everybody with a profile.
+export type DriveShelfKey = 'qms' | 'user_manual' | 'service_manual' | 'technical_note';
+export interface DriveShelf {
+  shelf: DriveShelfKey; label: string; folder: string; active: boolean;
+  last_sync_at: string | null; last_items: number | null; last_error: string;
+}
+export interface DriveItem {
+  id: string; parent_id: string | null; name: string; is_folder: boolean; mime_type: string;
+  url: string; size_bytes: number | null; modified_at: string | null; path: string; synced_at: string;
+}
+export async function listDriveShelves(): Promise<DriveShelf[]> {
+  const { data, error } = await must().from('drive_shelves')
+    .select('shelf,label,folder,active,last_sync_at,last_items,last_error').order('shelf');
+  if (error) throw new Error(errMsg(error));
+  return (data ?? []) as DriveShelf[];
+}
+export async function saveDriveShelf(shelf: DriveShelfKey, patch: { folder: string; active: boolean }): Promise<{ ok: boolean; error?: string }> {
+  // ASKS FOR THE ROW BACK: a write row-level security refuses matches nothing
+  // and must not read as saved (finding 48).
+  const { data, error } = await must().from('drive_shelves')
+    .update({ folder: patch.folder.trim(), active: patch.active }).eq('shelf', shelf).select('shelf');
+  if (error) return { ok: false, error: errMsg(error) };
+  return (data ?? []).length ? { ok: true } : { ok: false, error: 'Nothing was saved -- this needs the Admin config permission.' };
+}
+export async function listDriveItems(shelf: DriveShelfKey): Promise<DriveItem[]> {
+  return allRows<DriveItem>((a, b) => must().from('drive_items')
+    .select('id,parent_id,name,is_folder,mime_type,url,size_bytes,modified_at,path,synced_at')
+    .eq('shelf', shelf).order('id').range(a, b), 200000);
+}

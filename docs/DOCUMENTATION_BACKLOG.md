@@ -23,6 +23,13 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.337 — Drive folders on the document pages; User Manual page (2026-12-01)
+- 0512 (lockdown bundle, after 0464 -- its read policy IS has_a_profile()): `drive_shelves` (qms / user_manual / service_manual / technical_note; folder link, active, last_sync_at/items/error; config.manage) + `drive_items` (shelf, Drive id, parent_id NULL = top, name, is_folder, mime, url, size, modified_at, path, synced_at; read: has_a_profile) + `replace_drive_items(shelf, jsonb)` (definer, asks config.manage, delete+insert in one transaction, records the run). `_status.sql` row 416; suite drive_shelves_test.
+- CallReg.gs `driveShelvesSync()` (action drivesync; `installDriveShelvesSync` = daily at DCCR hours :30): reads On shelves with a link, walks DriveApp folders recursively (folders then files, path kept), 5-minute budget, posts the tree to the RPC; a failing shelf keeps its last tree and gets last_error. `_driveFolderId()` reads /folders/<id>, /d/<id>, ?id= or a bare id. Script lock shared with the mirrors.
+- UI: `DriveShelfBrowser` (folders first, natural name sort, trail, file count per folder at any depth, search across every level with folder path, open in Drive via safeUrl). DocumentLibrary `ShelfPage`: tabs "📁 Drive folders" (default) | "<title> list" (the catalogue, which calls still read), remembered per device. New route `/service-manuals/user-manuals` (User Manual, Drive only) -- registered in MODULES, PERM_TREE (no actions), Layout menu + document-group test, App, moduleGuide, URS-020 modules, validationDoc; opened by `mod:/service-manuals` through parentAction, so no role migration. Admin Config `DriveShelvesCard` (links, On, last sync/error, Sync now via runMirrorNow('drive')).
+- Not mapped (not asked): 5.KB Material, Misc. Opening a file needs access to the shared drive.
+- Write up: HOW_TO_USE Knowledge (User Manual, Drive folders tab), Admin Config (Drive folders); FRS for the new page/actions.
+
 ## v0.10.336 — Drive button reads Report (2026-11-29)
 - FieldCalls.tsx call-status row and CallHistory.tsx (table cell + pop-up): label "Drive" -> "Report", DriveIcon kept; non-Drive links unchanged ("Open" / "Open report").
 

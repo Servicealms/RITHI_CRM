@@ -787,9 +787,9 @@ export async function saveAsGoogleSheet(
 // would START THE RUN TWICE. So this goes over JSONP alone and waits six
 // minutes, the longest an Apps Script execution may take. The script answers
 // with what it did ({ ok, destinations, rows, failed } / { ok, rows }).
-export async function runMirrorNow(which: 'product' | 'dccr'): Promise<Record<string, unknown>> {
+export async function runMirrorNow(which: 'product' | 'dccr' | 'drive'): Promise<Record<string, unknown>> {
   const base = getSheetsUrl();
   if (!base) throw new Error('No CallReg URL configured (Settings → Google Sheet Connection).');
-  const action = which === 'product' ? 'pdbmirror' : 'dccrmirror';
+  const action = which === 'product' ? 'pdbmirror' : which === 'dccr' ? 'dccrmirror' : 'drivesync';
   return jsonp(`${base}?${new URLSearchParams({ action }).toString()}`, 6 * 60 * 1000);
 }

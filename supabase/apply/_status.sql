@@ -2552,7 +2552,16 @@ with checks(sort_order, bundle, provides, present) as (
         exists (select 1 from pg_trigger where tgname = 'a1_pm_vigilance_default' and tgrelid = to_regclass('public.pm_calls'))
         and not exists (select 1 from public.pm_calls
                          where btrim(coalesce(public_health_threat, '')) = '' or btrim(coalesce(death, '')) = ''
-                            or btrim(coalesce(serious_incident, '')) = ''))
+                            or btrim(coalesce(serious_incident, '')) = '')),
+    (416, 'Drive folders mirrored onto the document pages', 'drive_shelves + drive_items + replace_drive_items() (0512, the user 2026-12-01: QMS, User Manual, Service Manual and Technical Note folders "recursively ... as in Drive"): the folder links are read and changed only with config.manage, the copied tree is read by everybody with a profile, the swap asks config.manage itself, and the public key reaches none of it. NO means the Drive folders tabs and Admin Config -> Drive folders cannot load, or the CallReg sync has nowhere to write. Restore: lockdown.sql (0512)',
+        to_regclass('public.drive_shelves') is not null
+        and to_regclass('public.drive_items') is not null
+        and (select count(*) from public.drive_shelves) = 4
+        and to_regprocedure('public.replace_drive_items(text, jsonb)') is not null
+        and not has_function_privilege('anon', 'public.replace_drive_items(text, jsonb)', 'execute')
+        and not coalesce(has_table_privilege('anon', 'public.drive_items', 'select'), true)
+        and exists (select 1 from pg_policy where polrelid = to_regclass('public.drive_items') and polname = 'di_read'
+                     and pg_get_expr(polqual, polrelid) like '%has_a_profile%'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,
