@@ -850,3 +850,13 @@ th.rbac-col-admin { color: var(--text-muted); }
 .ch-kv { display: grid; grid-template-columns: minmax(110px, 42%) minmax(0, 1fr); gap: 10px; align-items: baseline; }
 .ch-kv .reg-detail-v { margin-top: 0; }
 .ch-drive { display: flex; align-items: center; min-height: 32px; margin-bottom: 12px; }
+/* THE R/SER/050 TITLE BAND over the Field Failure Register's template view:
+   the logo, the organisation over the form's title, the form number -- the
+   template's own three-part band, in the page's colours so it reads in either
+   theme. */
+.r050-band { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 8px; background: var(--surface); color: var(--text); }
+.r050-band td { border: 1px solid var(--border); padding: 4px 8px; text-align: center; vertical-align: middle; font-weight: 700; }
+.r050-band .r050-logo { width: 160px; background: #fff; }
+.r050-band .r050-logo img { max-height: 40px; max-width: 100%; object-fit: contain; }
+.r050-band .r050-page { width: 120px; }
+.r050-band .r050-title { letter-spacing: .04em; }

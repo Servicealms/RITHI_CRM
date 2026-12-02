@@ -8349,6 +8349,16 @@ export async function uploadExportTemplate(t: { report: string; label: string; f
   if (error) return { ok: false, error: errMsg(error) };
   return (data ?? []).length ? { ok: true } : { ok: false, error: 'Nothing was saved -- this needs the Admin config permission.' };
 }
+/** The template IN USE for a report -- the newest active upload -- with its
+ *  file, or null when none is uploaded. Read by the exports that fill it. */
+export async function activeExportTemplate(report: string): Promise<{ id: number; file_name: string; label: string; content: string } | null> {
+  const { data, error } = await must().from('export_templates')
+    .select('id,file_name,label,content').eq('report', report).eq('active', true)
+    .order('uploaded_at', { ascending: false }).limit(1);
+  if (error) throw new Error(errMsg(error));
+  const t = (data ?? [])[0];
+  return t ? { id: Number(t.id), file_name: String(t.file_name ?? ''), label: String(t.label ?? ''), content: String(t.content ?? '') } : null;
+}
 /** The file itself, base64, for a download. */
 export async function exportTemplateContent(id: number): Promise<string> {
   const { data, error } = await must().from('export_templates').select('content').eq('id', id).single();

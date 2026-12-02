@@ -3,7 +3,9 @@ import { useAuditMode } from '../lib/auditMode';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PageHeader, Drawer, SearchBox } from '../components/ui/ui';
 import { DataTable, type Column } from '../components/table/DataTable';
-import { ffrRegisterDownload } from '../lib/ffrRegisterXlsx';
+import { ffrRegisterDownload, R050_COLUMNS } from '../lib/ffrRegisterXlsx';
+import { exportThroughTemplate } from '../lib/templateExport';
+import { FFR_REGISTER_FIELDS, TEMPLATE_REPORT } from '../lib/exportTemplateFields';
 import { SelectPicker } from '../components/ui/SelectPicker';
 import { MultiPick } from '../components/ui/MultiPick';
 import { useAuth } from '../lib/auth';
@@ -23,7 +25,7 @@ import { FieldFailureInsights } from './FieldFailureInsights';
 import { FieldFailureDesk } from './FieldFailureDesk';
 import { FfrSheetUpdateLoader } from './FfrSheetUpdateLoader';
 import { useMySignature, signatureBelongsTo } from '../lib/signature';
-import { companyLogoBytes, COMPANY_LOGO_TYPE } from '../lib/brand';
+import { companyLogoBytes, COMPANY_LOGO_TYPE, COMPANY_LOGO } from '../lib/brand';
 import './fieldcalls.css';
 import { cappedAt } from '../lib/exportscope';
 
@@ -242,6 +244,51 @@ export function FieldFailureReport() {
     // its value on every render, and `doc` reads only these three.
   ], [mySig, user?.email, user?.fullName]);
 
+  // THE EXPORT FOLLOWS THE UPLOADED TEMPLATE (the user, 2026-12-02: "if I
+  // upload the Template, I should get the output in that format"): the newest
+  // Field Failure Register template on Admin Config is filled; without one, the
+  // built-in R/SER/050 copy is used. The message says which.
+  const exportRegister = async () => {
+    const out = await exportThroughTemplate({
+      report: TEMPLATE_REPORT.ffrRegister, fields: FFR_REGISTER_FIELDS, rows: visible,
+      name: 'R-SER-050 Field Failure Register', fallback: () => ffrRegisterDownload(visible),
+    });
+    setMsg({ tone: 'ok', text: `Exported ${visible.length.toLocaleString()} reports. ${out.used === 'template' ? out.note : `${out.note} (R/SER/050 as built in.)`}` });
+    logAudit({ action: 'ffr.register_export', status: 'ok', meta: { rows: visible.length, format: out.used } });
+  };
+
+  // THE R/SER/050 VIEW (the user, 2026-12-02: "I want it to Mimic this in View
+  // as well" -- "R/SER/050 view - yes"). The template's 19 columns, in its order
+  // and with its headings, S.No counting the rows as they are shown, under the
+  // template's title band; then the Report buttons. The full view (record +
+  // live call) is one click away. Its column layout is remembered apart from
+  // the full view's.
+  const [r050, setR050] = useState<boolean>(() => {
+    try { return localStorage.getItem('rithi.ffr.r050view') === '1'; } catch { return false; }
+  });
+  const pickView = (on: boolean) => {
+    setR050(on);
+    try { localStorage.setItem('rithi.ffr.r050view', on ? '1' : '0'); } catch { /* a convenience only */ }
+  };
+  const serialNo = useMemo(() => new Map(visible.map((r, i) => [r.id, i + 1])), [visible]);
+  const r050Columns: Column<Row>[] = useMemo(() => [
+    ...R050_COLUMNS.map((c): Column<Row> => ({
+      key: c.kind === 'no' ? '_sno' : c.key,
+      header: c.header,
+      width: c.kind === 'no' ? 60 : c.kind === 'long' ? 240 : c.kind === 'date' ? 115 : c.key === 'customer_name' ? 200 : 120,
+      wrap: c.kind === 'long' || c.key === 'customer_name',
+      accessor: c.kind === 'no' ? (r: Row) => serialNo.get(r.id) ?? 0 : undefined,
+      render: c.kind === 'no'
+        ? (r: Row) => <>{serialNo.get(r.id) ?? ''}</>
+        : c.key === 'ucn'
+          ? (r: Row) => <Ucn ucn={r.ucn} state={callStateFor(r.ucn)} />
+          : c.kind === 'date'
+            ? (r: Row) => <>{fmtLongDate(r[c.key]) || ''}</>
+            : undefined,
+    })),
+    ...columns.filter((c) => c.key === '_doc'),
+  ], [columns, serialNo]);
+
   const doc = async (r: Row) => {
     const raisedBy = String(r.raised_by_name ?? '') || (user?.email ?? '');
     // THE RAISER'S SIGNATURE, WHOEVER DOWNLOADS (0516/0521, the user,
@@ -437,17 +484,38 @@ export function FieldFailureReport() {
                 <button key={s || 'all'} className={`btn btn-sm ${status === s ? 'btn-primary' : 'btn-ghost'}`}
                         onClick={() => setStatus(s)}>{s || 'All'}</button>
               ))}
-              <button className="btn btn-sm btn-primary" title="Download the register in the R/SER/050 template — the rows shown, in this order"
-                onClick={() => { ffrRegisterDownload(visible); logAudit({ action: 'ffr.register_export', status: 'ok', meta: { rows: visible.length, format: 'R/SER/050' } }); }}>⬇ Excel (R/SER/050)</button>
+              <button className="btn btn-sm btn-primary" title="Download the rows shown, in this order, in the template uploaded on Admin Config (else the built-in R/SER/050)"
+                onClick={() => void exportRegister()}>⬇ Excel (R/SER/050)</button>
               <button className="btn btn-sm" onClick={() => csvExport('field-failure-register.csv', FFR_COLUMNS.map((c) => ({ key: c.key, header: c.header })), visible, cappedAt(rows.length, 5000))}>⬇ CSV</button>
             </div>
           </div>
 
+          <div className="cr-tabs" style={{ marginBottom: 8 }}>
+            <button className={`btn btn-sm ${r050 ? 'btn-primary' : 'btn-ghost'}`} onClick={() => pickView(true)}
+              title="The register as the R/SER/050 template lays it out">R/SER/050 view</button>
+            <button className={`btn btn-sm ${!r050 ? 'btn-primary' : 'btn-ghost'}`} onClick={() => pickView(false)}
+              title="Every column of the record, and the call as it stands now">Full view</button>
+          </div>
+
+          {r050 && (
+            <table className="r050-band" aria-label="R/SER/050 Field Failure Register">
+              <tbody>
+                <tr>
+                  <td className="r050-logo" rowSpan={2}><img src={COMPANY_LOGO} alt="Air Liquide" /></td>
+                  <td className="r050-org">AIR LIQUIDE MEDICAL SYSTEMS PVT.LTD<br />SERVICE</td>
+                  <td className="r050-page" rowSpan={2}>R/SER/050</td>
+                </tr>
+                <tr><td className="r050-title">FIELD FAILURE REGISTER</td></tr>
+              </tbody>
+            </table>
+          )}
+
           <DataTable
+            key={r050 ? 'r050' : 'full'}
             rows={visible}
-            columns={columns}
+            columns={r050 ? r050Columns : columns}
             getRowId={(r) => r.id}
-            storageKey="rithi.ffr.table"
+            storageKey={r050 ? 'rithi.ffr.table.r050' : 'rithi.ffr.table'}
             onRowClick={mayRaise ? (r) => { setEditing(Number(r.id)); setForm({ ...r }); } : undefined}
           />
         </>

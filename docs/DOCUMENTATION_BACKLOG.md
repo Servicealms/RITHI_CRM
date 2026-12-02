@@ -23,6 +23,15 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.355 — exports fill the uploaded template; R/SER/050 view (2026-12-02)
+- `xlsxTemplate.ts` (pure): unzip (DecompressionStream deflate-raw), first sheet via workbook rels; heading row = row <= 20 with the most known headings (>= 2 AND >= half the row's non-empty cells); columns matched by `headingKey` (letters+digits, lowercase), a field's OWN heading beats another's alias; style per column from the first row under the headings; dates -> serial (dd-Mmm-yyyy[ HH:mm[:ss]] strict, else excelSerial), template's date xf kept, else an appended dd-mmm-yyyy copy; rows below the heading row dropped (and their merges); dimension removed, autoFilter ref rewritten, calcChain removed; unknown headings left empty and reported.
+- `exportTemplateFields.ts`: FFR_REGISTER_FIELDS (R050 + FFR_COLUMNS + FFR_LIVE_COLUMNS + aliases, S.No), DCCR_FIELDS (DCCR_EXPORT_COLUMNS via toExportRow). Report keys = Admin Config keys `field_failure_register`, `dccr`.
+- `templateExport.ts`: `activeExportTemplate(report)` (supabase.ts) -> fill, else fallback (FFR: built-in R050; DCCR: CSV); message says which. Only .xlsx/.xlsm fillable.
+- `check:xlsx-template` (node, against docs/templates/R-SER-050...xlsx).
+- ExportTemplatesCard: "On export" column + explanation.
+- FieldFailureReport: "R/SER/050 view" / "Full view" toggle (localStorage `rithi.ffr.r050view`, own column layout key `rithi.ffr.table.r050`), title band (`.r050-band` in fieldcalls.css), S.No = position in the shown order; Report buttons kept at the end.
+- Not done: the DCCR on-screen view in R/SER/35 form (not asked yet); the FFR Report (R/SER/03) template is a form, not a register, and is not filled from an upload.
+
 ## v0.10.354 — FFR signature (all records, not call-bound), FFR Date sort, R/SER/03 layout (2026-12-02)
 - 0521 (daily_review, after 0516): ffr_raiser_signature() -- where raised_by is NULL, the raiser is the ONE profile whose full_name matches raised_by_name (lower/btrim), else none; prefers a linked row on multi-machine FFRs. Live (probe `_ffr_raiser_match.sql`): 616 FFRs, 20 linked (all with a signature), 596 name-only, every name matching exactly one profile with a saved signature. ffr_raiser_signature_test: name match + shared name -> NULL (fixtures inserted signed out: the insert triggers stamp the signed-in person). `_status.sql` row 420 checks the name path.
 - FieldFailureReport.tsx `doc()` (the .docx): uses ffrRaiserSignature, falling back to the raiser's own signature, else empty.
