@@ -1,4 +1,6 @@
 import { readSliced, REGISTER_PAGE, nextLoad } from '../lib/paging';
+import { exportThroughTemplate } from '../lib/templateExport';
+import { DCCR_FIELDS, TEMPLATE_REPORT } from '../lib/exportTemplateFields';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { SelectPicker } from '../components/ui/SelectPicker';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -598,11 +600,19 @@ export function DailyCallReview() {
         if (page.length < PAGE) break;
         setMsg({ tone: 'info', text: `Read ${all.length.toLocaleString()} of ${exportCount.toLocaleString()}…` });
       }
-      csvExport(`dccr-${todayLocal()}.csv`, DCCR_EXPORT_COLUMNS, all.map((r, i) => toExportRow(r, i)),
+      const out = all.map((r, i) => toExportRow(r, i));
+      // THE UPLOADED TEMPLATE, when there is one (the user, 2026-12-02: "if I
+      // upload the Template, I should get the output in that format"): the
+      // newest DCCR template on Admin Config is filled. Without one, the CSV
+      // as before -- and the message says which.
+      const res = await exportThroughTemplate({
+        report: TEMPLATE_REPORT.dccr, fields: DCCR_FIELDS, rows: out,
+        name: 'R-SER-35 Daily Complaint Review Register',
         // Every page was read into `all` above before this line runs.
-        COMPLETE);
-      setMsg({ tone: 'ok', text: `Exported ${all.length.toLocaleString()} calls.` });
-      logAudit({ action: 'dccr.export', target: `${all.length} calls`, meta: { rows: all.length } });
+        fallback: () => csvExport(`dccr-${todayLocal()}.csv`, DCCR_EXPORT_COLUMNS, out, COMPLETE),
+      });
+      setMsg({ tone: 'ok', text: `Exported ${all.length.toLocaleString()} calls. ${res.used === 'template' ? res.note : `${res.note} (CSV.)`}` });
+      logAudit({ action: 'dccr.export', target: `${all.length} calls`, meta: { rows: all.length, format: res.used } });
     } catch (e) {
       setMsg({ tone: 'error', text: `Could not export: ${e instanceof Error ? e.message : String(e)}` });
     } finally { setExporting(false); }

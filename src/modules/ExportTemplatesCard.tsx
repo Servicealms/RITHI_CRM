@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth';
 import { logAudit } from '../lib/audit';
 import { formatDayTime } from '../lib/dates';
 import { MAX_UPLOAD_BYTES } from '../lib/sheets';
+import { TEMPLATE_REPORT } from '../lib/exportTemplateFields';
 import {
   supabaseConfigured, listExportTemplates, uploadExportTemplate, exportTemplateContent, type ExportTemplate,
 } from '../lib/supabase';
@@ -38,6 +39,15 @@ const readBase64 = (f: File): Promise<string> => new Promise((resolve, reject) =
   r.onerror = () => reject(r.error ?? new Error('Could not read the file.'));
   r.readAsDataURL(f);
 });
+
+// What the export does with an upload (the user, 2026-12-02: "if I upload the
+// Template, I should get the output in that format").
+const FILLED = new Set<string>(Object.values(TEMPLATE_REPORT));
+function fillUse(t: ExportTemplate): string {
+  if (!FILLED.has(t.report)) return 'Kept for reference — no export fills it yet';
+  if (!/\.xls[xm]$/i.test(t.file_name)) return 'Not an Excel file — the built-in format is used';
+  return t.active ? 'Filled on export' : 'Earlier version — not used';
+}
 
 export function ExportTemplatesCard() {
   const { can, user } = useAuth();
@@ -98,7 +108,9 @@ export function ExportTemplatesCard() {
     <SectionCard title="Export templates — Quality & Analytics">
       <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>
         Upload the fixed template each report must follow (Excel, Word or PDF, up to {sizeText(MAX_UPLOAD_BYTES)}). The newest upload for a
-        report is the one in use; every earlier version is kept.
+        report is the one in use; every earlier version is kept. An <b>Excel</b> template for the Field Failure Register or the Daily
+        Complaint Review Register is <b>filled on export</b>: its title band, logo, footer and styles are kept and the rows go under its
+        heading row, each column matched by its heading. A heading the app does not know is left empty and named when you export.
       </p>
       <div style={{ display: 'grid', gap: 8, maxWidth: 640 }}>
         <SelectPicker value={pick} onChange={setPick} options={options} placeholder="Which report?" />
@@ -116,12 +128,13 @@ export function ExportTemplatesCard() {
             <input type="checkbox" checked={showOld} onChange={(e) => setShowOld(e.target.checked)} /> Show earlier versions
           </label>
           <table className="table" style={{ width: '100%', fontSize: 13, marginTop: 6 }}>
-            <thead><tr><th>Report</th><th>File</th><th>Size</th><th>Uploaded</th><th>Notes</th><th /></tr></thead>
+            <thead><tr><th>Report</th><th>File</th><th>On export</th><th>Size</th><th>Uploaded</th><th>Notes</th><th /></tr></thead>
             <tbody>
               {shown.map((t) => (
                 <tr key={t.id}>
                   <td><b>{t.label || t.report}</b> {t.active ? <span className="badge badge-success">in use</span> : <span className="badge badge-neutral">earlier</span>}</td>
                   <td>{t.file_name}</td>
+                  <td>{fillUse(t)}</td>
                   <td>{sizeText(t.size_bytes)}</td>
                   <td>{formatDayTime(t.uploaded_at)}{t.uploaded_by_name ? ` · ${t.uploaded_by_name}` : ''}</td>
                   <td>{t.notes}</td>

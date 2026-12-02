@@ -20,6 +20,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.355',
+    date: '2026-12-02',
+    title: 'Exports follow the uploaded template; R/SER/050 view of the Field Failure Register',
+    changes: [
+      'Exports now come out in the template uploaded on Admin Config → Export templates. The newest Excel template for the Field Failure Register or the Daily Complaint Review Register is filled: its title band, logo, footer, column widths and styles are kept, and the rows go under its heading row, each column matched by its heading (in any order). Upload a new version and the next export follows it — no change needed here.',
+      'A heading in the template that the app does not know is left empty, and the export message names it. Dates go in as real Excel dates in the template\'s own date format. With no Excel template uploaded, the Field Failure Register uses the built-in R/SER/050 and the DCCR the CSV as before; the message says which was used.',
+      'Admin Config → Export templates now shows, per upload, what the export does with it (filled on export, not an Excel file, or kept for reference).',
+      'Field Failure Register: new "R/SER/050 view" — the template\'s 19 columns in its order and with its headings, S.No first, under the template\'s title band. "Full view" (with the live call columns) is one click away, and the choice is remembered.',
+    ],
+  },
+  {
     version: '0.10.354',
     date: '2026-12-02',
     title: 'FFR: signature on every report, sorted by FFR Date, R/SER/03 + R/SER/050 formats',
