@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.353',
+    date: '2026-12-02',
+    title: 'DCCR: "No earlier failure on this machine" hidden in Audit Mode',
+    changes: [
+      'On the Daily Customer Complaint Register review, the line "No earlier failure on this machine in the … before this call." is not shown while Audit Mode is on, like the Frequent Failure box. When there were earlier failures, their count and list still show.',
+    ],
+  },
+  {
     version: '0.10.352',
     date: '2026-12-01',
     title: 'QMS documents need no mapping',

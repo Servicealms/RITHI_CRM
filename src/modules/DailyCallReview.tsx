@@ -1679,6 +1679,8 @@ function ReviewDrawer({
                 defended. `match_on` answers the one after that: a call caught
                 by the SAME PART path is not one a reviewer would find by
                 looking for the same complaint. */}
+            {/* "No earlier failure ..." is hidden in Audit Mode (the user, 2026-12-02), like the rule box below. */}
+            {!(auditOnHere && history !== null && history.known && history.earlier === 0) && (
             <div className="field-help" style={{ marginTop: 6 }}>
               {history === null
                 ? 'Earlier failures on this machine: could not be read.'
@@ -1694,6 +1696,7 @@ function ReviewDrawer({
                         in the {windowLabel(history.window_months)} — this call and {history.earlier} earlier:
                       </>}
             </div>
+            )}
             {history !== null && history.known && history.rows.length > 0 && (
               <ul className="dccr-history">
                 {history.rows.map((h) => (
