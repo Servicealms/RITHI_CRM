@@ -23,6 +23,9 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.356 — DCCR R/SER/35 view (2026-12-02)
+- `DCCR_R35_KEYS` (dccr.ts): the template's 51 headings in order = DCCR_EXPORT_COLUMNS less complaint_date / dummy_column, updated_by/updated_date last. Cells = `toExportRow(r, i)` (i = position as loaded); date columns sort by the raw field (`DCCR_R35_DATE_SOURCE`). Toggle "R/SER/35 view" / "Working view" in the register card (localStorage `rithi.dccr.r35view`, layout key `dccr-register-r35`). No title band: the template has none (headings are its row 1; footer only).
+
 ## v0.10.355 — exports fill the uploaded template; R/SER/050 view (2026-12-02)
 - `xlsxTemplate.ts` (pure): unzip (DecompressionStream deflate-raw), first sheet via workbook rels; heading row = row <= 20 with the most known headings (>= 2 AND >= half the row's non-empty cells); columns matched by `headingKey` (letters+digits, lowercase), a field's OWN heading beats another's alias; style per column from the first row under the headings; dates -> serial (dd-Mmm-yyyy[ HH:mm[:ss]] strict, else excelSerial), template's date xf kept, else an appended dd-mmm-yyyy copy; rows below the heading row dropped (and their merges); dimension removed, autoFilter ref rewritten, calcChain removed; unknown headings left empty and reported.
 - `exportTemplateFields.ts`: FFR_REGISTER_FIELDS (R050 + FFR_COLUMNS + FFR_LIVE_COLUMNS + aliases, S.No), DCCR_FIELDS (DCCR_EXPORT_COLUMNS via toExportRow). Report keys = Admin Config keys `field_failure_register`, `dccr`.

@@ -25,7 +25,7 @@ import { formatDayTime } from '../lib/dates';
 import {
   CALL_STATE_TONES, curatedProduct, DCCR_EXPORT_COLUMNS, GROUPING_MASTER, REVIEW_STATUSES, REVIEW_STATUS_TONES, ROOT_CAUSE_MASTER,
   bulkReview2Block, firstYearFailure, readMyAutoSave, writeMyAutoSave, effectiveAutoSave, AUTOSAVE_DELAY_MS,
-  SPARE_CATEGORY, YES_NO, actionFor, potentialEffect, toExportRow, yearStartISO,
+  SPARE_CATEGORY, YES_NO, actionFor, potentialEffect, toExportRow, yearStartISO, DCCR_R35_KEYS, DCCR_R35_DATE_SOURCE,
   type ReviewPatch, type ReviewRow,
 } from '../lib/dccr';
 import './dccr.css';
@@ -618,6 +618,39 @@ export function DailyCallReview() {
     } finally { setExporting(false); }
   };
 
+  // THE R/SER/35 VIEW (the user, 2026-12-02: the template's look on screen
+  // too). The template's 51 columns in its order and with its headings, each
+  // cell the export's own value, Sl. NO counting the rows as loaded. The
+  // working view is one click away; the choice and each view's column layout
+  // are remembered separately.
+  const [r35, setR35] = useState<boolean>(() => {
+    try { return localStorage.getItem('rithi.dccr.r35view') === '1'; } catch { return false; }
+  });
+  const pickR35 = (on: boolean) => {
+    setR35(on);
+    try { localStorage.setItem('rithi.dccr.r35view', on ? '1' : '0'); } catch { /* a convenience only */ }
+  };
+  const r35Rows = useMemo(() => (r35 ? new Map(rows.map((r, i) => [r.ucn, toExportRow(r, i)])) : new Map()), [r35, rows]);
+  const r35Columns: Column<ReviewRow>[] = useMemo(() => {
+    const head = new Map(DCCR_EXPORT_COLUMNS.map((c) => [c.key, c.header]));
+    return DCCR_R35_KEYS.map((k): Column<ReviewRow> => {
+      const val = (r: ReviewRow) => r35Rows.get(r.ucn)?.[k];
+      const long = ['complaint_reported', 'visit_details', 'spares_consumed', 'service_observation', 'action_taken', 'party_name'].includes(k);
+      return {
+        key: k === 'review_status' ? 'review_status' : `r35_${k}`,
+        header: head.get(k) ?? k,
+        width: k === 'sl_no' ? 60 : long ? 220 : 130,
+        wrap: long,
+        accessor: DCCR_R35_DATE_SOURCE[k]
+          ? (r) => String(r[DCCR_R35_DATE_SOURCE[k]] ?? '')
+          : (r) => { const v = val(r); return typeof v === 'number' ? v : String(v ?? ''); },
+        render: k === 'ucn'
+          ? (r) => <Ucn ucn={r.ucn} state={callStatusText(r.open_state, r.last_status)} />
+          : (r) => <>{String(val(r) ?? '')}</>,
+      };
+    });
+  }, [r35Rows]);
+
   const columns: Column<ReviewRow>[] = [
     { key: 'review_status', header: 'Review Status', width: 150, wrap: false, render: (r) => statusBadge(r.review_status, REVIEW_STATUS_TONES) },
     { key: 'ucn', header: 'UC Number', width: 130, wrap: false, render: (r) => <Ucn ucn={r.ucn} state={callStatusText(r.open_state, r.last_status)} /> },
@@ -950,12 +983,19 @@ export function DailyCallReview() {
           </div>
 
           <SectionCard title="Daily Complaint Review Register (R/SER/35)">
+            <div className="cr-tabs" style={{ marginBottom: 8 }}>
+              <button className={`btn btn-sm ${r35 ? 'btn-primary' : 'btn-ghost'}`} onClick={() => pickR35(true)}
+                title="The register as the R/SER/35 template lays it out — its 51 columns, in its order">R/SER/35 view</button>
+              <button className={`btn btn-sm ${!r35 ? 'btn-primary' : 'btn-ghost'}`} onClick={() => pickR35(false)}
+                title="The working view">Working view</button>
+            </div>
             <DataTable<ReviewRow>
-              columns={columns}
+              key={r35 ? 'r35' : 'work'}
+              columns={r35 ? r35Columns : columns}
               rows={rows}
               getRowId={(r) => r.ucn}
               onRowClick={(r) => setOpen(r)}
-              storageKey="dccr-register"
+              storageKey={r35 ? 'dccr-register-r35' : 'dccr-register'}
               // Tick boxes only for somebody who can actually complete a
               // review — otherwise it is a column of boxes leading to a button
               // the database would refuse.
