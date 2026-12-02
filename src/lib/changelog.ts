@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.356',
+    date: '2026-12-02',
+    title: 'R/SER/35 view of the Daily Complaint Review Register',
+    changes: [
+      'The Daily Complaint Review Register has an "R/SER/35 view": the 51 columns of the R/SER/35 template, in its order and with its headings, Sl. NO first and Updated By / Updated Date last. Each cell is exactly what the export writes, so the screen and the file agree. "Working view" brings back the usual columns; the choice and each view\'s column layout are remembered. Filters, grouping, sorting (dates sort as dates) and opening a call work in both.',
+    ],
+  },
+  {
     version: '0.10.355',
     date: '2026-12-02',
     title: 'Exports follow the uploaded template; R/SER/050 view of the Field Failure Register',

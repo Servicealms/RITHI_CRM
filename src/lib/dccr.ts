@@ -420,6 +420,29 @@ export const DCCR_EXPORT_COLUMNS: ExportColumn[] = [
   { key: 'dummy_column', header: 'DUMMY COLUMN' },
 ];
 
+// THE R/SER/35 VIEW (the user, 2026-12-02): the 51 columns of the R/SER/35
+// template (R-SER-35 Daily Complaint Review Register, Rev JAN 2023), in its
+// order -- the export's columns less COMPLAINT DATE and DUMMY COLUMN, which the
+// template does not carry, with Updated By / Updated Date LAST, where it puts
+// them. Values are the export's own (toExportRow), so the view and the file
+// cannot disagree.
+export const DCCR_R35_KEYS: string[] = [
+  'sl_no', 'reg_date', 'call_number', 'ucn', 'party_name', 'city', 'product_name', 'serial', 'call_type',
+  'standard_complaint', 'complaint_reported', 'item_status', 'allocated_to', 'call_status', 'pending_reason',
+  'warranty_number', 'warranty_start', 'call_details', 'visit_remarks', 'change_product',
+  'public_health_threat', 'death', 'serious_incident', 'review1_at', 'review1_completed', 'risk_to_patient',
+  'warranty_failure', 'frequent_failure', 'review2_at', 'review2_completed', 'any_potential_effect',
+  'action_taken', 'service_observation', 'complaint_grouping', 'root_cause_keyword', 'spare_category',
+  'review3_at', 'review3_completed', 'review_status', 'send_email_defective_spare', 'current_call_status',
+  'last_visit_at', 'visit_details', 'spares_consumed', 'sw_version', 'sl_no_t', 'complaint', 'age_days',
+  'age_group', 'updated_by', 'updated_date',
+];
+/** For sorting a formatted date column by the date, not by its text. */
+export const DCCR_R35_DATE_SOURCE: Record<string, string> = {
+  reg_date: 'reg_date', warranty_start: 'warranty_start', review1_at: 'review1_at', review2_at: 'review2_at',
+  review3_at: 'review3_at', last_visit_at: 'last_visit_at', updated_date: 'dccr_updated_date',
+};
+
 // The register's own banding of a product's age at failure. Mirrors
 // failure_age_group() in 0047 — whole years, capped at 5.
 export function ageGroup(days: number | null | undefined): string {
