@@ -27,6 +27,11 @@
   font-size: 11pt; line-height: 1.25;
   box-shadow: 0 2px 12px rgba(0,0,0,.35);
   box-sizing: border-box;
+  /* THE FOOTER SITS AT THE FOOT OF THE PAGE, as on R/SER/03 — not straight
+     under the last row (the user, 2026-12-02: "Retain the Header and Footer
+     Positions ... When I generate it collapses"). The sheet is a column and
+     the footer takes the space left over above it. */
+  display: flex; flex-direction: column;
 }
 
 /* THE HEADER BAND — the mark spanning two rows, the organisation over the
@@ -41,11 +46,12 @@
 .ffr-title { font-weight: 700; }
 
 /* THE BODY GRID — 6435 / 4500 of 10935, as the template divides it. */
-.ffr-grid { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 6px; }
+.ffr-grid { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 8mm; }   /* the template's gap under the header band */
 .ffr-grid td { border: 1px solid #000; padding: 3px 6px; vertical-align: top; }
 .ffr-grid .ffr-c-left  { width: 58.85%; }
 .ffr-grid .ffr-c-right { width: 41.15%; }
-.ffr-section { font-weight: 700; }
+.ffr-section { font-weight: 700; vertical-align: middle !important; }
+.ffr-grid .ffr-c-left, .ffr-grid .ffr-c-right { vertical-align: middle; }
 /* EVERY BOX IS AT LEAST ONE LINE TALL. The template has a deliberately blank
    row between the equipment block and the problem description; with nothing in
    it the row collapsed to a couple of pixels and read as a rendering fault
@@ -55,11 +61,12 @@
 .ffr-value { font-weight: 400; }
 /* A box whose value may run to several lines keeps them as lines, and keeps a
    long word inside the cell rather than widening the sheet. */
-.ffr-lines { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 14mm; }
-.ffr-obs { min-height: 28mm; }
+/* Row heights come from FFR_ROW_MM (the template's own); a box only grows when
+   its text needs more room. */
+.ffr-lines { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ffr-sign-ink { display: block; max-height: 16mm; max-width: 60mm; object-fit: contain; }
 
-.ffr-foot { margin-top: 8px; text-align: center; }
+.ffr-foot { margin-top: auto; padding-top: 6mm; text-align: center; }
 .ffr-foot-notice { font-size: 8pt; }
 .ffr-foot-tmpl { font-size: 10pt; }
 
@@ -69,7 +76,10 @@
   .ffr-page { background: #fff; padding: 0; }
   .ffr-toolbar { display: none !important; }
   .ffr-sheet {
-    width: auto; min-height: 0; margin: 0; padding: 0;
+    /* The printable height of A4 inside the @page margins (297 - 12.7 - 25.4
+       = 258.9 mm), less a little so rounding never spills a blank page. A
+       longer report still flows on; its footer then follows the last row. */
+    width: auto; min-height: 256mm; margin: 0; padding: 0;
     box-shadow: none; page-break-after: auto;
   }
   @page { size: A4 portrait; margin: 12.7mm 22.9mm 25.4mm; }

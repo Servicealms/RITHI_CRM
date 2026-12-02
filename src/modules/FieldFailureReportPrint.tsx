@@ -22,7 +22,7 @@ import { getFfr, ffrRaiserSignature, supabaseConfigured } from '../lib/supabase'
 import { ffrDocFrom } from '../lib/ffr';
 import { ffrDocDownload, type FfrDocFields } from '../lib/ffrdoc';
 import {
-  FFR_ROWS, FFR_HEADER, FFR_FOOTER, ffrCellValue, ffrProblemText, type FfrCell,
+  FFR_ROWS, FFR_ROW_MM, FFR_HEADER, FFR_FOOTER, ffrCellValue, ffrProblemText, type FfrCell,
 } from '../lib/ffrform';
 import { useMySignature, signatureBelongsTo } from '../lib/signature';
 import { useAuth } from '../lib/auth';
@@ -97,7 +97,8 @@ export function FieldFailureReportPrint() {
     <div className="ffr-page">
       <div className="ffr-toolbar">
         <button className="btn btn-sm" onClick={() => navigate('/failure-report')}>← Back to the register</button>
-        <button className="btn btn-sm btn-primary" onClick={() => window.print()}>🖨 Print</button>
+        <button className="btn btn-sm btn-primary" title="In the print window, choose Save as PDF as the printer for a PDF copy"
+          onClick={() => window.print()}>🖨 Print / Save as PDF</button>
         <button
           className="btn btn-sm"
           onClick={() => { ffrDocDownload(f); logAudit({ action: 'ffr.document', target: f.ffrNo, status: 'ok' }); }}
@@ -129,11 +130,11 @@ export function FieldFailureReportPrint() {
           <tbody>
             {FFR_ROWS.map((r, i) => {
               if (r.kind === 'section') {
-                return <tr key={i}><td className="ffr-section" colSpan={2}>{r.title}</td></tr>;
+                return <tr key={i} style={{ height: `${FFR_ROW_MM.section}mm` }}><td className="ffr-section" colSpan={2}>{r.title}</td></tr>;
               }
               if (r.kind === 'pair') {
                 return (
-                  <tr key={i}>
+                  <tr key={i} style={{ height: `${FFR_ROW_MM.pair}mm` }}>
                     <td className="ffr-c-left"><Cell cell={r.left} value={ffrCellValue(f, r.left.key)} /></td>
                     <td className="ffr-c-right"><Cell cell={r.right} value={ffrCellValue(f, r.right.key)} /></td>
                   </tr>
@@ -142,16 +143,16 @@ export function FieldFailureReportPrint() {
               if (r.kind === 'block') {
                 const text = r.key === 'problemReported' ? ffrProblemText(f) : ffrCellValue(f, r.key);
                 return (
-                  <tr key={i}>
+                  <tr key={i} style={{ height: `${FFR_ROW_MM.block}mm` }}>
                     <td colSpan={2}>
                       <div className="ffr-label">{r.label}</div>
-                      <div className={`ffr-lines${r.key === 'serviceObservation' ? ' ffr-obs' : ''}`}>{text}</div>
+                      <div className="ffr-lines">{text}</div>
                     </td>
                   </tr>
                 );
               }
               return (
-                <tr key={i}>
+                <tr key={i} style={{ height: `${FFR_ROW_MM.stack}mm` }}>
                   <td colSpan={2}>
                     {r.lines.map((c, j) => {
                       const isSignature = c.label.startsWith('Signature');

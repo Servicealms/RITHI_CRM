@@ -4,17 +4,17 @@
 (`npm run validate -- "<psql args>"`). Each run REPLACES this file; the
 defect register in `src/lib/validation.ts` is what accumulates.
 
-- **Run at** 2026-12-01T18:35:03.583Z
-- **Took** 218s
-- **Commit** `2090ce5` on `claude/jolly-bell-nq82yi`
-- **Version** 0.10.347
+- **Run at** 2026-12-02T12:45:23.967Z
+- **Took** 242s
+- **Commit** `4ee41fa` on `claude/jolly-bell-nq82yi`
+- **Version** 0.10.354
 
 ## Result
 
 | | Passed | Total |
 | --- | --- | --- |
 | Database suites | 226 | 226 |
-| Automated checks | 22 | 23 |
+| Automated checks | 21 | 23 |
 | Labelled `expect ERROR` outcomes matched | 540 | 540 |
 
 **How a suite is judged.** Each suite runs on its OWN copy of a database
@@ -29,7 +29,7 @@ stopped working produces a suite that runs clean.
 
 | | Result | |
 | --- | --- | --- |
-| `523 migrations applied to a fresh database` | ✅ pass |  |
+| `526 migrations applied to a fresh database` | ✅ pass |  |
 
 ## Automated checks
 
@@ -39,7 +39,7 @@ stopped working produces a suite that runs clean.
 | `check:columns` | ✅ pass | every column of all 39 registers exists |
 | `check:cover-party` | ✅ pass | all passed |
 | `check:dberror` | ✅ pass | all passed |
-| `check:generated` | ✅ pass | every generated bundle matches its migrations (161 checked) |
+| `check:generated` | ✅ pass | every generated bundle matches its migrations (163 checked) |
 | `check:kyc` | ✅ pass | all passed |
 | `check:machine` | ✅ pass | all passed |
 | `check:mapping` | ✅ pass | all passed |
@@ -51,10 +51,10 @@ stopped working produces a suite that runs clean.
 | `check:replay` | ✅ pass | every bundle (31) replays with no change to the schema |
 | `check:reportcrop` | ✅ pass | all passed |
 | `check:reports` | ✅ pass | all passed |
-| `check:safe-updates` | ✅ pass | no WHERE-less update or delete in any of the 431 functions |
+| `check:safe-updates` | ✅ pass | no WHERE-less update or delete in any of the 432 functions |
 | `check:scheduled-export` | ✅ pass | all passed |
 | `check:status` | ✅ pass | every one of the 420 _status.sql rows reads yes on a fully-applied database (1 skipped) |
-| `check:ui` | ✅ pass | all passed |
+| `check:ui` | ❌ **FAIL** | > esbuild scripts/check-ui.ts --bundle --platform=node --format=esm --define:import.meta.env={} --outfile=node_modules/.cache/check-ui.mjs --log-level=error && node node_modules/.cache/check-ui.mjs ·   ✓ ...and a section with an error opens on Save ·   ✓ ...and every one of them is checked for an error ·   ✓ a caller who does not qualify gets null, not an error |
 | `check:uploads` | ✅ pass | all passed |
 | `check:upserts` | ✅ pass | every upsert target is inferable, and its table accepts the update |
 | `check:views` | ✅ pass | every view over an RLS-protected table applies RLS to the reader |

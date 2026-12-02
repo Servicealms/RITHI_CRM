@@ -23,6 +23,16 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.354 — FFR signature (all records, not call-bound), FFR Date sort, R/SER/03 layout (2026-12-02)
+- 0521 (daily_review, after 0516): ffr_raiser_signature() -- where raised_by is NULL, the raiser is the ONE profile whose full_name matches raised_by_name (lower/btrim), else none; prefers a linked row on multi-machine FFRs. Live (probe `_ffr_raiser_match.sql`): 616 FFRs, 20 linked (all with a signature), 596 name-only, every name matching exactly one profile with a saved signature. ffr_raiser_signature_test: name match + shared name -> NULL (fixtures inserted signed out: the insert triggers stamp the signed-in person). `_status.sql` row 420 checks the name path.
+- FieldFailureReport.tsx `doc()` (the .docx): uses ffrRaiserSignature, falling back to the raiser's own signature, else empty.
+- 0521 also drops 0516's five ways in (ffr.view / view-all / raiser / no UCN / call visible): the user -- "the Signature is for Raising the FFR not linked to call status". Now any caller with has_a_profile() gets it; no profile -> NULL. Test 3 flipped (desk sees it), 3b added (no profile -> NULL); `_status` row 420 asserts call_visible_to_me is gone.
+- Register sort: client-side `byFfrDate` -- ffr_date desc, same day by FFR number (YY, NNN) desc. Header click overrides.
+- Layout (user: "Retain the Header and Footer Positions and the Look"): `FFR_ROW_MM` in ffrform.ts (section 8, pair 9, block 14, stack 14 mm, measured off the template) -> tr height on the print page, `w:trHeight hRule=atLeast` in the .docx. ffr.css: sheet is a flex column, `.ffr-foot{margin-top:auto}` (footer at page foot), print `min-height:256mm` (A4 inside the @page margins), 8mm gap under the header band, pair cells vertically centred. Buttons renamed "PDF / Print" / "Print / Save as PDF" (the user has no Word).
+- Rename: "Field Failure Register" -> "Field Failure Register (R/SER/050)" (Layout menu, rbac MODULES + PERM_TREE, page title, App access message, HowToUse, ExportTemplatesCard; check-ui regex updated). Handbook HOW_TO_USE.md / moduleGuide text still say the old name -- to update.
+- Export in R/SER/050: `ffrRegisterXlsx.ts` (R050_COLUMNS: A S.No .. S FFR STATUS -> ucn, crn_date, ffr_no, ffr_date, customer_name, place, product_name, cover, product_serial, installation_date, problem_reported, service_observation, problem_status, capa_responsibility, capa_no, capa_status, remarks, ffr_status) over `ffrRegisterTemplate.ts` (the template's parts verbatim; source kept at docs/templates/R-SER-050_Field_Failure_Register_Mar_2016.xlsx). Appended styles 17 (date dd-mmm-yyyy) and 18 (long text left/top). Date cols C/E/K 11.71 wide; page A4 landscape fit 1 wide. Exports `visible` (filters + FFR Date order). Not in the template so not exported: source, item code, verified by, live call columns (CSV still has them).
+- Open question to the user: mimic R/SER/050 in the on-screen VIEW too (asked before building).
+
 ## v0.10.353 — DCCR "No earlier failure" hidden in Audit Mode (2026-12-02)
 - DailyCallReview ReviewDrawer: the history line is not rendered when Audit Mode is on AND the machine has no earlier failure (history.known && earlier === 0). Other states (could not be read, no serial, N failures + list) unchanged.
 

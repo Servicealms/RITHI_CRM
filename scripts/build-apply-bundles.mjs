@@ -624,7 +624,9 @@ const MODULES = {
             // with call_history.delete (the user, 2026-11-28).
             '0504_call_history_upload_delete.sql',
             // The raiser's signature on every print of an FFR (0516).
-            '0516_ffr_raiser_signature.sql'],
+            '0516_ffr_raiser_signature.sql',
+            // ...and on imported FFRs, found by the raiser's name (0521).
+            '0521_ffr_signature_old_records.sql'],
   },
   notifications: {
     title: 'Notifications',

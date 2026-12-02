@@ -20,6 +20,20 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.354',
+    date: '2026-12-02',
+    title: 'FFR: signature on every report, sorted by FFR Date, R/SER/03 + R/SER/050 formats',
+    changes: [
+      'Every FFR now carries the raiser\'s signature, in the PDF / print and in the Word copy — including the 596 older reports that were loaded in with only the raiser\'s name. Their raiser is found by that name when it matches exactly one person; a name two people share gets an empty block instead.',
+      'The signature belongs to raising the FFR, so it no longer depends on whether you can see the call behind it: anyone signed in sees it on every FFR.',
+      'The Field Failure Register is sorted by FFR Date, newest first; reports of the same day by FFR number. Clicking a column header still re-sorts.',
+      'The printed / PDF report keeps the R/SER/03 look: the header band at the top, the rows at the template\'s heights even when empty, and the footer notice and TMPL No at the bottom of the page instead of straight under the last row. The Word copy keeps the same row heights.',
+      'The register\'s Print button is now "PDF / Print": in the print window choose Save as PDF to get a PDF.',
+      'Field Failure Register is now "Field Failure Register (R/SER/050)" — in the menu, on the page, in Roles & Permissions and in the handbook — the way the Daily Complaint Review Register carries R/SER/35.',
+      'New "Excel (R/SER/050)" button on the register: downloads the rows shown, in their order, in your R/SER/050 template — the logo, the merged title band, the 19 column headings, S.No from 1, and the footer TMPL No: R/SER/50 Rev: MAR 2016. Dates are real Excel dates (dd-mmm-yyyy). Two changes from the template, both for printing: the three date columns are wider so a date does not show as ####, and the page is landscape, one page wide. The CSV stays as it was.',
+    ],
+  },
+  {
     version: '0.10.353',
     date: '2026-12-02',
     title: 'DCCR: "No earlier failure on this machine" hidden in Audit Mode',

@@ -102,7 +102,7 @@ export const NAV: NavGroup[] = [
       // Failure Register below it is RAISED BY that judgement (0167), so the
       // order on the menu is the order the work happens in.
       { to: '/daily-review', label: 'Daily Complaint Review Register (R/SER/35)', icon: '📅' },
-      { to: '/failure-report', label: 'Field Failure Register', icon: '🧪' },
+      { to: '/failure-report', label: 'Field Failure Register (R/SER/050)', icon: '🧪' },
       // FROM OVERVIEW (the user, 2026-09-15). The three failure screens read
       // in order: the register of what failed, the analysis of why, and the
       // KPIs the two roll up into.
