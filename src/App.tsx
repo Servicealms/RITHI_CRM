@@ -135,7 +135,7 @@ function Shell() {
     if (location.pathname.startsWith('/ffr/') && !can(actionForPath('/failure-report'))) {
       return (
         <div style={{ padding: 32 }} className="muted">
-          🔒 You don’t have access to the Field Failure Register. Ask an administrator to grant it in <b>Roles &amp; Permissions</b>.
+          🔒 You don’t have access to the Field Failure Register (R/SER/050). Ask an administrator to grant it in <b>Roles &amp; Permissions</b>.
         </div>
       );
     }

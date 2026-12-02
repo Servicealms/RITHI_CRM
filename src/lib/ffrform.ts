@@ -78,6 +78,13 @@ export const FFR_GRID = { left: 6435, right: 4500 } as const;
 /** A4 with the template's margins, so the two renderings paginate alike. */
 export const FFR_PAGE = { w: 11906, h: 16838, top: 1800, bottom: 1440, side: 1296 } as const;
 
+/** THE TEMPLATE'S ROW HEIGHTS, in millimetres (measured off R/SER/03, the
+ *  user, 2026-12-02: "Retain the Header and Footer Positions and the Look").
+ *  A row is AT LEAST this tall and grows only when its text needs more, so an
+ *  empty or short report keeps the form's shape instead of collapsing to its
+ *  content. Shared by the printed page and the Word copy. */
+export const FFR_ROW_MM = { section: 8, pair: 9, block: 14, stack: 14 } as const;
+
 export const FFR_ROWS: FfrRow[] = [
   { kind: 'section', title: 'Customer Information' },
   { kind: 'pair',

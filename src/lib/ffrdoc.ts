@@ -35,7 +35,7 @@
 // ===========================================================================
 import { enc, xmlText, zipStore, download, dataUriBytes, pngSize } from './zip';
 import {
-  FFR_ROWS, FFR_HEADER, FFR_FOOTER, FFR_GRID, FFR_PAGE,
+  FFR_ROWS, FFR_ROW_MM, FFR_HEADER, FFR_FOOTER, FFR_GRID, FFR_PAGE,
   ffrCellValue, ffrProblemText, type FfrCell,
 } from './ffrform';
 
@@ -106,7 +106,10 @@ const tc = (w: number, body: string, span = 1) =>
   `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ''}</w:tcPr>`
   + `${body || para(T(''))}</w:tc>`;
 
-const tr = (cells: string) => `<w:tr>${cells}</w:tr>`;
+// A row is at least the template's height (twips: 1 mm = 56.7).
+const tr = (cells: string, mm = 0) => (mm
+  ? `<w:tr><w:trPr><w:trHeight w:val="${Math.round(mm * 56.7)}" w:hRule="atLeast"/></w:trPr>${cells}</w:tr>`
+  : `<w:tr>${cells}</w:tr>`);
 
 const FULL = FFR_GRID.left + FFR_GRID.right;
 
@@ -231,22 +234,22 @@ export function buildFfrDocx(f: FfrDocFields): Uint8Array {
 
   // THE BODY, ROW BY ROW, FROM THE SHARED FORM DEFINITION.
   const rows = FFR_ROWS.map((r) => {
-    if (r.kind === 'section') return tr(tc(FULL, para(B(r.title)), 2));
+    if (r.kind === 'section') return tr(tc(FULL, para(B(r.title)), 2), FFR_ROW_MM.section);
     if (r.kind === 'pair') {
       return tr(
         tc(FFR_GRID.left, labelled(r.left, ffrCellValue(f, r.left.key)))
-        + tc(FFR_GRID.right, labelled(r.right, ffrCellValue(f, r.right.key))));
+        + tc(FFR_GRID.right, labelled(r.right, ffrCellValue(f, r.right.key))), FFR_ROW_MM.pair);
     }
     if (r.kind === 'block') {
       const text = r.key === 'problemReported' ? ffrProblemText(f) : ffrCellValue(f, r.key);
-      return tr(tc(FULL, para(B(r.label)) + multiline(text), 2));
+      return tr(tc(FULL, para(B(r.label)) + multiline(text), 2), FFR_ROW_MM.block);
     }
     // stack: two labelled lines in one full-width box. The signature line is
     // the one that may carry a picture.
     return tr(tc(FULL, r.lines.map((c) => {
       const isSignature = c.label.startsWith('Signature');
       return para(B(c.label) + (isSignature ? sigRun : (ffrCellValue(f, c.key) ? T(ffrCellValue(f, c.key)) : '')));
-    }).join(''), 2));
+    }).join(''), 2), FFR_ROW_MM.stack);
   }).join('');
 
   const table = `<w:tbl><w:tblPr><w:tblW w:w="${FULL}" w:type="dxa"/>${borders}</w:tblPr>`

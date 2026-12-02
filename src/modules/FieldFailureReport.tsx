@@ -3,6 +3,7 @@ import { useAuditMode } from '../lib/auditMode';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PageHeader, Drawer, SearchBox } from '../components/ui/ui';
 import { DataTable, type Column } from '../components/table/DataTable';
+import { ffrRegisterDownload } from '../lib/ffrRegisterXlsx';
 import { SelectPicker } from '../components/ui/SelectPicker';
 import { MultiPick } from '../components/ui/MultiPick';
 import { useAuth } from '../lib/auth';
@@ -11,7 +12,7 @@ import { fmtLongDate, csvExport } from '../lib/format';
 import { Ucn } from '../lib/callstate';
 import { useCallStates, callStateFor } from '../lib/callstates';
 import { listFfrs, addFfr, updateFfr, listFfrHistory, supabaseConfigured, peopleTagged, getFfrCapaNoneLabel,
-  type FfrHistoryRow } from '../lib/supabase';
+  type FfrHistoryRow, ffrRaiserSignature } from '../lib/supabase';
 import {
   FFR_COLUMNS, FFR_LIVE_COLUMNS, FFR_COVER, FFR_CAPA_STATUS, FFR_CAPA_RESPONSIBILITY, CAPA_RESPONSIBILITY_TAG,
   FFR_STATUS, FFR_SOURCES, ffrDocFrom, ffrFromReview, ffrCallNotSolved, ffrEffectWithdrawn,
@@ -43,6 +44,18 @@ import { cappedAt } from '../lib/exportscope';
 type Row = Record<string, unknown> & { id: string };
 
 const DATE_KEYS = new Set(['ffr_date', 'crn_date', 'installation_date', 'call_solved_at']);
+
+/** FFR - NNN/YY -> [YY, NNN], for ordering reports raised on the same day. */
+const ffrNoKey = (v: unknown): [number, number] => {
+  const m = /(\d+)\s*\/\s*(\d+)\s*$/.exec(String(v ?? ''));
+  return m ? [Number(m[2]), Number(m[1])] : [-1, -1];
+};
+const byFfrDate = (a: Row, b: Row): number => {
+  const da = String(a.ffr_date ?? ''); const db = String(b.ffr_date ?? '');
+  if (da !== db) return da < db ? 1 : -1;            // ISO dates: newest first, blank last
+  const [ya, na] = ffrNoKey(a.ffr_no); const [yb, nb] = ffrNoKey(b.ffr_no);
+  return (yb - ya) || (nb - na);
+};
 
 export function FieldFailureReport() {
   const auditOn = useAuditMode().on;
@@ -167,7 +180,12 @@ export function FieldFailureReport() {
 
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return inYear.filter((r) =>
+    // BY FFR DATE, newest first (the user, 2026-12-02: "Sort the FFR Records as
+    // per the FFR Date"); on one day, by the FFR number itself (year, then
+    // number) rather than by when the row happened to be loaded -- an import
+    // gives a day's reports ids in file order. A column header click still
+    // re-sorts as before.
+    return [...inYear].sort(byFfrDate).filter((r) =>
       (!status || String(r.ffr_status ?? '') === status)
       && (!needle || ['ffr_no', 'ucn', 'customer_name', 'product_name', 'product_serial', 'problem_reported']
         .some((k) => String(r[k] ?? '').toLowerCase().includes(needle))));
@@ -202,15 +220,15 @@ export function FieldFailureReport() {
         : undefined,
     })),
     {
-      key: '_doc', header: 'Report', width: 110, wrap: false,
+      key: '_doc', header: 'Report', width: 150, wrap: false,
       render: (r: Row) => (
         <div className="row" onClick={(e) => e.stopPropagation()}>
           {/* TWO WAYS OUT, because they are for different moments: the page
               prints now, from anything with a browser; the Word copy is for
               somebody who has to edit or file it. Both render R-SER-03 from the
               same form definition (src/lib/ffrform.ts). */}
-          <button className="btn btn-ghost btn-sm" title="Open the printable R-SER-03 report"
-                  onClick={() => nav(`/ffr/${encodeURIComponent(String(r.ffr_no ?? ''))}`)}>🖨 Print</button>
+          <button className="btn btn-ghost btn-sm" title="Open the R-SER-03 report — print it, or choose Save as PDF as the printer"
+                  onClick={() => nav(`/ffr/${encodeURIComponent(String(r.ffr_no ?? ''))}`)}>🖨 PDF / Print</button>
           <button className="btn btn-ghost btn-sm" title="Download the R-SER-03 report as Word"
                   onClick={() => void doc(r)}>📄 Word</button>
         </div>
@@ -226,12 +244,12 @@ export function FieldFailureReport() {
 
   const doc = async (r: Row) => {
     const raisedBy = String(r.raised_by_name ?? '') || (user?.email ?? '');
-    // THE SIGNATURE BLOCK IS THE RAISER'S, so it carries a saved signature only
-    // when the person pressing this button IS the raiser. Anybody else printing
-    // the same report gets an empty block to sign by hand — see
-    // src/lib/signature.ts for why that is the rule and not a limitation to be
-    // worked around.
-    const signature = signatureBelongsTo(raisedBy, user) ? (mySig?.signature ?? '') : '';
+    // THE RAISER'S SIGNATURE, WHOEVER DOWNLOADS (0516/0521, the user,
+    // 2026-12-01/02: the raiser's current saved signature on every copy, old
+    // records included). If the lookup fails, the raiser downloading still
+    // gets their own; anybody else an empty block to sign by hand.
+    const looked = await ffrRaiserSignature(String(r.ffr_no ?? '')).catch(() => null);
+    const signature = looked || (signatureBelongsTo(raisedBy, user) ? (mySig?.signature ?? '') : '');
     // The mark is fetched rather than bundled as a constant (brand.ts), and a
     // failure to read it costs the document its logo and nothing else.
     const logo = await companyLogoBytes();
@@ -290,7 +308,7 @@ export function FieldFailureReport() {
   return (
     <div>
       <PageHeader
-        title="Field Failure Register"
+        title="Field Failure Register (R/SER/050)"
         subtitle="Raised automatically when a call is answered YES for Any Potential Effect in the Daily Complaint Review Register. The format is the Field Failure Register sheet; the report is R-SER-03 Rev 02."
         icon="🧪"
         count={tab === 'insights' ? inYear.length : visible.length}
@@ -419,6 +437,8 @@ export function FieldFailureReport() {
                 <button key={s || 'all'} className={`btn btn-sm ${status === s ? 'btn-primary' : 'btn-ghost'}`}
                         onClick={() => setStatus(s)}>{s || 'All'}</button>
               ))}
+              <button className="btn btn-sm btn-primary" title="Download the register in the R/SER/050 template — the rows shown, in this order"
+                onClick={() => { ffrRegisterDownload(visible); logAudit({ action: 'ffr.register_export', status: 'ok', meta: { rows: visible.length, format: 'R/SER/050' } }); }}>⬇ Excel (R/SER/050)</button>
               <button className="btn btn-sm" onClick={() => csvExport('field-failure-register.csv', FFR_COLUMNS.map((c) => ({ key: c.key, header: c.header })), visible, cappedAt(rows.length, 5000))}>⬇ CSV</button>
             </div>
           </div>

@@ -159,7 +159,7 @@ export const MODULES: ModuleDef[] = [
   { path: '/mrn', label: 'Material Returns (MRN)' },
   { path: '/stock-transfer', label: 'Stock Transfer (MTN)' },
   { path: '/feedback', label: 'Customer Feedback' },
-  { path: '/failure-report', label: 'Field Failure Register' },
+  { path: '/failure-report', label: 'Field Failure Register (R/SER/050)' },
   { path: '/kpi', label: 'KPI & Failure Analysis' },
   { path: '/objective', label: 'Objective' },
   { path: '/exports', label: 'Reports' },
@@ -766,7 +766,7 @@ export const PERM_TREE: PermHeader[] = [
   ] },
   { title: 'Quality & Analytics', pages: [
     { path: '/daily-review', label: 'Daily Complaint Review Register (R/SER/35)', actions: ['review.edit', 'review.auto', 'review.correct_date', 'ffr.manage'] },
-    { path: '/failure-report', label: 'Field Failure Register', actions: ['ffr.view', 'ffr.manage', 'bulk.upload'] },
+    { path: '/failure-report', label: 'Field Failure Register (R/SER/050)', actions: ['ffr.view', 'ffr.manage', 'bulk.upload'] },
     // MOVED HERE FROM OVERVIEW WITH THE MENU (the user, 2026-09-15). The
     // header follows the menu because that is where an administrator looks
     // for the screen; the ROUTE did not change, so `mod:/product-failure` and

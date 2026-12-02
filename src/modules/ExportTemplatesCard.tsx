@@ -21,7 +21,7 @@ import {
 // ===========================================================================
 
 const REPORTS: { key: string; label: string }[] = [
-  { key: 'field_failure_register', label: 'Field Failure Register' },
+  { key: 'field_failure_register', label: 'Field Failure Register (R/SER/050)' },
   { key: 'dccr', label: 'Daily Customer Complaint Register' },
   { key: 'ffr_report', label: 'FFR Report (one report)' },
 ];
