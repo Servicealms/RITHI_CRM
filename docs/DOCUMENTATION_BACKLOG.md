@@ -23,6 +23,9 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.353 — DCCR "No earlier failure" hidden in Audit Mode (2026-12-02)
+- DailyCallReview ReviewDrawer: the history line is not rendered when Audit Mode is on AND the machine has no earlier failure (history.known && earlier === 0). Other states (could not be read, no serial, N failures + list) unchanged.
+
 ## v0.10.352 — QMS needs no mapping (2026-12-01)
 - 0520 (lockdown, after 0519): drive_items_to_documents() inserts QMS entries with needs_mapping = false (k <> 'qms'); clears existing QMS needs_mapping. drive_files_into_lists_test expects no mapping on the QMS file; `_status.sql` row 421 also asserts no QMS entry needs mapping.
 
