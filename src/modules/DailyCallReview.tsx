@@ -211,6 +211,7 @@ export function DailyCallReview() {
   // ARRIVING FROM MY WORKLOAD with the review stage that was clicked.
   useArrivingFilter<string>('status', setStatus);
   const [callState, setCallState] = useState('');  // the CALL: Unattended / Solved / …
+  const [callType, setCallType] = useState('');    // Call Type (0525)
   const [product, setProduct] = useState('');
   const [engineer, setEngineer] = useState('');
   const [effectOnly, setEffectOnly] = useState(false);
@@ -226,6 +227,7 @@ export function DailyCallReview() {
   // product only used last year must still be selectable.
   const [products, setProducts] = useState<string[]>([]);
   const [engineers, setEngineers] = useState<string[]>([]);
+  const [callTypes, setCallTypes] = useState<string[]>([]);
 
   // The call whose review is open.
   const [open, setOpen] = useState<ReviewRow | null>(null);
@@ -316,9 +318,10 @@ export function DailyCallReview() {
     status: deskStage || (todo ? undefined : status) || undefined,
     statuses: todo ? ['Review 2 Pending', 'Review 3 Pending'] : undefined,
     callState: todo ? 'Solved' : (callState || undefined),
+    callType: callType || undefined,
     product: product || undefined, engineer: engineer || undefined,
     effectOnly: effectOnly || undefined, q: search.trim() || undefined,
-  }), [from, to, status, deskStage, todo, callState, product, engineer, effectOnly, search]);
+  }), [from, to, status, deskStage, todo, callState, callType, product, engineer, effectOnly, search]);
 
   // THE COUNTERS ARE NOT SCOPED BY THE TAB. They already drop `status` for the
   // reason given in `load()` — a counter narrowed by the thing it counts can
@@ -328,9 +331,10 @@ export function DailyCallReview() {
   const countFilter = useMemo<ReviewFilter>(() => ({
     from: from || undefined, to: to || undefined,
     callState: callState || undefined,
+    callType: callType || undefined,
     product: product || undefined, engineer: engineer || undefined,
     effectOnly: effectOnly || undefined, q: search.trim() || undefined,
-  }), [from, to, callState, product, engineer, effectOnly, search]);
+  }), [from, to, callState, callType, product, engineer, effectOnly, search]);
 
   // The count filter reaches `load()` through a ref rather than a second
   // argument: `load` is called from four places and threading a second filter
@@ -529,7 +533,7 @@ export function DailyCallReview() {
   useEffect(() => {
     if (!live) return;
     void reviewPickLists()
-      .then((p) => { setProducts(p.products); setEngineers(p.engineers); })
+      .then((p) => { setProducts(p.products); setEngineers(p.engineers); setCallTypes(p.callTypes); })
       .catch(() => { /* the boxes stay empty; the register still reads */ });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live]);
@@ -979,10 +983,16 @@ export function DailyCallReview() {
             </div>
             <div>
               {/* Two different questions about the same call: Review Status is
-                  where the PAPERWORK has got to, this is where the CALL has. */}
-              <label className="field-label">Call Status</label>
+                  where the PAPERWORK has got to, this is where the CALL has --
+                  the register's CURRENT CALL STATUS column. */}
+              <label className="field-label">Current Call Status</label>
               <SelectPicker value={callState} onChange={setCallState} placeholder="All call statuses"
                             options={[...CALL_STATES]} />
+            </div>
+            <div>
+              <label className="field-label">Call Type</label>
+              <SelectPicker value={callType} onChange={setCallType} placeholder="All call types"
+                            options={callTypes} />
             </div>
             <div>
               <label className="field-label">Product</label>

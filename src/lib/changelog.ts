@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.362',
+    date: '2026-12-03',
+    title: 'Daily Complaint Review Register: Call Type and Current Call Status filters',
+    changes: [
+      'A Call Type filter on the register: choose a call type and the rows, the stage counts and the exports show only those calls. Its list is every call type in the register.',
+      'The Call Status filter is now named Current Call Status — it filters the register\'s CURRENT CALL STATUS column (Unattended, Unsolved, Report pending, Solved).',
+    ],
+  },
+  {
     version: '0.10.361',
     date: '2026-12-03',
     title: 'Daily Complaint Review Register: oldest call first, loaded in full',
