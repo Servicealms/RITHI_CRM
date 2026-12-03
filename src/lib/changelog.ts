@@ -24,7 +24,7 @@ export const CHANGELOG: ChangeEntry[] = [
     date: '2026-12-03',
     title: 'Every FFR as a PDF in Drive; files gone from Drive leave the lists',
     changes: [
-      'Field Failure Reports are saved as PDFs (the R/SER/03 form, with the logo and the raiser\'s signature) into a Google Drive folder, one file per FFR number. Set the folder on Admin Config → FFR PDFs — Google Drive (it starts as the folder you gave); "Sync now" makes every PDF that is missing and replaces any whose report has changed since. A report raised or edited on the register gets its PDF straight away.',
+      'Field Failure Reports are saved as PDFs (the R/SER/03 form, with the logo and the raiser\'s signature) into a Google Drive folder, one file per FFR number. Set the folder on Admin Config → FFR PDFs — Google Drive (it starts as the folder you gave); "Sync now" makes every PDF that is missing and replaces any whose report has changed since. A report raised or edited on the register gets its PDF straight away. Every device picks up the redeployed Drive script by itself — nothing to change in Settings.',
       'The Field Failure Register\'s Report column has "📎 Drive PDF" (the saved file) and "⬇ PDF" (download the report as a PDF now). The files keep the Drive folder\'s own sharing — nothing is made public.',
       'Service Manual, Technical Note and QMS list entries whose Drive file is gone are now removed at the next Drive sync, and the ones already marked "Not in Drive" are removed now. An entry typed in by hand is not touched; one a training record still names is retired instead of deleted.',
     ],
