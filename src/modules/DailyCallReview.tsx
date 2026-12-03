@@ -110,14 +110,15 @@ const PAGE = REGISTER_PAGE;
 //
 // PostgREST caps a response at 1,000 rows however large the limit says, so
 // "load all" is a LOOP over `range()`, never a bigger `limit` — the read is
-// ordered `reg_date desc nulls last, id desc`, a tiebreaker after a column full
-// of ties, or a page boundary would double a row or drop one.
+// ordered `reg_date asc nulls last, id asc` (oldest call first, the user
+// 2026-12-03), a tiebreaker after a column full of ties, or a page boundary
+// would double a row or drop one.
 //
-// THE CEILING IS REAL AND IT SHOWS. Everything the desk can reach is loaded up
-// to MAX_DESK rows; past that the "+" and `Load more` come back rather than the
-// screen quietly pretending it has the lot. 10,000 against a register of ~4,100
-// today, so it is a guard rather than a limit.
-const MAX_DESK = 10000;
+// THE CEILING IS REAL AND IT SHOWS. Everything the desk and the register can
+// reach is loaded up to MAX_DESK rows; past that the "+" and `Load more` come
+// back rather than the screen quietly pretending it has the lot. 50,000
+// against a register of a few thousand, so it is a guard rather than a limit.
+const MAX_DESK = 50000;
 // `field_calls.open_state` — the four it can hold. Cancelled is deliberately
 // not here: the full view the rows come from does not carry `cancelled_at`
 // (see 0111), so offering it would filter the counters and not the rows.
@@ -347,7 +348,9 @@ export function DailyCallReview() {
   // so switching between them does not re-run the effect on `filter` alone;
   // `deep` is in its dependencies so the desk does not inherit the register's
   // one page and show it as the whole worklist.
-  const deep = tab === 'desk' || tab === 'todo' || tab === 'r2' || tab === 'r3';
+  // THE REGISTER LOADS WHOLE TOO (the user, 2026-12-03: "auto load the
+  // complete data"), page by page, painted as it arrives.
+  const deep = tab === 'desk' || tab === 'todo' || tab === 'r2' || tab === 'r3' || tab === 'register';
   const deepRef = useRef<boolean>(deep);
   deepRef.current = deep;
 
@@ -366,12 +369,11 @@ export function DailyCallReview() {
     const current = () => seq === loadSeq.current;
     setBusy(true);
     try {
-      const page = (await readSliced((l, o) => listCallReviews(f, o, l), 0, PAGE)) as ReviewRow[];
+      const page = (await readSliced((l, o) => listCallReviews(f, o, l, true), 0, PAGE)) as ReviewRow[];
       if (!current()) return;
-      // A WORKLIST IS LOADED WHOLE; the Review Register keeps its Load more,
-      // which is an explicit choice on a 4,000-row register rather than a
-      // truncation. `all` starts as the first page either way, so the register
-      // path is exactly what it was.
+      // EVERY TAB IS LOADED WHOLE now, the Review Register included (the
+      // user, 2026-12-03: "auto load the complete data"); Load more returns
+      // only past MAX_DESK. `all` starts as the first page.
       let all = page;
       if (deep && page.length === PAGE) {
         // SHOWN AS IT ARRIVES. Reported as "500+ of 0": loading 4,000 calls is
@@ -381,7 +383,7 @@ export function DailyCallReview() {
         // saying so. Painting each page keeps the figure honest while it grows.
         setRows(all);
         while (all.length < MAX_DESK) {
-          const next = (await readSliced((l, o) => listCallReviews(f, o, l), all.length, PAGE)) as ReviewRow[];
+          const next = (await readSliced((l, o) => listCallReviews(f, o, l, true), all.length, PAGE)) as ReviewRow[];
           if (!current()) return;
           all = all.concat(next);
           setRows(all);
@@ -440,7 +442,7 @@ export function DailyCallReview() {
     try {
       // Each Load more doubles what is loaded (nextLoad, 2026-11-28).
       const step = nextLoad(rows.length);
-      const next = (await readSliced((l, o) => listCallReviews(applied, o, l), rows.length, step)) as ReviewRow[];
+      const next = (await readSliced((l, o) => listCallReviews(applied, o, l, true), rows.length, step)) as ReviewRow[];
       if (seq !== loadSeq.current) return;
       setRows((r) => [...r, ...next]);
       setMore(next.length === step);
@@ -640,7 +642,7 @@ export function DailyCallReview() {
     try {
       const all: ReviewRow[] = [];
       for (let off = 0; ; off += PAGE) {
-        const page = (await readSliced((l, o) => listCallReviews(applied, o, l), off, PAGE)) as ReviewRow[];
+        const page = (await readSliced((l, o) => listCallReviews(applied, o, l, true), off, PAGE)) as ReviewRow[];
         all.push(...page);
         if (page.length < PAGE) break;
         setMsg({ tone: 'info', text: `Read ${all.length.toLocaleString()} of ${exportCount.toLocaleString()}…` });

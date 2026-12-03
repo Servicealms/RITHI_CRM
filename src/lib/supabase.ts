@@ -3550,11 +3550,13 @@ function applyReviewFilter<T extends { eq: (c: string, v: never) => T; gte: (c: 
   return q;
 }
 
-// One page of the register, newest first.
-export async function listCallReviews(filter: ReviewFilter = {}, offset = 0, limit = 500): Promise<Record<string, unknown>[]> {
+// One page of the register, newest first -- or OLDEST first (`ascending`), as
+// the DCCR register reads (the user, 2026-12-03: "Sort the calls ... by call
+// date ascending"). The id tiebreaker follows the same direction.
+export async function listCallReviews(filter: ReviewFilter = {}, offset = 0, limit = 500, ascending = false): Promise<Record<string, unknown>[]> {
   let q = must().from('field_call_review').select('*')
-    .order('reg_date', { ascending: false, nullsFirst: false })
-    .order('id', { ascending: false })
+    .order('reg_date', { ascending, nullsFirst: false })
+    .order('id', { ascending })
     .range(offset, offset + limit - 1);
   q = applyReviewFilter(q as never, filter) as never;
   const { data, error } = await q;
