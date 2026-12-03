@@ -531,6 +531,7 @@ export function FieldFailureReport() {
         <FieldFailureDesk
           rows={visible}
           busy={busy}
+          capaNone={capaNone}
           // The desk SHOWS and the drawer WRITES — one save path, not two.
           onEdit={(r) => { if (mayRaise) { setEditing(Number(r.id)); setForm({ ...r }); } }}
         />
