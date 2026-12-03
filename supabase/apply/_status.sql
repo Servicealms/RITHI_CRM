@@ -2613,7 +2613,12 @@ with checks(sort_order, bundle, provides, present) as (
         and not has_function_privilege('anon', 'public.set_dccr_audit_hidden(text[], boolean)', 'execute')
         and to_regprocedure('public.dccr_audit_hidden_ucns()') is not null
         and position('dccr_audit_hidden_ucns' in pg_get_viewdef('public.dccr_calls'::regclass)) > 0
-        and exists (select 1 from pg_class where oid = 'public.dccr_calls'::regclass and 'security_invoker=on' = any (reloptions)))
+        and exists (select 1 from pg_class where oid = 'public.dccr_calls'::regclass and 'security_invoker=on' = any (reloptions))),
+    (425, 'The DCCR register can be filtered by Call Type', 'field_call_review_summary carries call_type (0525, the user 2026-12-03: "Add Call Type Filter"), so the Call Type filter narrows the stage counters and the pick-list as well as the rows; still security_invoker. NO means choosing a Call Type on the register fails its count. Restore: daily_review.sql (0525)',
+        exists (select 1 from information_schema.columns where table_schema = 'public'
+                 and table_name = 'field_call_review_summary' and column_name = 'call_type')
+        and coalesce((select c.reloptions::text like '%security_invoker=on%' from pg_class c
+                       where c.oid = to_regclass('public.field_call_review_summary')), false))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

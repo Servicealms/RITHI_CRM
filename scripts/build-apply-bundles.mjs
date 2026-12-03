@@ -628,7 +628,9 @@ const MODULES = {
             // ...and on imported FFRs, found by the raiser's name (0521).
             '0521_ffr_signature_old_records.sql',
             // DCCR records marked to be left out while Audit Mode is on (0524).
-            '0524_dccr_hidden_in_audit_mode.sql'],
+            '0524_dccr_hidden_in_audit_mode.sql',
+            // The review summary carries Call Type, so the register can filter by it (0525).
+            '0525_review_summary_call_type.sql'],
   },
   notifications: {
     title: 'Notifications',
