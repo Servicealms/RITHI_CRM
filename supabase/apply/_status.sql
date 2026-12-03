@@ -2605,7 +2605,15 @@ with checks(sort_order, bundle, provides, present) as (
         and has_function_privilege('authenticated', 'public.ffr_pdf_saved(text, text, text, timestamptz)', 'execute')
         and not has_function_privilege('anon', 'public.ffr_pdf_saved(text, text, text, timestamptz)', 'execute')
         and not coalesce(has_table_privilege('anon', 'public.ffr_pdfs', 'select'), true)
-        and exists (select 1 from public.app_settings where key = 'ffr_pdf_folder'))
+        and exists (select 1 from public.app_settings where key = 'ffr_pdf_folder')),
+    (424, 'Chosen DCCR records are hidden while Audit Mode is on', 'dccr_audit_hidden, set_dccr_audit_hidden() and dccr_audit_hidden_ucns() (0524, the user 2026-12-03: "hide Certain Records in DCCR.. These should not show in Audit Mode"): calls ticked and hidden on the DCCR with review.audit_hide are left out of dccr_calls -- and so of the register, its counts and its export -- while Audit Mode is on; marking is refused during an audit and the list cannot be read then. NO means hidden calls still show to an auditor. Restore: daily_review.sql (0524)',
+        to_regclass('public.dccr_audit_hidden') is not null
+        and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.dccr_audit_hidden')), false)
+        and to_regprocedure('public.set_dccr_audit_hidden(text[], boolean)') is not null
+        and not has_function_privilege('anon', 'public.set_dccr_audit_hidden(text[], boolean)', 'execute')
+        and to_regprocedure('public.dccr_audit_hidden_ucns()') is not null
+        and position('dccr_audit_hidden_ucns' in pg_get_viewdef('public.dccr_calls'::regclass)) > 0
+        and exists (select 1 from pg_class where oid = 'public.dccr_calls'::regclass and 'security_invoker=on' = any (reloptions)))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,
