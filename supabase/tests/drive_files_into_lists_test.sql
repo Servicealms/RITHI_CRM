@@ -31,9 +31,12 @@ select count(*) = 2 as still_two from public.documents where kind = 'service_man
 update public.documents set product = 'CPX CARE' where drive_file = 'FILE0000002';
 select not needs_mapping as mapped from public.documents where drive_file = 'FILE0000002';
 
-\echo == 0513 a file gone from Drive keeps its entry, marked ==
+\echo == 0522 a file gone from Drive leaves the list; an entry typed in by hand stays ==
+insert into public.documents (kind, title, url, active) values ('service_manual', 'Hand entry', 'https://example.com/hand.pdf', true);
 select public.replace_drive_items('service_manual', '[{"id":"FILE0000001","name":"Extend XT.pdf","url":"https://drive.google.com/file/d/FILE0000001/view"}]'::jsonb) = 1 as resynced_without;
-select active and in_drive = false as kept_and_marked from public.documents where drive_file = 'FILE0000002';
+select count(*) = 0 as gone_entry_removed from public.documents where drive_file = 'FILE0000002';
+select count(*) = 1 as hand_entry_kept from public.documents where title = 'Hand entry';
+delete from public.documents where title = 'Hand entry';
 
 \echo == 0513 Technical Note files go in as notes; 0517 QMS files go into the QMS list ==
 select public.replace_drive_items('technical_note', '[{"id":"NOTE0000001","name":"TN-12 Valve.pdf","url":"https://drive.google.com/file/d/NOTE0000001/view"}]'::jsonb) = 1 as notes_synced;

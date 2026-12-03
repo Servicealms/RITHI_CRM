@@ -23,6 +23,14 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.357 — FFR PDFs to Drive; gone Drive files removed from lists (2026-12-03)
+- 0522: `drive_items_to_documents()` now DELETES a list entry (service manual / technical note / QMS) whose `drive_file` is no longer in the shelf's `drive_items`; on foreign_key_violation (a training record names it) it sets `in_drive=false, active=false` instead. One-off: existing `in_drive=false` Drive-linked rows deleted the same way. Hand-typed entries (no drive_file) untouched. `_status` row 417.
+- 0523: `ffr_pdfs` (ffr_no pk, file_id, url, saved_at, source_updated_at, saved_by); read = has_a_profile, nothing for anon; written only by `ffr_pdf_saved()` (definer; ffr.manage or config.manage). `app_settings.ffr_pdf_folder` seeded with the user's folder. `_status` row 423; suite `ffr_pdfs_test`.
+- PDF = `ffrpdf.ts` (jsPDF, Times, A4, R/SER/03 from FFR_ROWS/FFR_ROW_MM, logo, signature, overflow onto PAGE NO 2+, Latin-1 only). One PDF per FFR number; multi-machine FFRs list every serial/name/code (`ffrGroupFields`). Due = no row, or the newest `updated_at` among its rows > `source_updated_at`. `check:ffr-pdf`.
+- Saving: CallReg `ffrpdfsave` — reads the folder from app_settings via the DCCR sign-in, PDF only (%PDF + .pdf), writes ONLY to that folder, no sharing change, bins the replaced file / same-name files only inside that folder; answer via driveref (failure = "ERROR: …"). Needs a CallReg redeploy.
+- UI: Admin Config card "FFR PDFs — Google Drive" (folder: config.manage; Sync: ffr.manage or config.manage; 3 at a time, Stop; counts = FFRs the person can read). Register Report column: ⬇ PDF, 📎 Drive PDF. Save on raise/edit auto-saves that FFR's PDF in the background when a folder is set.
+- Write up: handbook (FFR register, Admin Config, Drive lists), FRS/OQ for both, module guide.
+
 ## v0.10.356 — DCCR R/SER/35 view (2026-12-02)
 - `DCCR_R35_KEYS` (dccr.ts): the template's 51 headings in order = DCCR_EXPORT_COLUMNS less complaint_date / dummy_column, updated_by/updated_date last. Cells = `toExportRow(r, i)` (i = position as loaded); date columns sort by the raw field (`DCCR_R35_DATE_SOURCE`). Toggle "R/SER/35 view" / "Working view" in the register card (localStorage `rithi.dccr.r35view`, layout key `dccr-register-r35`). No title band: the template has none (headings are its row 1; footer only).
 

@@ -21,8 +21,8 @@ const TAB_KEY = 'rithi.sheets.tab';
 // out-of-the-box. Bump DEFAULT_URL_VERSION whenever the URL changes — clients
 // on an older version adopt the new default automatically (their stale saved
 // URL is superseded until they explicitly Save a new one in Settings).
-const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbzoiRD80isJ1twzCis-CcaVDnFcbSjv_Yu0914mefT4QKPJQFayAnbejE6f615yBHHU/exec';
-const DEFAULT_URL_VERSION = 22;  // v22: redeployed 01-Dec with the Drive folder sync; v21: redeployed 28-Nov with the mirror building Item Details; v20: redeployed 28-Nov with the mirror leaving row 1 alone; v19: redeployed 28-Nov with the mirror reading in id windows; v18: redeployed 28-Nov with mirror destinations + Run now; v17: redeployed 28-Nov with the Product Database mirror; v16: redeployed 08-Oct with the DCCR mirror sending 2026 calls only; v15: redeployed 04-Oct with the DCCR mirror formulas + oldest-first; v14 Save as Google Sheet; v13 the 04-Oct redeploy; v12 carried the DCCR mirror (26-Sep)
+const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwx3p_eH_QN9zr9ygsHIG69TClHcezEhjiFt2gSbKCp2IW1IMLH5nPjyX5--I5tas87/exec';
+const DEFAULT_URL_VERSION = 23;  // v23: redeployed 03-Dec with ffrpdfsave (FFR PDFs to Drive); v22: redeployed 01-Dec with the Drive folder sync; v21: redeployed 28-Nov with the mirror building Item Details; v20: redeployed 28-Nov with the mirror leaving row 1 alone; v19: redeployed 28-Nov with the mirror reading in id windows; v18: redeployed 28-Nov with mirror destinations + Run now; v17: redeployed 28-Nov with the Product Database mirror; v16: redeployed 08-Oct with the DCCR mirror sending 2026 calls only; v15: redeployed 04-Oct with the DCCR mirror formulas + oldest-first; v14 Save as Google Sheet; v13 the 04-Oct redeploy; v12 carried the DCCR mirror (26-Sep)
                                  //      to the "Reports" shared drive (0.9.326)
 // THE BUMP IS THE WHOLE POINT, not bookkeeping. A device that has ever saved a
 // URL in Settings keeps using it, and an engineer's phone holding the OLD /exec
@@ -529,6 +529,55 @@ export async function uploadToDrive(file: File, prefix = '', folder?: DriveFolde
     } catch { /* keep polling */ }
   }
   return { ok: false, error: 'Upload not confirmed — retry, or check the Drive folder.' };
+}
+
+// ---------------------------------------------------------------------------
+// SAVE AN FFR PDF INTO THE FFR FOLDER (0523, the CallReg action ffrpdfsave).
+//
+// The folder is the one set on Admin Config -- the script reads it, the app
+// cannot name another. Sharing is not touched. `replaceId` is the file an
+// earlier save made: it goes to the bin when it is in that folder, so an edited
+// report replaces its PDF rather than adding a second.
+// ---------------------------------------------------------------------------
+export function bytesToBase64(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/** The id inside a Drive file link (…/file/d/<id>/…, ?id=<id>), or ''. */
+export function driveFileIdOf(url: string): string {
+  const m = /\/d\/([a-zA-Z0-9_-]{10,})/.exec(url) || /[?&]id=([a-zA-Z0-9_-]{10,})/.exec(url);
+  return m ? m[1] : '';
+}
+
+export async function saveFfrPdfToDrive(bytes: Uint8Array, filename: string, replaceId = ''): Promise<{ ok: boolean; url?: string; fileId?: string; error?: string }> {
+  const base = getSheetsUrl();
+  if (!base) return { ok: false, error: 'No Google Sheet URL configured.' };
+  const ref = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  try {
+    await fetch(base, {
+      method: 'POST',
+      mode: 'no-cors',
+      body: JSON.stringify({ action: 'ffrpdfsave', ref, filename, replaceId, dataBase64: bytesToBase64(bytes) }),
+      redirect: 'follow',
+    });
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+  for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setTimeout(r, i === 0 ? 1200 : 2000));
+    try {
+      const r = await getJson({ action: 'driveref', ref });
+      if (r.ok && r.url) {
+        const url = String(r.url);
+        // The script answers a failure through the same ref, as "ERROR: …".
+        if (url.startsWith('ERROR:')) return { ok: false, error: url.slice(6).trim() };
+        return { ok: true, url, fileId: driveFileIdOf(url) };
+      }
+    } catch { /* keep polling */ }
+  }
+  return { ok: false, error: 'Not confirmed by the Drive script -- has CallReg been redeployed with ffrpdfsave?' };
 }
 
 // ---------------------------------------------------------------------------
