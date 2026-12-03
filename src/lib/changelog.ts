@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.364',
+    date: '2026-12-03',
+    title: 'Daily Complaint Review Register: Registered reads Unattended',
+    changes: [
+      'A call logged with no visit yet showed "Registered" in the CALL STATUS column. It now reads Unattended there, in the exports and in the Call Status filter. The call itself is not changed.',
+    ],
+  },
+  {
     version: '0.10.363',
     date: '2026-12-03',
     title: 'Daily Complaint Review Register: Call Status filter',

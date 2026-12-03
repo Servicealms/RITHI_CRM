@@ -23,6 +23,10 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.364 — DCCR CALL STATUS: Registered reads Unattended (2026-12-03)
+- The user: "There is something called as Registered in call status, change that to Unattended". 0527 restates `call_status` on both review views: Cancelled, else the latest visit's status, else the call's, with 'Registered' (case/space-insensitive) as 'Unattended'. `toExportRow`'s fallback matches. Stored status untouched. `_status.sql` row 427.
+- Write up: handbook (DCCR CALL STATUS column).
+
 ## v0.10.363 — DCCR register: Call Status filter, Current Call Status filter removed (2026-12-03)
 - The user: "Add a filter for the CALL STATUS column too, Remove Current Call Status". 0526 appends `call_status` = coalesce(nullif(last_status,''), nullif(status,''), '') -- the CALL STATUS column's rule -- and 'Cancelled' when cancelled_at is set ("Cancelled is not coming in Call Status"); `toExportRow` takes the view's `call_status` -- to field_call_review and field_call_review_summary; `ReviewFilter.callStatus` -> `call_status =`; choices from `reviewPickLists().callStatuses`; `_status.sql` row 426. The open_state filter is gone from the screen (`callState` stays in ReviewFilter for the To be Reviewed tab's Solved).
 - Write up: handbook (DCCR filters), FRS for the filters.
