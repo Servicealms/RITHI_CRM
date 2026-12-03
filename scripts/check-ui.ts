@@ -922,15 +922,22 @@ console.log('\n-- an opened call: status, dates, collapse --');
 //
 // The register is worked stage by stage, so it should say which pile each call
 // is in before anybody filters for it (the user's ask, 2026-09-06).
-console.log('\n-- the DCCR is grouped by review status --');
+console.log('\n-- the DCCR offers grouping by review status, and opens ungrouped --');
 {
   const dccr = readFileSync(`${process.cwd()}/src/modules/DailyCallReview.tsx`, 'utf8');
   eq('the register offers grouping at all',
     /groupable=\{\[/.test(dccr), true);
   eq('Review Status is the first grouping offered',
     /groupable=\{\[\s*\{ key: 'review_status', label: 'Review Status' \}/.test(dccr), true);
-  eq('and it is how the register opens',
-    /defaultGroup=\{\['review_status'\]\}/.test(dccr), true);
+  // The user, 2026-12-03: "Remove default grouping".
+  eq('the register opens ungrouped',
+    /defaultGroup=/.test(dccr), false);
+  // ...and "Remove working view": the R/SER/35 layout is the only one.
+  eq('the register has one layout, the R/SER/35 one',
+    /Working view/.test(dccr) === false && /columns=\{r35Columns\}/.test(dccr), true);
+  // ...and "Hide Select all n eligible".
+  eq('no "Select all n eligible" button',
+    /Select all \{eligible\.length\} eligible/.test(dccr), false);
   // The group headings count LOADED rows, so they must carry the "+" — the
   // exact per-stage totals are the KPI cards, which come from a full walk.
   eq('the group headings still say when more is coming',

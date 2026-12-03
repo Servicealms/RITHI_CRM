@@ -22,11 +22,12 @@ export const CHANGELOG: ChangeEntry[] = [
   {
     version: '0.10.359',
     date: '2026-12-03',
-    title: 'Hide chosen DCCR records while Audit Mode is on',
+    title: 'Hide chosen DCCR records while Audit Mode is on; the register is the R/SER/35 layout only',
     changes: [
       'On the Daily Complaint Review Register, tick calls and press "🙈 Hide selected in Audit Mode". While Audit Mode is on those calls are left out of the register, its counts and its export; when it is turned off they are back, unchanged. "Show in Audit Mode again" undoes it, and the "🙈 Show hidden in Audit Mode" button lists the ones marked (a 🙈 sits beside each UC Number).',
       'While Audit Mode is on the option itself is not shown — no marks, no buttons — and the database refuses any change to the list. It needs the new right "Hide DCCR records in Audit Mode" on Roles & Permissions (an administrator has it already).',
       'Any call can now be ticked on the register; "Mark Review 2 as NO" still takes only the calls that may be answered in bulk and says how many of the ticked ones that is.',
+      'The Daily Complaint Review Register shows only the R/SER/35 layout — the "Working view" is gone. It opens as one list, no longer grouped by Review Status (grouping is still offered on the table). The "Select all n eligible" button is removed; tick rows, or use the table\'s own select-all box.',
     ],
   },
   {

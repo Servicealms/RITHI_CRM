@@ -658,19 +658,11 @@ export function DailyCallReview() {
     } finally { setExporting(false); }
   };
 
-  // THE R/SER/35 VIEW (the user, 2026-12-02: the template's look on screen
-  // too). The template's 51 columns in its order and with its headings, each
-  // cell the export's own value, Sl. NO counting the rows as loaded. The
-  // working view is one click away; the choice and each view's column layout
-  // are remembered separately.
-  const [r35, setR35] = useState<boolean>(() => {
-    try { return localStorage.getItem('rithi.dccr.r35view') === '1'; } catch { return false; }
-  });
-  const pickR35 = (on: boolean) => {
-    setR35(on);
-    try { localStorage.setItem('rithi.dccr.r35view', on ? '1' : '0'); } catch { /* a convenience only */ }
-  };
-  const r35Rows = useMemo(() => (r35 ? new Map(rows.map((r, i) => [r.ucn, toExportRow(r, i)])) : new Map()), [r35, rows]);
+  // THE R/SER/35 VIEW IS THE REGISTER (the user, 2026-12-02: the template's
+  // look on screen; 2026-12-03: "Remove working view"). The template's 51
+  // columns in its order and with its headings, each cell the export's own
+  // value, Sl. NO counting the rows as loaded.
+  const r35Rows = useMemo(() => new Map(rows.map((r, i) => [r.ucn, toExportRow(r, i)])), [rows]);
   const r35Columns: Column<ReviewRow>[] = useMemo(() => {
     const head = new Map(DCCR_EXPORT_COLUMNS.map((c) => [c.key, c.header]));
     return DCCR_R35_KEYS.map((k): Column<ReviewRow> => {
@@ -685,65 +677,19 @@ export function DailyCallReview() {
           ? (r) => String(r[DCCR_R35_DATE_SOURCE[k]] ?? '')
           : (r) => { const v = val(r); return typeof v === 'number' ? v : String(v ?? ''); },
         render: k === 'ucn'
-          ? (r) => <Ucn ucn={r.ucn} state={callStatusText(r.open_state, r.last_status)} />
+          ? (r) => (
+            <>
+              <Ucn ucn={r.ucn} state={callStatusText(r.open_state, r.last_status)} />
+              {mayAuditHide && auditHidden.has(r.ucn) && (
+                <span title="Hidden while Audit Mode is on" style={{ marginLeft: 4 }}>🙈</span>
+              )}
+            </>
+          )
           : (r) => <>{String(val(r) ?? '')}</>,
       };
     });
-  }, [r35Rows]);
+  }, [r35Rows, mayAuditHide, auditHidden]);
 
-  const columns: Column<ReviewRow>[] = [
-    { key: 'review_status', header: 'Review Status', width: 150, wrap: false, render: (r) => statusBadge(r.review_status, REVIEW_STATUS_TONES) },
-    { key: 'ucn', header: 'UC Number', width: 130, wrap: false, render: (r) => (
-      <>
-        <Ucn ucn={r.ucn} state={callStatusText(r.open_state, r.last_status)} />
-        {mayAuditHide && auditHidden.has(r.ucn) && (
-          <span title="Hidden while Audit Mode is on" style={{ marginLeft: 4 }}>🙈</span>
-        )}
-      </>
-    ) },
-    { key: 'call_number', header: 'Call Number', width: 130, wrap: false },
-    { key: 'reg_date', header: 'Call Date', width: 105, wrap: false, render: (r) => fmtLongDate(r.reg_date) },
-    { key: 'party_name', header: 'Customer', width: 200 },
-    { key: 'product_name', header: 'Product', width: 130 },
-    { key: 'serial', header: 'Serial', width: 100, wrap: false },
-    { key: 'allocated_to', header: 'Engineer', width: 140 },
-    { key: 'complaint_reported', header: 'Nature of Complaint', width: 220 },
-    {
-      key: 'open_state', header: 'Call Status', width: 130, wrap: false,
-      render: (r) => (r.open_state || r.last_status || r.status || <span className="muted">—</span>),
-    },
-    { key: 'visit_details', header: 'Visit Details', width: 260 },
-    { key: 'spares_consumed', header: 'Spares Consumed', width: 220 },
-    { key: 'sw_version', header: 'SW Version', width: 100, wrap: false },
-    {
-      key: 'age_group', header: 'Age of Product', width: 130, wrap: false,
-      accessor: (r) => r.age_days ?? -1,
-      render: (r) => (r.age_days == null
-        ? <span className="muted">—</span>
-        : <span title={`${r.age_days.toLocaleString()} days from warranty start`}>{r.age_group}</span>),
-    },
-    {
-      key: 'any_potential_effect', header: 'Any Potential Effect', width: 140, wrap: false,
-      render: (r) => (r.any_potential_effect
-        ? <span className={`badge badge-${r.any_potential_effect === 'YES' ? 'danger' : 'success'}`}>{r.any_potential_effect}</span>
-        : <span className="muted">—</span>),
-    },
-    { key: 'action_taken', header: 'Action Taken', width: 140 },
-    { key: 'complaint_grouping', header: 'Complaint Grouping', width: 170 },
-    { key: 'root_cause_keyword', header: 'Root Cause Key Word', width: 170 },
-    { key: 'spare_category', header: 'Spare / Consumable / Correction / Calibration', width: 150 },
-    { key: 'review1_at', header: 'Date of Review 1', width: 120, wrap: false, render: (r) => fmtLongDate(r.review1_at) },
-    { key: 'review2_at', header: 'Date of Review 2', width: 120, wrap: false, render: (r) => fmtLongDate(r.review2_at) },
-    { key: 'review3_at', header: 'Date of Review 3', width: 120, wrap: false, render: (r) => fmtLongDate(r.review3_at) },
-    {
-      key: '_review', header: '', width: 110, sortable: false, wrap: false,
-      render: (r) => (
-        <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); setOpen(r); }}>
-          {r.review_status === 'Review Completed' ? 'View' : 'Review'}
-        </button>
-      ),
-    },
-  ];
 
 
   return (
@@ -1030,19 +976,12 @@ export function DailyCallReview() {
           </div>
 
           <SectionCard title="Daily Complaint Review Register (R/SER/35)">
-            <div className="cr-tabs" style={{ marginBottom: 8 }}>
-              <button className={`btn btn-sm ${r35 ? 'btn-primary' : 'btn-ghost'}`} onClick={() => pickR35(true)}
-                title="The register as the R/SER/35 template lays it out — its 51 columns, in its order">R/SER/35 view</button>
-              <button className={`btn btn-sm ${!r35 ? 'btn-primary' : 'btn-ghost'}`} onClick={() => pickR35(false)}
-                title="The working view">Working view</button>
-            </div>
             <DataTable<ReviewRow>
-              key={r35 ? 'r35' : 'work'}
-              columns={r35 ? r35Columns : columns}
+              columns={r35Columns}
               rows={shownRows}
               getRowId={(r) => r.ucn}
               onRowClick={(r) => setOpen(r)}
-              storageKey={r35 ? 'dccr-register-r35' : 'dccr-register'}
+              storageKey="dccr-register-r35"
               // Tick boxes only for somebody who can actually complete a
               // review — otherwise it is a column of boxes leading to a button
               // the database would refuse.
@@ -1063,14 +1002,7 @@ export function DailyCallReview() {
                   <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                     <b>{ids.length}</b>
                     <span className="muted">selected</span>
-                    {mayAuditHide && auditHidden.size > 0 && (
-                    <button className={`btn btn-sm ${onlyHidden ? 'btn-primary' : 'btn-ghost'}`}
-                      onClick={() => setOnlyHidden((v) => !v)}
-                      title="Calls marked to be hidden while Audit Mode is on (of the calls loaded)">
-                      🙈 {onlyHidden ? 'Showing' : 'Show'} hidden in Audit Mode ({auditHidden.size})
-                    </button>
-                  )}
-                  <div className="spacer" />
+                    <div className="spacer" />
                     {editable && (
                       <button className="btn btn-sm btn-primary" disabled={bulkBusy || r2.length === 0}
                         title="All three Review 2 answers set to NO. A call that failed inside its first year is never included."
@@ -1095,11 +1027,8 @@ export function DailyCallReview() {
                   </div>
                 );
               } : undefined}
-              // GROUPED BY REVIEW STATUS, and that is how it OPENS. The register
-              // is worked stage by stage — what is waiting at Review 2 is a
-              // different job from what is waiting at Review 3 — so the register
-              // should say which pile each call is in before anybody filters for
-              // it. That is the shape the DCCR has always been read in.
+              // GROUPING IS OFFERED, Review Status first, but the register
+              // OPENS UNGROUPED (the user, 2026-12-03) -- see below.
               //
               // Every group heading counts the rows LOADED, so with more waiting
               // behind Load more each one carries the "+" (`moreAvailable`, just
@@ -1114,7 +1043,9 @@ export function DailyCallReview() {
                 { key: 'allocated_to', label: 'Engineer' },
                 { key: 'complaint_grouping', label: 'Complaint Grouping' },
               ]}
-              defaultGroup={['review_status']}
+              // NO DEFAULT GROUPING (the user, 2026-12-03: "Remove default
+              // grouping"): the register opens as one list in the template's
+              // order; grouping is still offered.
               rowsBeforeScroll={12}
               dense
               // Load more lives beside the count in the heading (see PageHeader),
@@ -1126,21 +1057,22 @@ export function DailyCallReview() {
               toolbar={
                 <Toolbar>
                   <input className="input" placeholder="Search UCN, customer, product, complaint…" value={search} onChange={(e) => setSearch(e.target.value)} />
-                  {editable && eligible.length > 0 && (
-                    <button
-                      className="btn btn-sm"
-                      onClick={() => setPicked(new Set(eligible.map((r) => r.ucn)))}
-                      title="Select every loaded call that may be answered in bulk"
-                    >
-                      Select all {eligible.length} eligible
-                    </button>
-                  )}
+                  {/* "Select all n eligible" removed (the user, 2026-12-03:
+                      "Hide Select all n eligible") -- ticking is by row or by
+                      the table's own select-all box. */}
                   {/* SAID, NOT HIDDEN. A count of rows the button will not take
                       is the answer to "why is it not all of them?". */}
                   {editable && blockedCount > 0 && (
                     <span className="muted" style={{ fontSize: 12.5 }}>
                       {blockedCount} of the loaded calls must be reviewed one by one
                     </span>
+                  )}
+                  {mayAuditHide && auditHidden.size > 0 && (
+                    <button className={`btn btn-sm ${onlyHidden ? 'btn-primary' : 'btn-ghost'}`}
+                      onClick={() => setOnlyHidden((v) => !v)}
+                      title="Calls marked to be hidden while Audit Mode is on (of the calls loaded)">
+                      🙈 {onlyHidden ? 'Showing' : 'Show'} hidden in Audit Mode ({auditHidden.size})
+                    </button>
                   )}
                   <div className="spacer" />
                 </Toolbar>
