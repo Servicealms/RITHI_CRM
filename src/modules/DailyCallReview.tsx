@@ -119,10 +119,6 @@ const PAGE = REGISTER_PAGE;
 // back rather than the screen quietly pretending it has the lot. 50,000
 // against a register of a few thousand, so it is a guard rather than a limit.
 const MAX_DESK = 50000;
-// `field_calls.open_state` — the four it can hold. Cancelled is deliberately
-// not here: the full view the rows come from does not carry `cancelled_at`
-// (see 0111), so offering it would filter the counters and not the rows.
-const CALL_STATES = ['Unattended', 'Unsolved', 'Report pending', 'Solved'];
 
 
 // "1 month" reads better than "1 months", and the window is an administrator's
@@ -210,8 +206,10 @@ export function DailyCallReview() {
   const [status, setStatus] = useState('');       // the PAPERWORK: Review 1/2/3
   // ARRIVING FROM MY WORKLOAD with the review stage that was clicked.
   useArrivingFilter<string>('status', setStatus);
-  const [callState, setCallState] = useState('');  // the CALL: Unattended / Solved / …
   const [callType, setCallType] = useState('');    // Call Type (0525)
+  // The register's CALL STATUS column (0526). It replaced the Current Call
+  // Status filter (the user, 2026-12-03: "Remove Current Call Status").
+  const [callStatus, setCallStatus] = useState('');
   const [product, setProduct] = useState('');
   const [engineer, setEngineer] = useState('');
   const [effectOnly, setEffectOnly] = useState(false);
@@ -228,6 +226,7 @@ export function DailyCallReview() {
   const [products, setProducts] = useState<string[]>([]);
   const [engineers, setEngineers] = useState<string[]>([]);
   const [callTypes, setCallTypes] = useState<string[]>([]);
+  const [callStatuses, setCallStatuses] = useState<string[]>([]);
 
   // The call whose review is open.
   const [open, setOpen] = useState<ReviewRow | null>(null);
@@ -317,11 +316,11 @@ export function DailyCallReview() {
     from: from || undefined, to: to || undefined,
     status: deskStage || (todo ? undefined : status) || undefined,
     statuses: todo ? ['Review 2 Pending', 'Review 3 Pending'] : undefined,
-    callState: todo ? 'Solved' : (callState || undefined),
-    callType: callType || undefined,
+    callState: todo ? 'Solved' : undefined,
+    callType: callType || undefined, callStatus: callStatus || undefined,
     product: product || undefined, engineer: engineer || undefined,
     effectOnly: effectOnly || undefined, q: search.trim() || undefined,
-  }), [from, to, status, deskStage, todo, callState, callType, product, engineer, effectOnly, search]);
+  }), [from, to, status, deskStage, todo, callType, callStatus, product, engineer, effectOnly, search]);
 
   // THE COUNTERS ARE NOT SCOPED BY THE TAB. They already drop `status` for the
   // reason given in `load()` — a counter narrowed by the thing it counts can
@@ -330,11 +329,10 @@ export function DailyCallReview() {
   // its own Solved-only view.
   const countFilter = useMemo<ReviewFilter>(() => ({
     from: from || undefined, to: to || undefined,
-    callState: callState || undefined,
-    callType: callType || undefined,
+    callType: callType || undefined, callStatus: callStatus || undefined,
     product: product || undefined, engineer: engineer || undefined,
     effectOnly: effectOnly || undefined, q: search.trim() || undefined,
-  }), [from, to, callState, callType, product, engineer, effectOnly, search]);
+  }), [from, to, callType, callStatus, product, engineer, effectOnly, search]);
 
   // The count filter reaches `load()` through a ref rather than a second
   // argument: `load` is called from four places and threading a second filter
@@ -533,7 +531,7 @@ export function DailyCallReview() {
   useEffect(() => {
     if (!live) return;
     void reviewPickLists()
-      .then((p) => { setProducts(p.products); setEngineers(p.engineers); setCallTypes(p.callTypes); })
+      .then((p) => { setProducts(p.products); setEngineers(p.engineers); setCallTypes(p.callTypes); setCallStatuses(p.callStatuses); })
       .catch(() => { /* the boxes stay empty; the register still reads */ });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live]);
@@ -982,12 +980,13 @@ export function DailyCallReview() {
                             options={[...REVIEW_STATUSES]} />
             </div>
             <div>
-              {/* Two different questions about the same call: Review Status is
-                  where the PAPERWORK has got to, this is where the CALL has --
-                  the register's CURRENT CALL STATUS column. */}
-              <label className="field-label">Current Call Status</label>
-              <SelectPicker value={callState} onChange={setCallState} placeholder="All call statuses"
-                            options={[...CALL_STATES]} />
+              {/* Review Status is where the PAPERWORK has got to; this is the
+                  register's CALL STATUS column -- the latest visit's status
+                  (0526). Current Call Status is no longer a filter (the user,
+                  2026-12-03). */}
+              <label className="field-label">Call Status</label>
+              <SelectPicker value={callStatus} onChange={setCallStatus} placeholder="All call statuses"
+                            options={callStatuses} />
             </div>
             <div>
               <label className="field-label">Call Type</label>

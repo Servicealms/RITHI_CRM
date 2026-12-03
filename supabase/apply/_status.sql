@@ -2618,6 +2618,14 @@ with checks(sort_order, bundle, provides, present) as (
         exists (select 1 from information_schema.columns where table_schema = 'public'
                  and table_name = 'field_call_review_summary' and column_name = 'call_type')
         and coalesce((select c.reloptions::text like '%security_invoker=on%' from pg_class c
+                       where c.oid = to_regclass('public.field_call_review_summary')), false)),
+    (426, 'The DCCR register can be filtered by its CALL STATUS column', 'field_call_review and field_call_review_summary carry call_status -- the latest visit''s status, else the call''s own, and Cancelled for a cancelled call, as the CALL STATUS column shows it (0526, the user 2026-12-03: "Add a filter for the CALL STATUS column too"); both still security_invoker. NO means choosing a Call Status on the register fails. Restore: daily_review.sql (0526)',
+        (select count(*) from information_schema.columns where table_schema = 'public'
+          and table_name in ('field_call_review', 'field_call_review_summary') and column_name = 'call_status') = 2
+        and position('Cancelled' in pg_get_viewdef(to_regclass('public.field_call_review_summary'))) > 0
+        and coalesce((select c.reloptions::text like '%security_invoker=on%' from pg_class c
+                       where c.oid = to_regclass('public.field_call_review')), false)
+        and coalesce((select c.reloptions::text like '%security_invoker=on%' from pg_class c
                        where c.oid = to_regclass('public.field_call_review_summary')), false))
 )
 select bundle,

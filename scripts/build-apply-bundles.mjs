@@ -630,7 +630,9 @@ const MODULES = {
             // DCCR records marked to be left out while Audit Mode is on (0524).
             '0524_dccr_hidden_in_audit_mode.sql',
             // The review summary carries Call Type, so the register can filter by it (0525).
-            '0525_review_summary_call_type.sql'],
+            '0525_review_summary_call_type.sql',
+            // ...and the register's CALL STATUS value on both review views (0526).
+            '0526_review_call_status_filter.sql'],
   },
   notifications: {
     title: 'Notifications',
