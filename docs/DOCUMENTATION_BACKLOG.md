@@ -23,6 +23,10 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.365 — DCCR register: Reset filters (2026-12-03)
+- The user: "Add reset filters". Button at the end of the register's filter bar: from = yearStartISO(), every other filter and the search cleared; disabled while nothing differs. Table column settings untouched.
+- Write up: handbook (DCCR filters).
+
 ## v0.10.364 — DCCR CALL STATUS: Registered reads Unattended (2026-12-03)
 - The user: "There is something called as Registered in call status, change that to Unattended". 0527 restates `call_status` on both review views: Cancelled, else the latest visit's status, else the call's, with 'Registered' (case/space-insensitive) as 'Unattended'. `toExportRow`'s fallback matches. Stored status untouched. `_status.sql` row 427.
 - Write up: handbook (DCCR CALL STATUS column).

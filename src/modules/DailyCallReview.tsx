@@ -1010,6 +1010,19 @@ export function DailyCallReview() {
                 <span>Potential effect only</span>
               </label>
             </div>
+            <div>
+              {/* Back to how the register opens: this year, every stage, call
+                  type, call status, product and engineer, and no search (the
+                  user, 2026-12-03: "Add reset filters"). */}
+              <label className="field-label">&nbsp;</label>
+              <button className="btn" style={{ height: 36 }} title="Clear every filter and the search"
+                      disabled={from === yearStartISO() && !to && !status && !callType && !callStatus
+                                && !product && !engineer && !effectOnly && !search}
+                      onClick={() => {
+                        setFrom(yearStartISO()); setTo(''); setStatus(''); setCallType(''); setCallStatus('');
+                        setProduct(''); setEngineer(''); setEffectOnly(false); setSearch('');
+                      }}>✕ Reset filters</button>
+            </div>
           </div>
 
           <SectionCard title="Daily Complaint Review Register (R/SER/35)">

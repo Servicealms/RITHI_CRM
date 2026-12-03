@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.365',
+    date: '2026-12-03',
+    title: 'Daily Complaint Review Register: Reset filters',
+    changes: [
+      'A "Reset filters" button on the register puts every filter back to how the register opens — this year, all stages, call types, call statuses, products and engineers — and clears the search.',
+    ],
+  },
+  {
     version: '0.10.364',
     date: '2026-12-03',
     title: 'Daily Complaint Review Register: Registered reads Unattended',
