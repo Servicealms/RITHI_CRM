@@ -502,7 +502,7 @@ export function toExportRow(r: ReviewRow, index: number): Record<string, unknown
     allocated_to: r.allocated_to ?? '',
     // The view's own value (0526) where it has one, so the column, the
     // export and the Call Status filter agree -- Cancelled included.
-    call_status: r.call_status ?? (r.last_status || r.status || ''),
+    call_status: r.call_status ?? (r.last_status || (/^\s*registered\s*$/i.test(r.status ?? '') ? 'Unattended' : r.status) || ''),
     // Not blank: the register already carries this one, and a column left empty
     // where the data is in hand is a loss, not a placeholder.
     pending_reason: r.pending_reason ?? '',

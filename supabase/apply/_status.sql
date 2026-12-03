@@ -2626,7 +2626,10 @@ with checks(sort_order, bundle, provides, present) as (
         and coalesce((select c.reloptions::text like '%security_invoker=on%' from pg_class c
                        where c.oid = to_regclass('public.field_call_review')), false)
         and coalesce((select c.reloptions::text like '%security_invoker=on%' from pg_class c
-                       where c.oid = to_regclass('public.field_call_review_summary')), false))
+                       where c.oid = to_regclass('public.field_call_review_summary')), false)),
+    (427, 'The DCCR CALL STATUS reads Unattended, not Registered', 'call_status on field_call_review and field_call_review_summary reads Unattended for a call whose status is Registered -- logged, no visit filed (0527, the user 2026-12-03: "There is something called as Registered in call status, change that to Unattended"). NO means the register and its Call Status filter still show Registered. Restore: daily_review.sql (0527)',
+        coalesce(position('registered' in pg_get_viewdef(to_regclass('public.field_call_review'))) > 0, false)
+        and coalesce(position('registered' in pg_get_viewdef(to_regclass('public.field_call_review_summary'))) > 0, false))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

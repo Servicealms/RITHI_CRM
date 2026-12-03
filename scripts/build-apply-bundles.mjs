@@ -632,7 +632,9 @@ const MODULES = {
             // The review summary carries Call Type, so the register can filter by it (0525).
             '0525_review_summary_call_type.sql',
             // ...and the register's CALL STATUS value on both review views (0526).
-            '0526_review_call_status_filter.sql'],
+            '0526_review_call_status_filter.sql',
+            // ...with Registered read as Unattended (0527).
+            '0527_review_registered_reads_unattended.sql'],
   },
   notifications: {
     title: 'Notifications',
