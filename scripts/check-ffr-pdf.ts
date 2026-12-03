@@ -4,6 +4,7 @@
 // character outside the standard fonts spelt rather than dropped.
 import { buildFfrPdf, ffrPdfName } from '../src/lib/ffrpdf';
 import { ffrYear, ffrGroups } from '../src/lib/ffrPdfSync';
+import { ffrHasCapa } from '../src/lib/ffr';
 import type { FfrDocFields } from '../src/lib/ffrdoc';
 import { writeFileSync, readFileSync } from 'node:fs';
 
@@ -36,6 +37,12 @@ const yr = (d: unknown) => ffrYear(ffrGroups([{ ffr_no: 'F1', ffr_date: d }])[0]
 ok(yr('2026-01-05') === '2026', 'the year comes from the FFR Date');
 ok(yr('2025-12-31T20:00:00+00:00') === '2025', '...as written, not shifted by the time zone');
 ok(yr('') === '', 'no date, no year (saved in the folder itself)');
+
+// The CAPA tag on the FFR NO (2026-12-03): a number is a CAPA, "none" words are not.
+ok(ffrHasCapa({ capa_no: 'F12/26' }), 'a CAPA number is a linked CAPA');
+ok(!ffrHasCapa({ capa_no: '' }) && !ffrHasCapa({}), 'blank is no CAPA');
+ok(['NA', 'N/A', 'n.a.', '-', 'No', 'nil', 'None', 'Not Required', 'CAPA Not Required'].every((v) => !ffrHasCapa({ capa_no: v })), 'the "none" words are no CAPA');
+ok(!ffrHasCapa({ capa_no: 'Not Applicable' }, 'Not Applicable'), 'nor the Admin Config "no CAPA" words');
 
 console.log(failed ? `${failed} FAILED` : 'all passed');
 process.exit(failed ? 1 : 0);
