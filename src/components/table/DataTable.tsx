@@ -92,6 +92,9 @@ export interface DataTableProps<T> {
    *  stored choice and a saved view's grouping, and hides the grouping control,
    *  so nobody's earlier "no grouping" can switch it off. */
   lockGroup?: string[];
+  /** Told the keys of the columns shown, in their order, whenever that
+   *  changes -- so an export can take "only the selected columns". */
+  onVisibleColumns?: (keys: string[]) => void;
 }
 
 // A cell value straight from the data may not be a primitive: a jsonb column
@@ -174,6 +177,7 @@ export function DataTable<T>({
   groupable,
   defaultGroup,
   lockGroup,
+  onVisibleColumns,
   selectable,
   selected,
   onSelectedChange,
@@ -472,6 +476,11 @@ export function DataTable<T>({
   const colMap = useMemo(() => Object.fromEntries(mergedColumns.map((c) => [c.key, c])), [mergedColumns]);
   const orderedCols = order.map((k) => colMap[k]).filter(Boolean) as Column<T>[];
   const visibleCols = orderedCols.filter((c) => !hidden.has(c.key));
+  const visibleKeyList = visibleCols.map((c) => c.key).join('|');
+  useEffect(() => {
+    onVisibleColumns?.(visibleKeyList ? visibleKeyList.split('|') : []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleKeyList]);
 
   const toggleHidden = (key: string) => {
     setHidden((prev) => {

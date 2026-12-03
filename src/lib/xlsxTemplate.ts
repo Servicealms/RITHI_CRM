@@ -132,8 +132,17 @@ export function templateDateSerial(v: unknown): number | null {
 // Built-in Excel number formats that are dates or times.
 const DATE_BUILTIN = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47]);
 
+/** ONLY THESE COLUMNS (the user, 2026-12-03: "Only the selected Columns in
+ *  the template format"): the template's columns whose field is in `only` are
+ *  kept, in the template's order and with its widths and styles; every other
+ *  column -- a heading matching nothing included -- is removed and the rest
+ *  move left. Merges, the filter, validations, conditional formats and
+ *  drawings are moved with them; the print area, which names the old width,
+ *  is dropped. */
+export interface FillOptions { only?: TemplateField[] }
+
 export async function fillXlsxTemplate(
-  template: Uint8Array, fields: TemplateField[], rows: Record<string, unknown>[],
+  template: Uint8Array, fields: TemplateField[], rows: Record<string, unknown>[], opts: FillOptions = {},
 ): Promise<FillResult> {
   const parts = await unzip(template);
   const dec = new TextDecoder();
@@ -199,11 +208,30 @@ export async function fillXlsxTemplate(
     .map((c) => ({ col: c.col, heading: cellText(c.attrs, c.inner).trim() }))
     .filter((c) => c.heading);
   const unknown: string[] = [];
+  const onlySet = opts.only ? new Set(opts.only) : null;
   const plan = columns.map((c) => {
     const f = byKey.get(headingKey(c.heading)) ?? null;
-    if (!f) unknown.push(c.heading);
+    if (!f && !onlySet) unknown.push(c.heading);
     return { ...c, field: f };
-  });
+  }).filter((p) => !onlySet || (p.field != null && onlySet.has(p.field)));
+  if (onlySet && !plan.length) throw new Error('None of the chosen columns is in the template.');
+
+  // WHERE EACH KEPT COLUMN GOES. Without `only` every column stays put.
+  const keptCols = onlySet ? plan.map((p) => p.col).sort((a, b) => a - b) : null;
+  const newCol = (c: number) => (keptCols ? keptCols.indexOf(c) + 1 : c);
+  const isKept = (c: number) => !keptCols || keptCols.includes(c);
+  // A range's ends move to the nearest kept column inside it; a range with no
+  // kept column left is gone (null).
+  const remapRange = (ref: string): string | null => {
+    if (!keptCols) return ref;
+    const m = /^([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?$/.exec(ref);
+    if (!m) return ref;
+    const c1 = colNum(m[1]); const c2 = m[3] ? colNum(m[3]) : c1;
+    const lo = keptCols.find((k) => k >= c1); const hi = [...keptCols].reverse().find((k) => k <= c2);
+    if (lo == null || hi == null || lo > hi) return null;
+    const a = `${colName(newCol(lo))}${m[2]}`;
+    return m[3] ? `${a}:${colName(newCol(hi))}${m[4]}` : a;
+  };
 
   // THE STYLE PER COLUMN, from the first row under the headings.
   const sample = rowsXml.find((x) => x.r === head!.r + 1);
@@ -247,7 +275,7 @@ export async function fillXlsxTemplate(
   const body = rows.map((row, i) => {
     const r = firstData + i;
     const cells = plan.map((p) => {
-      const ref = `${colName(p.col)}${r}`;
+      const ref = `${colName(newCol(p.col))}${r}`;
       const base = styleOf.get(p.col);
       const v = p.field ? p.field.value(row, i + 1) : '';
       if (v == null || v === '') return base != null ? `<c r="${ref}" s="${base}"/>` : '';
@@ -265,9 +293,19 @@ export async function fillXlsxTemplate(
     return `<row r="${r}">${cells}</row>`;
   }).join('');
 
-  const kept = rowsXml.filter((x) => x.r <= head!.r).map((x) => x.xml).join('');
+  // The rows above and at the headings, with only the kept columns' cells.
+  const kept = rowsXml.filter((x) => x.r <= head!.r).map((x) => {
+    if (!keptCols) return x.xml;
+    const open = x.open.replace(/\sspans="[^"]*"/, '');
+    const cells = x.cells.filter((c) => isKept(c.col)).map((c) => {
+      const ref = `${colName(newCol(c.col))}${x.r}`;
+      const attrs = c.attrs.replace(/\sr="[^"]*"/, ` r="${ref}"`);
+      return c.inner ? `<c${attrs}>${c.inner}</c>` : `<c${attrs}/>`;
+    }).join('');
+    return `${open}${cells}</row>`;
+  }).join('');
   const lastRow = Math.max(head.r, firstData + rows.length - 1);
-  const lastCol = Math.max(...plan.map((p) => p.col), 1);
+  const lastCol = Math.max(...plan.map((p) => newCol(p.col)), 1);
   let outSheet = (selfClosed
     ? `${sheet.slice(0, sdOpen)}<sheetData>${kept}${body}</sheetData>${sheet.slice(sdStart)}`
     : `${sheet.slice(0, sdStart)}${kept}${body}${sheet.slice(sdEnd)}`)
@@ -275,6 +313,32 @@ export async function fillXlsxTemplate(
     // A merge below the headings belonged to the template's empty rows.
     .replace(/<mergeCell ref="[A-Z]+(\d+)(?::[A-Z]+\d+)?"\/>/g, (m, r1) => (Number(r1) > head!.r ? '' : m))
     .replace(/<autoFilter ref="[^"]*"/, () => `<autoFilter ref="A${head!.r}:${colName(lastCol)}${lastRow}"`);
+  if (keptCols) {
+    // Merges above the data, moved or dropped (a merge left one cell wide is no merge).
+    outSheet = outSheet.replace(/<mergeCell ref="([^"]*)"\/>/g, (_m, ref: string) => {
+      const r = remapRange(ref);
+      return r && r.includes(':') && r.split(':')[0] !== r.split(':')[1] ? `<mergeCell ref="${r}"/>` : '';
+    });
+    // Column widths and styles, one per kept column.
+    outSheet = outSheet.replace(/<cols>([\s\S]*?)<\/cols>/, (_m, inner: string) => {
+      const defs = [...inner.matchAll(/<col\b[^>]*\/>/g)].map((d) => d[0]);
+      const out = keptCols.map((c, i) => {
+        const d = defs.find((x) => Number(attr(x, 'min')) <= c && c <= Number(attr(x, 'max')));
+        return d ? d.replace(/\smin="\d+"/, ` min="${i + 1}"`).replace(/\smax="\d+"/, ` max="${i + 1}"`) : '';
+      }).join('');
+      return out ? `<cols>${out}</cols>` : '';
+    });
+    // Validations and conditional formats follow their cells.
+    const sq = (list: string) => list.split(/\s+/).map(remapRange).filter(Boolean).join(' ');
+    outSheet = outSheet.replace(/<dataValidation\b[^>]*?sqref="([^"]*)"[^>]*?(?:\/>|>[\s\S]*?<\/dataValidation>)/g,
+      (m, list: string) => { const n = sq(list); return n ? m.replace(`sqref="${list}"`, `sqref="${n}"`) : ''; })
+      .replace(/<dataValidations\b[^>]*>([\s\S]*?)<\/dataValidations>/, (m, inner: string) => {
+        const n = (inner.match(/<dataValidation\b/g) ?? []).length;
+        return n ? m.replace(/count="\d+"/, `count="${n}"`) : '';
+      })
+      .replace(/<conditionalFormatting\b[^>]*?sqref="([^"]*)"[^>]*>[\s\S]*?<\/conditionalFormatting>/g,
+        (m, list: string) => { const n = sq(list); return n ? m.replace(`sqref="${list}"`, `sqref="${n}"`) : ''; });
+  }
   outSheet = outSheet.replace(/<mergeCells count="\d+">([\s\S]*?)<\/mergeCells>/, (_m, inner: string) => {
     const n = (inner.match(/<mergeCell\b/g) ?? []).length;
     return n ? `<mergeCells count="${n}">${inner}</mergeCells>` : '';
@@ -295,6 +359,24 @@ export async function fillXlsxTemplate(
   // would point at the wrong ones, so it goes and Excel rebuilds it.
   const out = new Map(parts);
   out.set(sheetPath, enc(outSheet));
+  if (keptCols) {
+    // The print area names the template's old width.
+    out.set('xl/workbook.xml', enc(workbook.replace(/<definedName\b[^>]*name="_xlnm\.Print_Area"[^>]*>[\s\S]*?<\/definedName>/g, '')));
+    // A picture anchored to a column moves with it (0-based in a drawing).
+    const relsPath = sheetPath.replace(/([^/]+)$/, '_rels/$1.rels');
+    const sheetRels = read(relsPath) ?? '';
+    for (const m of sheetRels.matchAll(/<Relationship\b[^>]*drawing[^>]*\/>/g)) {
+      const t = attr(m[0], 'Target') ?? '';
+      const dp = t.startsWith('/') ? t.slice(1) : `xl/${t.replace(/^\.\.\//, '')}`;
+      const dx = read(dp);
+      if (!dx) continue;
+      out.set(dp, enc(dx.replace(/<xdr:col>(\d+)<\/xdr:col>/g, (_x, n: string) => {
+        const c = Number(n) + 1;
+        const k = keptCols.find((v) => v >= c) ?? keptCols[keptCols.length - 1];
+        return `<xdr:col>${newCol(k) - 1}</xdr:col>`;
+      })));
+    }
+  }
   if (styles) out.set('xl/styles.xml', enc(styles));
   if (out.has('xl/calcChain.xml')) {
     out.delete('xl/calcChain.xml');

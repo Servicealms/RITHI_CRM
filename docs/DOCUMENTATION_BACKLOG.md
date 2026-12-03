@@ -23,6 +23,11 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.360 — DCCR: Excel of the R/SER/35 view, chosen columns only (2026-12-03)
+- The user: "Give download in Excel format for R/SER/35 View.. Only the selected Columns in the template format". Button "⭳ Excel — R/SER/35 view (n columns)": reads the whole filtered register (as Export DCCR), keeps the columns visible in the table (DataTable `onVisibleColumns`; `r35_<key>` -> export key).
+- `fillXlsxTemplate(..., { only })`: keeps the template columns whose field is chosen (template order), removes the rest incl. unmatched headings, moves cells/widths left; merges shrink to kept columns (dropped when nothing or one cell is left); dataValidation / conditionalFormatting sqref remapped or dropped; drawing anchors moved; Print_Area defined name removed. Refuses when no chosen column is in the template. No template -> plain .xlsx of the chosen columns in view order. `check:xlsx-template` covers it.
+- Write up: handbook (DCCR export), FRS/OQ for the export.
+
 ## v0.10.359 — DCCR records hidden in Audit Mode (2026-12-03)
 - 0524: `dccr_audit_hidden(ucn pk, hidden_by, hidden_at)`; read only while Audit Mode is OFF and with `review.audit_hide`; written only by `set_dccr_audit_hidden(ucns[], hidden)` (definer; needs the key; refused while Audit Mode is ON; returns rows changed). `dccr_audit_hidden_ucns()` (definer) = the marked UCNs while Audit Mode is ON, '{}' while off; `dccr_calls` (0397) leaves them out (`ucn <> all(...)`, an InitPlan), so field_call_review / _summary / export / counts all drop them during an audit. Known exposure: during an audit a signed-in user calling the RPC directly gets the UCN list (numbers only). `_status` row 424; suite `dccr_hidden_in_audit_mode_test`.
 - UI (DailyCallReview): with the key and Audit Mode off, every row tickable; bulk bar "🙈 Hide selected in Audit Mode", "Show in Audit Mode again"; Review 2 bulk takes only eligible of the ticked (count shown); 🙈 beside the UCN; toolbar toggle to show only marked (of loaded rows). All of it absent while Audit Mode is on. Key on the DCCR row of PERM_TREE; nobody but Admin holds it until ticked.

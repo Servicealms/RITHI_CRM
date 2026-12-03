@@ -26,6 +26,8 @@ export async function exportThroughTemplate(opts: {
   rows: Record<string, unknown>[];
   /** File name stem, e.g. "R-SER-050 Field Failure Register". */
   name: string;
+  /** Keep only these fields' columns (the view's chosen columns). */
+  only?: TemplateField[];
   fallback: () => void | Promise<void>;
 }): Promise<TemplateExportOutcome> {
   let t: Awaited<ReturnType<typeof activeExportTemplate>> = null;
@@ -41,7 +43,7 @@ export async function exportThroughTemplate(opts: {
     };
   }
   try {
-    const r = await fillXlsxTemplate(base64Bytes(t.content), opts.fields, opts.rows);
+    const r = await fillXlsxTemplate(base64Bytes(t.content), opts.fields, opts.rows, { only: opts.only });
     const ext = /\.xlsm$/i.test(t.file_name) ? 'xlsm' : 'xlsx';
     download(`${opts.name} ${todayLocal()}.${ext}`, r.bytes,
       ext === 'xlsm' ? 'application/vnd.ms-excel.sheet.macroEnabled.12'
