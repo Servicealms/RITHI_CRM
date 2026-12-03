@@ -23,6 +23,10 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.366 — A call taken out of every register: excluded_calls (2026-12-03)
+- The user: "Remove "26H13F0011" and add it in a Different database.." -- answered: everywhere, a new separate table, reason "Missing information". 0528: `excluded_calls` (ucn, register, reason, rows moved, by, at) + `excluded_call_rows` (source table + `to_jsonb` of each row). `exclude_call(ucn, reason)` copies then deletes every row carrying the UCN in 20 call-scoped tables (registers, visits, DCCR / Call Report reviews, request, feedback, vigilance, suggestions, audit-hide, visit-date reads/crops, warranty start, Call History, DCCR History); HELD BACK whole if spares, FFR or indoor job carry it. Owner only (no API role); RLS on, no policy. Run once in the migration; `_status.sql` row 428; `excluded_calls_test`.
+- Write up: handbook (how a call is taken out), BACKLOG (no screen for excluded calls; put back by hand from excluded_call_rows).
+
 ## v0.10.365 — DCCR register: Reset filters (2026-12-03)
 - The user: "Add reset filters". Button at the end of the register's filter bar: from = yearStartISO(), every other filter and the search cleared; disabled while nothing differs. Table column settings untouched.
 - Write up: handbook (DCCR filters).

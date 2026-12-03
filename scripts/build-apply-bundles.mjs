@@ -1843,7 +1843,10 @@ const MODULES = {
             // A file gone from Drive leaves the list (0522).
             '0522_drive_gone_files_removed.sql',
             // Every FFR as a PDF in Drive (0523): read policy is has_a_profile() (0464).
-            '0523_ffr_pdfs.sql'],
+            '0523_ffr_pdfs.sql',
+            // A call taken out of every register into excluded_calls /
+            // excluded_call_rows, by exclude_call() -- owner only (0528).
+            '0528_excluded_calls.sql'],
   },
 };
 
