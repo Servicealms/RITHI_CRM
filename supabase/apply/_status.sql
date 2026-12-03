@@ -2629,7 +2629,13 @@ with checks(sort_order, bundle, provides, present) as (
                        where c.oid = to_regclass('public.field_call_review_summary')), false)),
     (427, 'The DCCR CALL STATUS reads Unattended, not Registered', 'call_status on field_call_review and field_call_review_summary reads Unattended for a call whose status is Registered -- logged, no visit filed (0527, the user 2026-12-03: "There is something called as Registered in call status, change that to Unattended"). NO means the register and its Call Status filter still show Registered. Restore: daily_review.sql (0527)',
         coalesce(position('registered' in pg_get_viewdef(to_regclass('public.field_call_review'))) > 0, false)
-        and coalesce(position('registered' in pg_get_viewdef(to_regclass('public.field_call_review_summary'))) > 0, false))
+        and coalesce(position('registered' in pg_get_viewdef(to_regclass('public.field_call_review_summary'))) > 0, false)),
+    (428, 'A call can be taken out of every register into a separate table', 'excluded_calls, excluded_call_rows and exclude_call() (0528, the user 2026-12-03: "Remove 26H13F0011 and add it in a Different database"): the call and every row carrying its UCN moved, as they were, into excluded_call_rows; a call with spares, an FFR or an indoor job is held back whole; no API role can run it or read the tables. NO means the call is still in the registers. Restore: lockdown.sql (0528)',
+        to_regclass('public.excluded_calls') is not null
+        and to_regclass('public.excluded_call_rows') is not null
+        and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.excluded_calls')), false)
+        and to_regprocedure('public.exclude_call(text, text)') is not null
+        and not has_function_privilege('authenticated', 'public.exclude_call(text, text)', 'execute'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

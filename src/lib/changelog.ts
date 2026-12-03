@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.366',
+    date: '2026-12-03',
+    title: 'Call 26H13F0011 taken out of every register',
+    changes: [
+      'Call 26H13F0011 (reason: missing information) is removed from every register, count, filter and export, and kept whole in a separate table (Excluded Calls) with every record that carried its UCN, so nothing is lost. A call with spares, an FFR or an indoor job would be held back and left as it is.',
+    ],
+  },
+  {
     version: '0.10.365',
     date: '2026-12-03',
     title: 'Daily Complaint Review Register: Reset filters',
