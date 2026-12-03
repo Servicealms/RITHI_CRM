@@ -316,6 +316,10 @@ export const FUNCTIONAL_ACTIONS: ActionDef[] = [
   // each asked for by the database as well as the screen (0302-0307). Nobody
   // but Admin holds any on the day they arrive: an administrator ticks them.
   { group: 'Calls', key: 'review.correct_date', label: 'Correct the date a review was completed' },
+  // DCCR RECORDS LEFT OUT WHILE AUDIT MODE IS ON (0524; the user, 2026-12-03).
+  // Marking and unmarking happen only while Audit Mode is OFF; during an audit
+  // the option, and the marked records, are not shown.
+  { group: 'Calls', key: 'review.audit_hide', label: 'Hide DCCR records in Audit Mode (select and hide)' },
   // A SECOND review, on the REPORT rather than the failure -- so a separate
   // right. Somebody who completes the DCCR is not thereby entitled to sign off
   // that a closed call's report stands, and the two are held by different
@@ -765,7 +769,7 @@ export const PERM_TREE: PermHeader[] = [
     { path: '/part-search', label: 'Part Search', actions: [] },
   ] },
   { title: 'Quality & Analytics', pages: [
-    { path: '/daily-review', label: 'Daily Complaint Review Register (R/SER/35)', actions: ['review.edit', 'review.auto', 'review.correct_date', 'ffr.manage'] },
+    { path: '/daily-review', label: 'Daily Complaint Review Register (R/SER/35)', actions: ['review.edit', 'review.auto', 'review.correct_date', 'review.audit_hide', 'ffr.manage'] },
     { path: '/failure-report', label: 'Field Failure Register (R/SER/050)', actions: ['ffr.view', 'ffr.manage', 'bulk.upload'] },
     // MOVED HERE FROM OVERVIEW WITH THE MENU (the user, 2026-09-15). The
     // header follows the menu because that is where an administrator looks

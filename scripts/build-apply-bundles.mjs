@@ -626,7 +626,9 @@ const MODULES = {
             // The raiser's signature on every print of an FFR (0516).
             '0516_ffr_raiser_signature.sql',
             // ...and on imported FFRs, found by the raiser's name (0521).
-            '0521_ffr_signature_old_records.sql'],
+            '0521_ffr_signature_old_records.sql',
+            // DCCR records marked to be left out while Audit Mode is on (0524).
+            '0524_dccr_hidden_in_audit_mode.sql'],
   },
   notifications: {
     title: 'Notifications',

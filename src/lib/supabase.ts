@@ -8405,3 +8405,24 @@ export async function setFfrPdfFolder(link: string): Promise<{ ok: boolean; erro
   if (error) return { ok: false, error: errMsg(error) };
   return (data ?? []).length ? { ok: true } : { ok: false, error: 'Nothing was saved -- changing this needs the Admin config permission.' };
 }
+
+// ---- DCCR records hidden while Audit Mode is on (0524) ----------------------
+// The list is readable only while Audit Mode is OFF and only with
+// review.audit_hide; during an audit it reads empty (and the records are left
+// out of every DCCR view by the database itself).
+export async function listDccrAuditHidden(): Promise<string[]> {
+  const c = getSupabase(); if (!c) return [];
+  const out: string[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await c.from('dccr_audit_hidden').select('ucn').order('ucn').range(from, from + 999);
+    if (error) throw new Error(errMsg(error));
+    out.push(...(data ?? []).map((r) => String((r as { ucn: string }).ucn)));
+    if ((data ?? []).length < 1000) break;
+  }
+  return out;
+}
+export async function setDccrAuditHidden(ucns: string[], hidden: boolean): Promise<{ ok: boolean; changed?: number; error?: string }> {
+  const { data, error } = await must().rpc('set_dccr_audit_hidden', { p_ucns: ucns, p_hidden: hidden });
+  if (error) return { ok: false, error: errMsg(error) };
+  return { ok: true, changed: Number(data ?? 0) };
+}

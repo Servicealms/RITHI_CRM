@@ -23,6 +23,11 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.359 — DCCR records hidden in Audit Mode (2026-12-03)
+- 0524: `dccr_audit_hidden(ucn pk, hidden_by, hidden_at)`; read only while Audit Mode is OFF and with `review.audit_hide`; written only by `set_dccr_audit_hidden(ucns[], hidden)` (definer; needs the key; refused while Audit Mode is ON; returns rows changed). `dccr_audit_hidden_ucns()` (definer) = the marked UCNs while Audit Mode is ON, '{}' while off; `dccr_calls` (0397) leaves them out (`ucn <> all(...)`, an InitPlan), so field_call_review / _summary / export / counts all drop them during an audit. Known exposure: during an audit a signed-in user calling the RPC directly gets the UCN list (numbers only). `_status` row 424; suite `dccr_hidden_in_audit_mode_test`.
+- UI (DailyCallReview): with the key and Audit Mode off, every row tickable; bulk bar "🙈 Hide selected in Audit Mode", "Show in Audit Mode again"; Review 2 bulk takes only eligible of the ticked (count shown); 🙈 beside the UCN; toolbar toggle to show only marked (of loaded rows). All of it absent while Audit Mode is on. Key on the DCCR row of PERM_TREE; nobody but Admin holds it until ticked.
+- Write up: handbook (DCCR, Audit Mode), FRS/OQ, NAR list (non-auditable), module guide.
+
 ## v0.10.358 — FFR PDFs year-wise (2026-12-03)
 - The user: "i need it year wise", "only 2026". Year = FFR Date's year (`ffrYear`, ISO prefix as written, else parsed; none -> folder itself). CallReg `ffrpdfsave` takes `year`: finds/creates subfolder `<year>` in the configured folder; replace/bin limited to the folder itself or that subfolder. Admin Config card: Year picker (default 2026, years present + All years); counts and Sync are for that year only. Raise/edit auto-save puts the PDF in its year's subfolder. Needs a CallReg redeploy.
 - Write up with v0.10.357.

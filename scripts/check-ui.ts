@@ -1186,10 +1186,16 @@ console.log('\n-- Review 2 in bulk, except inside the first year --');
   eq('the reason names the first year', /first year/.test(bulkReview2Block({ age_days: 100 })), true);
 
   const dccr = readFileSync(`${process.cwd()}/src/modules/DailyCallReview.tsx`, 'utf8');
-  eq('only eligible rows can be ticked',
-    /const ok = new Set\(eligible\.map\(\(r\) => r\.ucn\)\);/.test(dccr), true);
+  // Since 0524 any call can be TICKED to be hidden in Audit Mode, so the rule
+  // lives at the button: Review 2 in bulk takes only the eligible ones, and
+  // without the Hide option nothing else can be ticked at all.
+  eq('only eligible rows go to the bulk Review 2',
+    /const r2 = ids\.filter\(\(u\) => eligibleSet\.has\(u\)\);/.test(dccr)
+      && /mayAuditHide \? new Set\(next\) : new Set\(\[\.\.\.next\]\.filter\(\(u\) => eligibleSet\.has\(u\)\)\)/.test(dccr), true);
   eq('the bulk button opens a confirmation, it does not act',
-    /onClick=\{\(\) => setConfirmBulk\(ids\)\}/.test(dccr), true);
+    /onClick=\{\(\) => setConfirmBulk\(r2\)\}/.test(dccr), true);
+  eq('the Hide in Audit Mode option is not offered while Audit Mode is on',
+    /const mayAuditHide = live && !auditOn && can\('review\.audit_hide'\);/.test(dccr), true);
   // SAID, NOT HIDDEN: a count of what the button will not take answers "why
   // is it not all of them?" where the question is asked.
   // WHERE THE WORK IS. It shipped on the Review Register only and the first
