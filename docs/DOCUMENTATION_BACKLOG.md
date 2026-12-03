@@ -23,6 +23,10 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.363 — DCCR register: Call Status filter, Current Call Status filter removed (2026-12-03)
+- The user: "Add a filter for the CALL STATUS column too, Remove Current Call Status". 0526 appends `call_status` = coalesce(nullif(last_status,''), nullif(status,''), '') -- the CALL STATUS column's rule -- and 'Cancelled' when cancelled_at is set ("Cancelled is not coming in Call Status"); `toExportRow` takes the view's `call_status` -- to field_call_review and field_call_review_summary; `ReviewFilter.callStatus` -> `call_status =`; choices from `reviewPickLists().callStatuses`; `_status.sql` row 426. The open_state filter is gone from the screen (`callState` stays in ReviewFilter for the To be Reviewed tab's Solved).
+- Write up: handbook (DCCR filters), FRS for the filters.
+
 ## v0.10.362 — DCCR register: Call Type and Current Call Status filters (2026-12-03)
 - The user: "Add Call Type Filter, Add Current Call Status Filter". `ReviewFilter.callType` -> `call_type =` on both reads; 0525 appends `call_type` to `field_call_review_summary` (the counters / pick-lists read it), `_status.sql` row 425. Choices from `reviewPickLists().callTypes`. The existing open_state filter relabelled "Current Call Status" (it is the CURRENT CALL STATUS column's value); the CALL STATUS column (latest visit status) has no filter.
 - Write up: handbook (DCCR filters), FRS for the filters.

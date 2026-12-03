@@ -35,3 +35,15 @@ select 'open_state is generated: ' || is_generated as t from information_schema.
 select 'views reading it: ' || count(*)::text as t from pg_class
  where relname in ('calls','field_call_review','field_call_review_summary','pending_calls',
                    'call_state','call_report','consumption_report','solved_without_report');
+
+\echo '--- the DCCR CALL STATUS column reads Cancelled for a call cancelled in RITHI (0526)'
+insert into public.field_calls (ucn, call_type, party_name, product_name, complaint_date, last_status, last_visit_at)
+values ('26T01F0002', 'FIELD', 'HOSP', 'VEGA', current_date, 'Unsolved', now());
+select 'before cancelling, CALL STATUS is ' || call_status as t from public.field_call_review where ucn = '26T01F0002';
+update public.field_calls set cancelled_at = now() where ucn = '26T01F0002';
+select 'cancelled: register ' || r.call_status || ', summary ' || s.call_status as t
+  from public.field_call_review r join public.field_call_review_summary s using (ucn) where r.ucn = '26T01F0002';
+select 'the filter finds it: ' || count(*)::text as t from public.field_call_review_summary
+ where call_status = 'Cancelled' and ucn = '26T01F0002';
+update public.field_calls set cancelled_at = null where ucn = '26T01F0002';
+select 'restored: CALL STATUS is ' || call_status as t from public.field_call_review where ucn = '26T01F0002';

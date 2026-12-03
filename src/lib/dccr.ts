@@ -221,6 +221,9 @@ export interface ReviewRow extends Record<string, unknown> {
   open_state: string;
   last_status: string;
   last_visit_at: string | null;
+  // The CALL STATUS column as the database reads it (0526): the latest
+  // visit's status, else the call's, and Cancelled for a cancelled call.
+  call_status?: string | null;
   // The imported register's values, else the call's registrant email and
   // registration date (0344).
   dccr_updated_by?: string | null;
@@ -497,7 +500,9 @@ export function toExportRow(r: ReviewRow, index: number): Record<string, unknown
     complaint_reported: r.complaint_reported ?? '',
     item_status: r.item_status ?? '',
     allocated_to: r.allocated_to ?? '',
-    call_status: r.last_status || r.status || '',
+    // The view's own value (0526) where it has one, so the column, the
+    // export and the Call Status filter agree -- Cancelled included.
+    call_status: r.call_status ?? (r.last_status || r.status || ''),
     // Not blank: the register already carries this one, and a column left empty
     // where the data is in hand is a loss, not a placeholder.
     pending_reason: r.pending_reason ?? '',

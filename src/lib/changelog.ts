@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.363',
+    date: '2026-12-03',
+    title: 'Daily Complaint Review Register: Call Status filter',
+    changes: [
+      'A Call Status filter on the register, for its CALL STATUS column (the status of the latest visit). Its list is every call status in the register; the rows, the stage counts and the exports all follow it.',
+      'A cancelled call reads Cancelled in the CALL STATUS column, its exports and the filter.',
+      'The Current Call Status filter is removed.',
+    ],
+  },
+  {
     version: '0.10.362',
     date: '2026-12-03',
     title: 'Daily Complaint Review Register: Call Type and Current Call Status filters',

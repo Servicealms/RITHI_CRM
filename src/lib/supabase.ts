@@ -3520,6 +3520,7 @@ export interface ReviewFilter {
   statuses?: string[];
   callState?: string;     // open_state — where the CALL has got to
   callType?: string;      // call_type (0525: the summary carries it too)
+  callStatus?: string;    // call_status (0526) -- the register's CALL STATUS column
   product?: string;
   engineer?: string;
   effectOnly?: boolean;   // Any Potential Effect = YES
@@ -3540,6 +3541,7 @@ function applyReviewFilter<T extends { eq: (c: string, v: never) => T; gte: (c: 
   // with its own header.
   if (f.callState) q = q.eq('open_state', f.callState as never);
   if (f.callType) q = q.eq('call_type', f.callType as never);
+  if (f.callStatus) q = q.eq('call_status', f.callStatus as never);
   if (f.product) q = q.eq('product_name', f.product as never);
   if (f.engineer) q = q.eq('allocated_to', f.engineer as never);
   if (f.effectOnly) q = q.eq('any_potential_effect', 'YES' as never);
@@ -3622,14 +3624,15 @@ export async function countCallReviews(
 // The register's Product and Engineer boxes. Read from the whole register
 // (the summary view, which has no per-call lookups) rather than from whatever
 // page is loaded, so a product only used last year is still selectable.
-export async function reviewPickLists(): Promise<{ products: string[]; engineers: string[]; callTypes: string[] }> {
+export async function reviewPickLists(): Promise<{ products: string[]; engineers: string[]; callTypes: string[]; callStatuses: string[] }> {
   const PAGE = 1000;
   const products = new Set<string>(); const engineers = new Set<string>(); const callTypes = new Set<string>();
+  const callStatuses = new Set<string>();
   for (let from = 0; from < 40000; from += PAGE) {
     const { data, error } = await must().from('field_call_review_summary')
       // Ordered by the two values it keeps (finding 8) — see distinctColumn.
-      // call_type (0525) last; the id tiebreaker keeps the pages from overlapping.
-      .select('product_name,allocated_to,call_type').order('product_name', { ascending: true, nullsFirst: false }).order('allocated_to', { ascending: true, nullsFirst: false }).order('id', { ascending: true }).range(from, from + PAGE - 1);
+      // call_type (0525) and call_status (0526); the id tiebreaker keeps the pages from overlapping.
+      .select('product_name,allocated_to,call_type,call_status').order('product_name', { ascending: true, nullsFirst: false }).order('allocated_to', { ascending: true, nullsFirst: false }).order('id', { ascending: true }).range(from, from + PAGE - 1);
     if (error) throw new Error(errMsg(error));
     const rows = data ?? [];
     rows.forEach((r) => {
@@ -3639,10 +3642,13 @@ export async function reviewPickLists(): Promise<{ products: string[]; engineers
       if (e) engineers.add(e);
       const t = String((r as Record<string, unknown>).call_type ?? '').trim();
       if (t) callTypes.add(t);
+      // Kept as the view holds it, not trimmed: the filter is an equality.
+      const cs = String((r as Record<string, unknown>).call_status ?? '');
+      if (cs.trim()) callStatuses.add(cs);
     });
     if (rows.length < PAGE) break;
   }
-  return { products: [...products].sort(), engineers: [...engineers].sort(), callTypes: [...callTypes].sort() };
+  return { products: [...products].sort(), engineers: [...engineers].sort(), callTypes: [...callTypes].sort(), callStatuses: [...callStatuses].sort() };
 }
 
 // One call's review, upserted: the row is created the first time a stage is
