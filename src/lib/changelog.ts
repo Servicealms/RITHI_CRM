@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.361',
+    date: '2026-12-03',
+    title: 'Daily Complaint Review Register: oldest call first, loaded in full',
+    changes: [
+      'The register lists calls by Call Date, oldest first (Sl. NO counts in that order), and loads every call matching the filters by itself — no Load more. The count shows "+" while it is still loading. The DCCR exports follow the same order.',
+    ],
+  },
+  {
     version: '0.10.360',
     date: '2026-12-03',
     title: 'Excel download of the R/SER/35 view, with only the columns shown',
