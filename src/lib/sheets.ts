@@ -537,7 +537,8 @@ export async function uploadToDrive(file: File, prefix = '', folder?: DriveFolde
 // The folder is the one set on Admin Config -- the script reads it, the app
 // cannot name another. Sharing is not touched. `replaceId` is the file an
 // earlier save made: it goes to the bin when it is in that folder, so an edited
-// report replaces its PDF rather than adding a second.
+// report replaces its PDF rather than adding a second. `year` puts it in that
+// year's subfolder (made when first needed).
 // ---------------------------------------------------------------------------
 export function bytesToBase64(bytes: Uint8Array): string {
   let bin = '';
@@ -551,7 +552,7 @@ export function driveFileIdOf(url: string): string {
   return m ? m[1] : '';
 }
 
-export async function saveFfrPdfToDrive(bytes: Uint8Array, filename: string, replaceId = ''): Promise<{ ok: boolean; url?: string; fileId?: string; error?: string }> {
+export async function saveFfrPdfToDrive(bytes: Uint8Array, filename: string, replaceId = '', year = ''): Promise<{ ok: boolean; url?: string; fileId?: string; error?: string }> {
   const base = getSheetsUrl();
   if (!base) return { ok: false, error: 'No Google Sheet URL configured.' };
   const ref = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -559,7 +560,7 @@ export async function saveFfrPdfToDrive(bytes: Uint8Array, filename: string, rep
     await fetch(base, {
       method: 'POST',
       mode: 'no-cors',
-      body: JSON.stringify({ action: 'ffrpdfsave', ref, filename, replaceId, dataBase64: bytesToBase64(bytes) }),
+      body: JSON.stringify({ action: 'ffrpdfsave', ref, filename, replaceId, year, dataBase64: bytesToBase64(bytes) }),
       redirect: 'follow',
     });
   } catch (e) {

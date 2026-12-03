@@ -22,6 +22,17 @@ type Row = Record<string, unknown>;
 
 export interface FfrPdfGroup { ffrNo: string; rows: Row[]; updatedAt: string | null }
 
+/** THE FFR'S YEAR, from its FFR Date (the user, 2026-12-03: "i need it year
+ *  wise ... only 2026"): the year subfolder it is saved in, and what the Sync's
+ *  Year picker selects. '' when the date cannot be read. */
+export function ffrYear(g: FfrPdfGroup): string {
+  const d = String(g.rows[0]?.ffr_date ?? '').trim();
+  const iso = /^(\d{4})-\d{2}-\d{2}/.exec(d);
+  if (iso) return iso[1];
+  const t = Date.parse(d);
+  return Number.isFinite(t) ? String(new Date(t).getFullYear()) : '';
+}
+
 const uniq = (xs: string[]) => [...new Set(xs.map((x) => x.trim()).filter(Boolean))];
 
 /** The register's rows, one group per FFR number, newest change per group. */
@@ -63,7 +74,7 @@ export interface FfrPdfDeps {
   signatureOf: (ffrNo: string) => Promise<string | null>;
   logo: Uint8Array | null;
   logoType: 'jpeg' | 'png';
-  save: (bytes: Uint8Array, name: string, replaceId: string) => Promise<{ ok: boolean; url?: string; fileId?: string; error?: string }>;
+  save: (bytes: Uint8Array, name: string, replaceId: string, year: string) => Promise<{ ok: boolean; url?: string; fileId?: string; error?: string }>;
   record: (ffrNo: string, fileId: string, url: string, sourceUpdatedAt: string | null) => Promise<{ ok: boolean; error?: string }>;
 }
 
@@ -72,7 +83,7 @@ export async function saveOneFfrPdf(g: FfrPdfGroup, pdf: FfrPdf | undefined, d: 
   const fields = ffrGroupFields(g);
   const signature = (await d.signatureOf(g.ffrNo).catch(() => null)) ?? '';
   const bytes = buildFfrPdf(fields, { logo: d.logo, logoType: d.logoType, signature: signature || undefined });
-  const saved = await d.save(bytes, ffrPdfName(fields), pdf?.file_id ?? '');
+  const saved = await d.save(bytes, ffrPdfName(fields), pdf?.file_id ?? '', ffrYear(g));
   if (!saved.ok || !saved.url) return { ok: false, error: saved.error ?? 'not saved' };
   const rec = await d.record(g.ffrNo, saved.fileId ?? '', saved.url, g.updatedAt);
   if (!rec.ok) return { ok: false, error: `saved to Drive, but the link was not recorded: ${rec.error}` };
