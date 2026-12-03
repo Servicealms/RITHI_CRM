@@ -23,6 +23,10 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.368 — FFR: CAPA tag on the Desk (2026-12-03)
+- The user (screenshots of the Desk and of the R/SER/050 view): the tag was only in the Table's Full view. Added to the Desk list and the report heading (`FieldFailureDesk` takes `capaNone`). Not in the R/SER/050 view ("Dont add this tag to R/SER/050 view alone").
+- Write up: handbook (FFR Desk).
+
 ## v0.10.367 — FFR register: CAPA tag on the FFR No (2026-12-03)
 - The user: "If there is a CAPA linked to the FFR, then Add a Small Tag - CAPA to the FFR NO". `ffrHasCapa(r, noneLabel)` in ffr.ts: CAPA NO not blank and not a "none" word (NA, N/A, -, No, Nil, None, Not Required, CAPA Not Required) nor the Admin Config label (0494). Register column only; exports, print and PDF unchanged. `check:ffr-pdf` covers the rule.
 - Write up: handbook (FFR register).

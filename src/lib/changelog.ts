@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.368',
+    date: '2026-12-03',
+    title: 'Field Failure Register: CAPA tag on the Desk too',
+    changes: [
+      'The CAPA tag beside the FFR No now also shows on the Desk — in the list on the left and on the report\'s heading. In the Table it shows in the Full view; the R/SER/050 view keeps the template\'s own layout, without the tag.',
+    ],
+  },
+  {
     version: '0.10.367',
     date: '2026-12-03',
     title: 'Field Failure Register: CAPA tag on the FFR No',

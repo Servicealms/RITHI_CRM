@@ -29,7 +29,7 @@ import { Ucn } from '../lib/callstate';
 import { useCallStates, callStateFor } from '../lib/callstates';
 import { reportHistory, consumptionForCall, ffrCallContext } from '../lib/supabase';
 import { fmtLongDate } from '../lib/format';
-import { FFR_COLUMNS, FFR_LIVE_COLUMNS, ffrEffectWithdrawn, ffrDueForReview } from '../lib/ffr';
+import { FFR_COLUMNS, FFR_LIVE_COLUMNS, ffrEffectWithdrawn, ffrDueForReview, ffrHasCapa } from '../lib/ffr';
 import './dccr.css';
 import './callreview.css';
 
@@ -40,14 +40,21 @@ const DATE_KEYS = new Set(['ffr_date', 'crn_date', 'installation_date', 'call_so
 
 const WIDTHS_KEY = 'rithi.ffr.desk.widths';
 
-export function FieldFailureDesk({ rows, busy, onEdit }: {
+export function FieldFailureDesk({ rows, busy, onEdit, capaNone = '' }: {
   rows: Row[];
   busy: boolean;
+  /** The Admin Config "no CAPA" words (0494), so they get no CAPA tag. */
+  capaNone?: string;
   /** Opening the report for editing stays the register's job — the desk shows
    *  and the drawer writes, so there is one save path rather than two. */
   onEdit: (r: Row) => void;
 }) {
   const navigate = useNavigate();
+  // The small CAPA tag beside an FFR No whose CAPA NO holds a number (the
+  // user, 2026-12-03) -- on the desk as on the table.
+  const capaTag = (r: Row) => ffrHasCapa(r, capaNone) && (
+    <span className="badge badge-info" style={{ marginLeft: 6, fontSize: 10, padding: '0 5px' }}
+          title={`CAPA linked: ${String(r.capa_no ?? '')}`}>CAPA</span>);
   const [q, setQ] = useState('');
   const [only, setOnly] = useState<'all' | 'open' | 'due'>('all');
   const [sel, setSel] = useState('');
@@ -178,7 +185,7 @@ export function FieldFailureDesk({ rows, busy, onEdit }: {
                 <li key={r.id}>
                   <button className={`cr-item ${sel === no ? 'cr-item-on' : ''}`} onClick={() => setSel(no)}>
                     <div className="cr-item-top">
-                      <b>{no}</b>
+                      <span><b>{no}</b>{capaTag(r)}</span>
                       {g(r, 'ffr_status') === 'Open'
                         ? <span className="cr-flag">Open</span>
                         : <span className="cr-flag cr-flag-done">✓ {g(r, 'ffr_status')}</span>}
@@ -210,7 +217,7 @@ export function FieldFailureDesk({ rows, busy, onEdit }: {
                   they could be off-screen entirely. */}
               <div className="cr-h ffr-h-actions">
                 <div className="ffr-h-id">
-                  <b>{g(current, 'ffr_no')}</b>
+                  <b>{g(current, 'ffr_no')}</b>{capaTag(current)}
                   <Ucn ucn={current.ucn} state={callStateFor(current.ucn)} />
                 </div>
                 <div className="cr-btns">
