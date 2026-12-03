@@ -8365,3 +8365,43 @@ export async function exportTemplateContent(id: number): Promise<string> {
   if (error) throw new Error(errMsg(error));
   return String(data?.content ?? '');
 }
+
+// ---- FFR PDFs in Drive (0523) ------------------------------------------------
+// One PDF per FFR number, saved by the CallReg script into the folder set on
+// Admin Config; this table remembers the file and when the report was last
+// changed at the moment it was made, so a Sync makes only what is missing or
+// out of date.
+export interface FfrPdf { ffr_no: string; file_id: string; url: string; saved_at: string; source_updated_at: string | null }
+export const FFR_PDF_FOLDER_KEY = 'ffr_pdf_folder';
+export async function listFfrPdfs(): Promise<FfrPdf[]> {
+  const c = getSupabase(); if (!c) return [];
+  const out: FfrPdf[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await c.from('ffr_pdfs').select('ffr_no,file_id,url,saved_at,source_updated_at')
+      .order('ffr_no').range(from, from + 999);
+    if (error) throw new Error(errMsg(error));
+    out.push(...((data ?? []) as FfrPdf[]));
+    if ((data ?? []).length < 1000) break;
+  }
+  return out;
+}
+export async function recordFfrPdf(ffrNo: string, fileId: string, url: string, sourceUpdatedAt: string | null): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await must().rpc('ffr_pdf_saved', {
+    p_ffr_no: ffrNo, p_file_id: fileId, p_url: url, p_source_updated_at: sourceUpdatedAt,
+  });
+  return error ? { ok: false, error: errMsg(error) } : { ok: true };
+}
+export async function getFfrPdfFolder(): Promise<string> {
+  const { data, error } = await must().from('app_settings').select('value').eq('key', FFR_PDF_FOLDER_KEY).maybeSingle();
+  if (error) throw new Error(errMsg(error));
+  return String((data as { value?: string } | null)?.value ?? '');
+}
+export async function setFfrPdfFolder(link: string): Promise<{ ok: boolean; error?: string }> {
+  // Asks for the row back: a write row-level security refuses succeeds with
+  // nothing written, and must not read as saved (finding 48).
+  const { data, error } = await must().from('app_settings')
+    .upsert([{ key: FFR_PDF_FOLDER_KEY, value: link.trim(), updated_at: new Date().toISOString() }], { onConflict: 'key' })
+    .select('key');
+  if (error) return { ok: false, error: errMsg(error) };
+  return (data ?? []).length ? { ok: true } : { ok: false, error: 'Nothing was saved -- changing this needs the Admin config permission.' };
+}

@@ -1,7 +1,7 @@
 {
   "name": "rithi-crm-field-service",
   "private": true,
-  "version": "0.10.356",
+  "version": "0.10.357",
   "type": "module",
   "description": "RITHI CRM - Field Service Module POC (Medical Domain)",
   "scripts": {
@@ -12,6 +12,7 @@
     "docs:reqs": "esbuild scripts/requirements-doc.ts --bundle --platform=node --format=esm --define:import.meta.env={} --outfile=node_modules/.cache/requirements-doc.mjs --log-level=error && node node_modules/.cache/requirements-doc.mjs > docs/REQUIREMENTS.md",
     "check:reportcrop": "esbuild scripts/check-report-crop.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/check-report-crop.mjs --log-level=error && node node_modules/.cache/check-report-crop.mjs",
     "check:mapping": "esbuild scripts/check-report-mapping.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/check-report-mapping.mjs --log-level=error && node node_modules/.cache/check-report-mapping.mjs",
+    "check:ffr-pdf": "esbuild scripts/check-ffr-pdf.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/check-ffr-pdf.mjs --log-level=error && node node_modules/.cache/check-ffr-pdf.mjs",
     "check:xlsx-template": "esbuild scripts/check-xlsx-template.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/check-xlsx-template.mjs --log-level=error && node node_modules/.cache/check-xlsx-template.mjs",
     "check:uploads": "esbuild scripts/check-uploads.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/check-uploads.mjs --log-level=error && node node_modules/.cache/check-uploads.mjs",
     "check:upserts": "node scripts/check-upsert-targets.mjs",
@@ -46,6 +47,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.4",
+    "jspdf": "4.2.1",
     "pdfjs-dist": "^4.10.38",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

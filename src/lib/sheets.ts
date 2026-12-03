@@ -532,6 +532,55 @@ export async function uploadToDrive(file: File, prefix = '', folder?: DriveFolde
 }
 
 // ---------------------------------------------------------------------------
+// SAVE AN FFR PDF INTO THE FFR FOLDER (0523, the CallReg action ffrpdfsave).
+//
+// The folder is the one set on Admin Config -- the script reads it, the app
+// cannot name another. Sharing is not touched. `replaceId` is the file an
+// earlier save made: it goes to the bin when it is in that folder, so an edited
+// report replaces its PDF rather than adding a second.
+// ---------------------------------------------------------------------------
+export function bytesToBase64(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/** The id inside a Drive file link (…/file/d/<id>/…, ?id=<id>), or ''. */
+export function driveFileIdOf(url: string): string {
+  const m = /\/d\/([a-zA-Z0-9_-]{10,})/.exec(url) || /[?&]id=([a-zA-Z0-9_-]{10,})/.exec(url);
+  return m ? m[1] : '';
+}
+
+export async function saveFfrPdfToDrive(bytes: Uint8Array, filename: string, replaceId = ''): Promise<{ ok: boolean; url?: string; fileId?: string; error?: string }> {
+  const base = getSheetsUrl();
+  if (!base) return { ok: false, error: 'No Google Sheet URL configured.' };
+  const ref = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  try {
+    await fetch(base, {
+      method: 'POST',
+      mode: 'no-cors',
+      body: JSON.stringify({ action: 'ffrpdfsave', ref, filename, replaceId, dataBase64: bytesToBase64(bytes) }),
+      redirect: 'follow',
+    });
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+  for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setTimeout(r, i === 0 ? 1200 : 2000));
+    try {
+      const r = await getJson({ action: 'driveref', ref });
+      if (r.ok && r.url) {
+        const url = String(r.url);
+        // The script answers a failure through the same ref, as "ERROR: …".
+        if (url.startsWith('ERROR:')) return { ok: false, error: url.slice(6).trim() };
+        return { ok: true, url, fileId: driveFileIdOf(url) };
+      }
+    } catch { /* keep polling */ }
+  }
+  return { ok: false, error: 'Not confirmed by the Drive script -- has CallReg been redeployed with ffrpdfsave?' };
+}
+
+// ---------------------------------------------------------------------------
 // FETCH A DOCUMENT THE APP UPLOADED, through the bridge.
 //
 // The user, 2026-09-08: "my org doesn't allow anyone with link can view". So

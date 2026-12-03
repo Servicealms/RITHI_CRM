@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuditMode } from '../lib/auditMode';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PageHeader, Drawer, SearchBox } from '../components/ui/ui';
@@ -14,7 +14,11 @@ import { fmtLongDate, csvExport } from '../lib/format';
 import { Ucn } from '../lib/callstate';
 import { useCallStates, callStateFor } from '../lib/callstates';
 import { listFfrs, addFfr, updateFfr, listFfrHistory, supabaseConfigured, peopleTagged, getFfrCapaNoneLabel,
-  type FfrHistoryRow, ffrRaiserSignature } from '../lib/supabase';
+  type FfrHistoryRow, ffrRaiserSignature, listFfrPdfs, recordFfrPdf, getFfrPdfFolder, type FfrPdf } from '../lib/supabase';
+import { buildFfrPdf, ffrPdfName } from '../lib/ffrpdf';
+import { ffrGroups, ffrGroupFields, saveOneFfrPdf } from '../lib/ffrPdfSync';
+import { saveFfrPdfToDrive } from '../lib/sheets';
+import { safeUrl } from '../lib/safeUrl';
 import {
   FFR_COLUMNS, FFR_LIVE_COLUMNS, FFR_COVER, FFR_CAPA_STATUS, FFR_CAPA_RESPONSIBILITY, CAPA_RESPONSIBILITY_TAG,
   FFR_STATUS, FFR_SOURCES, ffrDocFrom, ffrFromReview, ffrCallNotSolved, ffrEffectWithdrawn,
@@ -68,6 +72,11 @@ export function FieldFailureReport() {
   const loc = useLocation();
 
   const [rows, setRows] = useState<Row[]>([]);
+  // THE PDFs IN DRIVE (0523), by FFR number -- the register links each one.
+  // Read beside the register; a project without 0523 simply shows no links.
+  const [pdfs, setPdfs] = useState<Map<string, FfrPdf>>(new Map());
+  const rowsRef = useRef<Row[]>([]);
+  rowsRef.current = rows;
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error' | 'info'; text: string } | null>(null);
   const [q, setQ] = useState('');
@@ -104,8 +113,11 @@ export function FieldFailureReport() {
     setBusy(true);
     try {
       const r = await listFfrs();
-      setRows(r.map((x, i) => ({ ...x, id: String(x.id ?? i) })) as Row[]);
+      const next = r.map((x, i) => ({ ...x, id: String(x.id ?? i) })) as Row[];
+      setRows(next);
       setMsg(null);
+      listFfrPdfs().then((p) => setPdfs(new Map(p.map((x) => [x.ffr_no, x])))).catch(() => { /* no links, nothing else */ });
+      return next;
     } catch (e) {
       setMsg({ tone: 'error', text: `Load failed: ${e instanceof Error ? e.message : String(e)}` });
     } finally { setBusy(false); }
@@ -222,7 +234,7 @@ export function FieldFailureReport() {
         : undefined,
     })),
     {
-      key: '_doc', header: 'Report', width: 150, wrap: false,
+      key: '_doc', header: 'Report', width: 330, wrap: false,
       render: (r: Row) => (
         <div className="row" onClick={(e) => e.stopPropagation()}>
           {/* TWO WAYS OUT, because they are for different moments: the page
@@ -231,8 +243,14 @@ export function FieldFailureReport() {
               same form definition (src/lib/ffrform.ts). */}
           <button className="btn btn-ghost btn-sm" title="Open the R-SER-03 report — print it, or choose Save as PDF as the printer"
                   onClick={() => nav(`/ffr/${encodeURIComponent(String(r.ffr_no ?? ''))}`)}>🖨 PDF / Print</button>
+          <button className="btn btn-ghost btn-sm" title="Download the R-SER-03 report as a PDF file"
+                  onClick={() => void pdfFile(r)}>⬇ PDF</button>
           <button className="btn btn-ghost btn-sm" title="Download the R-SER-03 report as Word"
                   onClick={() => void doc(r)}>📄 Word</button>
+          {safeUrl(pdfs.get(String(r.ffr_no ?? ''))?.url) && (
+            <a className="btn btn-ghost btn-sm" href={safeUrl(pdfs.get(String(r.ffr_no ?? ''))?.url)} target="_blank" rel="noreferrer"
+               title="The PDF saved in the FFR Drive folder">📎 Drive PDF</a>
+          )}
         </div>
       ),
     },
@@ -242,7 +260,7 @@ export function FieldFailureReport() {
     // ever, so the report never carried a signature and the audit row always
     // said signed: false. The primitives, not `user`: the auth context rebuilds
     // its value on every render, and `doc` reads only these three.
-  ], [mySig, user?.email, user?.fullName]);
+  ], [mySig, user?.email, user?.fullName, pdfs]);
 
   // THE EXPORT FOLLOWS THE UPLOADED TEMPLATE (the user, 2026-12-02: "if I
   // upload the Template, I should get the output in that format"): the newest
@@ -307,6 +325,40 @@ export function FieldFailureReport() {
     logAudit({ action: 'ffr.document', target: String(r.ffr_no ?? ''), status: 'ok', meta: { signed: !!signature } });
   };
 
+  // THE PDF, as a file: every machine of the FFR in one report, the raiser's
+  // signature as on the Word copy -- the same file the Drive Sync saves.
+  const pdfFile = async (r: Row) => {
+    const no = String(r.ffr_no ?? '');
+    const g = ffrGroups(rowsRef.current.filter((x) => String(x.ffr_no ?? '') === no))[0] ?? ffrGroups([r])[0];
+    const fields = ffrGroupFields(g);
+    const looked = await ffrRaiserSignature(no).catch(() => null);
+    const signature = looked || (signatureBelongsTo(fields.raisedBy, user) ? (mySig?.signature ?? '') : '');
+    const logo = await companyLogoBytes();
+    const bytes = buildFfrPdf(fields, { logo, logoType: COMPANY_LOGO_TYPE, signature: signature || undefined });
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const a = document.createElement('a'); a.href = url; a.download = ffrPdfName(fields); a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    logAudit({ action: 'ffr.document', target: no, status: 'ok', meta: { format: 'pdf', signed: !!signature } });
+  };
+
+  // A RAISED OR EDITED FFR GETS ITS DRIVE PDF STRAIGHT AWAY when a folder is
+  // set -- in the background: the save is done, and a Drive failure says so
+  // without undoing it. The Admin Config Sync catches anything missed.
+  const autoPdf = async (no: string, fresh: Row[] | undefined) => {
+    if (!no || !fresh) return;
+    const folder = await getFfrPdfFolder().catch(() => '');
+    if (!folder) return;
+    const g = ffrGroups(fresh.filter((x) => String(x.ffr_no ?? '') === no))[0];
+    if (!g) return;
+    const logo = await companyLogoBytes();
+    const r = await saveOneFfrPdf(g, pdfs.get(no), {
+      signatureOf: ffrRaiserSignature, logo, logoType: COMPANY_LOGO_TYPE, save: saveFfrPdfToDrive, record: recordFfrPdf,
+    }).catch((e) => ({ ok: false, error: e instanceof Error ? e.message : String(e) }));
+    logAudit({ action: 'ffr_pdf.save', target: no, status: r.ok ? 'ok' : 'error', error: r.error });
+    if (r.ok) listFfrPdfs().then((p) => setPdfs(new Map(p.map((x) => [x.ffr_no, x])))).catch(() => { /* link appears on the next load */ });
+    else setMsg({ tone: 'error', text: `${no} is saved, but its PDF did not reach Drive: ${r.error}. Admin Config → FFR PDFs → Sync will retry.` });
+  };
+
   const save = async () => {
     if (!form) return;
     const problem = String(form.problem_reported ?? '').trim();
@@ -332,7 +384,8 @@ export function FieldFailureReport() {
     logAudit({ action: editing == null ? 'ffr.raise' : 'ffr.edit', target: no ?? '', status: 'ok' });
     setMsg({ tone: 'ok', text: editing == null ? `Raised ${no}. Use 📄 Word on its row for the report.` : `Saved ${no}.` });
     setForm(null); setEditing(null);
-    await load();
+    const fresh = await load();
+    void autoPdf(no ?? '', fresh);
   };
 
   const field = (label: string, key: string, kind: 'text' | 'long' | 'date' | 'pick' = 'text', options?: string[]) => (

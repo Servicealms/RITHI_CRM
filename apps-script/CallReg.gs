@@ -169,6 +169,7 @@ function doPost(e) {
     if (action === 'tabappend') return _json(_tabAppend(body.tab, body.data || {}, body.book));
     if (action === 'upload') return _json(_uploadReport(body));
     if (action === 'driveupload') return _json(_driveUpload(body));
+    if (action === 'ffrpdfsave') return _json(_ffrPdfSave(body));
     if (action === 'sheetexport') return _json(_sheetExport(body));
     if (action === 'master') return _json(_master(body.name, Number(body.limit) || 0));
     if (action === 'masters') return _json({ ok: true, registry: _masters() });
@@ -2131,6 +2132,74 @@ function driveShelvesSync() {
     return { ok: !failed.length, shelves: shelves.length, done: done, failed: failed };
   } finally {
     lock.releaseLock();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// SAVE AN FFR PDF INTO THE FFR FOLDER (0523; the user, 2026-12-03: "I want to
+// Generate all FFR and Store it to Drive", "FFRs should be in PDF format").
+//
+// The app draws the report and posts it here; this writes it into the folder
+// set on Admin Config (app_settings.ffr_pdf_folder), read through the same
+// sign-in the Drive shelves use. The app then records the link (ffr_pdf_saved).
+//
+// NARROWER THAN driveupload, ON PURPOSE:
+//   * ONE folder, the configured one -- the caller cannot name another.
+//   * A PDF only: the bytes must start %PDF and the name end .pdf.
+//   * SHARING IS NOT TOUCHED. An FFR carries a customer's name and address;
+//     the file is readable by whoever can already read that folder.
+//   * The copy it replaces -- the file id sent as replaceId, and any file of
+//     the same name -- is moved to the bin only when it is IN that folder, so
+//     a replace cannot reach anything else in the account's Drive.
+// ---------------------------------------------------------------------------
+function _ffrPdfFolder() {
+  var auth = _dccrAuth();
+  var res = UrlFetchApp.fetch(auth.url + '/rest/v1/app_settings?select=value&key=eq.ffr_pdf_folder', {
+    headers: { apikey: auth.apikey, Authorization: 'Bearer ' + auth.bearer },
+    muteHttpExceptions: true,
+  });
+  if (res.getResponseCode() !== 200) throw new Error('could not read the FFR PDF folder setting (' + res.getResponseCode() + ')');
+  var rows = _parse(res.getContentText()) || [];
+  var id = _driveFolderId(rows.length ? rows[0].value : '');
+  if (!id) throw new Error('No FFR PDF folder is set on Admin Config.');
+  return DriveApp.getFolderById(id);
+}
+
+function _ffrPdfSave(body) {
+  var ref = body.ref ? String(body.ref) : '';
+  try {
+    var b64 = body.dataBase64 || '';
+    var name = String(body.filename || '').replace(/[\\/:*?"<>|]/g, '-').slice(0, 180);
+    if (!b64) throw new Error('file required');
+    if (!/\.pdf$/i.test(name)) throw new Error('an FFR PDF must be named .pdf');
+    var bytes = Utilities.base64Decode(b64);
+    if (bytes.length < 5 || String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== '%PDF') throw new Error('not a PDF');
+    var folder = _ffrPdfFolder();
+    var folderId = folder.getId();
+    var inFolder = function (f) {
+      var ps = f.getParents();
+      while (ps.hasNext()) if (ps.next().getId() === folderId) return true;
+      return false;
+    };
+    var lock = LockService.getScriptLock();
+    lock.waitLock(30000);
+    try {
+      if (body.replaceId) {
+        try { var old = DriveApp.getFileById(String(body.replaceId)); if (inFolder(old)) old.setTrashed(true); } catch (e) { /* already gone */ }
+      }
+      var same = folder.getFilesByName(name);
+      while (same.hasNext()) { try { same.next().setTrashed(true); } catch (e) { /* not ours to bin */ } }
+      var file = folder.createFile(Utilities.newBlob(bytes, 'application/pdf', name));
+      var url = file.getUrl();
+      if (ref) _putRef(ref, url);
+      return { ok: true, url: url, id: file.getId(), name: name };
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (e) {
+    var msg = 'ERROR: ' + (e && e.message ? e.message : String(e));
+    if (ref) _putRef(ref, msg);
+    return { ok: false, error: msg };
   }
 }
 

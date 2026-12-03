@@ -8,6 +8,7 @@ import { PmHideRuleCard } from './PmHideRuleCard';
 import { ProductMirrorCard } from './ProductMirrorCard';
 import { DriveShelvesCard } from './DriveShelvesCard';
 import { ExportTemplatesCard } from './ExportTemplatesCard';
+import { FfrPdfsCard } from './FfrPdfsCard';
 
 // ===========================================================================
 // ADMIN CONFIG — what the app itself is configured with.
@@ -52,6 +53,8 @@ export function AdminConfig() {
       <DriveShelvesCard />
       <div style={{ height: 16 }} />
       <ExportTemplatesCard />
+      <div style={{ height: 16 }} />
+      <FfrPdfsCard />
       <div style={{ height: 16 }} />
       <ReportReaderTrialCard />
     </div>

@@ -1831,7 +1831,11 @@ const MODULES = {
             // The QMS files already copied, listed once (0519).
             '0519_qms_list_catch_up.sql',
             // QMS documents need no mapping (0520).
-            '0520_qms_needs_no_mapping.sql'],
+            '0520_qms_needs_no_mapping.sql',
+            // A file gone from Drive leaves the list (0522).
+            '0522_drive_gone_files_removed.sql',
+            // Every FFR as a PDF in Drive (0523): read policy is has_a_profile() (0464).
+            '0523_ffr_pdfs.sql'],
   },
 };
 

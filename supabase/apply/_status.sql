@@ -2562,13 +2562,15 @@ with checks(sort_order, bundle, provides, present) as (
         and not coalesce(has_table_privilege('anon', 'public.drive_items', 'select'), true)
         and exists (select 1 from pg_policy where polrelid = to_regclass('public.drive_items') and polname = 'di_read'
                      and pg_get_expr(polqual, polrelid) like '%has_a_profile%')),
-    (417, 'Drive files go into the Service Manual and Technical Note lists', 'drive_items_to_documents() runs at the end of replace_drive_items() (0513, the user 2026-12-01: "push it into the Existing Service Manual, Technical Note list"): each file is matched to its list entry by Drive file id, a new one is added marked needs_mapping and is not offered on calls until mapped, nothing a person set is overwritten, and a file gone from Drive reads in_drive = false. NO means the lists do not follow the Drive sync. Restore: lockdown.sql (0513)',
+    (417, 'Drive files go into the Service Manual and Technical Note lists', 'drive_items_to_documents() runs at the end of replace_drive_items() (0513, the user 2026-12-01: "push it into the Existing Service Manual, Technical Note list"): each file is matched to its list entry by Drive file id, a new one is added marked needs_mapping and is not offered on calls until mapped, nothing a person set is overwritten, and a file gone from Drive is removed from the list (0522; retired instead where a training record names it). NO means the lists do not follow the Drive sync. Restore: lockdown.sql (0522)',
         to_regprocedure('public.drive_items_to_documents(text)') is not null
         and to_regprocedure('public.drive_file_id(text)') is not null
         and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'documents' and column_name = 'needs_mapping')
         and exists (select 1 from pg_trigger where tgname = 'documents_mapped' and tgrelid = to_regclass('public.documents'))
         and position('drive_items_to_documents' in pg_get_functiondef(to_regprocedure('public.replace_drive_items(text, jsonb)'))) > 0
-        and not has_function_privilege('anon', 'public.drive_items_to_documents(text)', 'execute')),
+        and not has_function_privilege('anon', 'public.drive_items_to_documents(text)', 'execute')
+        -- 0522: a file gone from Drive is removed, not marked.
+        and position('foreign_key_violation' in pg_get_functiondef(to_regprocedure('public.drive_items_to_documents(text)'))) > 0),
     (418, 'Beta Edit saves Service Manuals as well as Technical Notes', 'save_service_notes() (0514, the user 2026-12-01: "I need beta edit in service manuals as well") writes service manuals and technical notes in one all-or-nothing batch, and still no other kind (a QMS document is not edited in the grid). NO means Beta Edit on Service Manuals fails with "was not saved". Restore: documents.sql (0514)',
         to_regprocedure('public.save_service_notes(jsonb)') is not null
         and position('''service_manual''' in pg_get_functiondef(to_regprocedure('public.save_service_notes(jsonb)'))) > 0
@@ -2595,7 +2597,15 @@ with checks(sort_order, bundle, provides, present) as (
         to_regclass('public.export_templates') is not null
         and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.export_templates')), false)
         and exists (select 1 from pg_trigger where tgname = 'export_templates_one_active' and tgrelid = to_regclass('public.export_templates'))
-        and not coalesce(has_table_privilege('anon', 'public.export_templates', 'select'), true))
+        and not coalesce(has_table_privilege('anon', 'public.export_templates', 'select'), true)),
+    (423, 'Every FFR as a PDF in Drive, linked on the register', 'ffr_pdfs and ffr_pdf_saved() (0523, the user 2026-12-03: "I want to Generate all FFR and Store it to Drive", "FFRs should be in PDF format", "give those PDF links in FFR"): one PDF per FFR number, recorded by somebody who raises FFRs or manages the configuration, read by everybody with a profile, nothing for the public key; the folder is app_settings ffr_pdf_folder, set on Admin Config. NO means Admin Config -> FFR PDFs cannot sync and the register shows no Drive PDF links. Restore: lockdown.sql (0523)',
+        to_regclass('public.ffr_pdfs') is not null
+        and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.ffr_pdfs')), false)
+        and to_regprocedure('public.ffr_pdf_saved(text, text, text, timestamptz)') is not null
+        and has_function_privilege('authenticated', 'public.ffr_pdf_saved(text, text, text, timestamptz)', 'execute')
+        and not has_function_privilege('anon', 'public.ffr_pdf_saved(text, text, text, timestamptz)', 'execute')
+        and not coalesce(has_table_privilege('anon', 'public.ffr_pdfs', 'select'), true)
+        and exists (select 1 from public.app_settings where key = 'ffr_pdf_folder'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,
