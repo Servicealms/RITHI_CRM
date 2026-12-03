@@ -37,6 +37,7 @@ import { DocPreview } from '../components/doc/DocPreview';
 import { MachineHistoryDialog } from '../components/machine/MachineHistoryDialog';
 import { listProductLines } from '../lib/productLines';
 import { COMPLETE, partial } from '../lib/exportscope';
+import { xlsxDownload } from '../lib/xlsx';
 import { todayLocal } from '../lib/dates';
 
 // ===========================================================================
@@ -628,7 +629,11 @@ export function DailyCallReview() {
   // Review Status included, while counts.total is across every status -- so
   // the button counted calls the file would not carry.
   const exportCount = applied.status ? (counts.byStatus[applied.status] ?? 0) : counts.total;
-  const exportRows = async () => {
+  // THE COLUMNS SHOWN IN THE R/SER/35 VIEW, as export keys (the user,
+  // 2026-12-03: "Give download in Excel format for R/SER/35 View.. Only the
+  // selected Columns in the template format"). Told by the table.
+  const [viewKeys, setViewKeys] = useState<string[]>([]);
+  const exportRows = async (onlyKeys?: string[]) => {
     if (exporting) return;
     setExporting(true);
     setMsg({ tone: 'info', text: `Reading ${exportCount.toLocaleString()} calls for the export…` });
@@ -645,14 +650,28 @@ export function DailyCallReview() {
       // upload the Template, I should get the output in that format"): the
       // newest DCCR template on Admin Config is filled. Without one, the CSV
       // as before -- and the message says which.
+      // ONLY THE VIEW'S COLUMNS, when asked: the template's columns for those
+      // fields, in the template's order and look. Without a template, a plain
+      // workbook of the same columns in the view's order.
+      const pick = onlyKeys ? new Set(onlyKeys) : null;
+      const only = pick ? DCCR_FIELDS.filter((_f, i) => pick.has(DCCR_EXPORT_COLUMNS[i].key)) : undefined;
       const res = await exportThroughTemplate({
-        report: TEMPLATE_REPORT.dccr, fields: DCCR_FIELDS, rows: out,
-        name: 'R-SER-35 Daily Complaint Review Register',
+        report: TEMPLATE_REPORT.dccr, fields: DCCR_FIELDS, rows: out, only,
+        name: pick ? 'R-SER-35 Daily Complaint Review Register (view)' : 'R-SER-35 Daily Complaint Review Register',
         // Every page was read into `all` above before this line runs.
-        fallback: () => csvExport(`dccr-${todayLocal()}.csv`, DCCR_EXPORT_COLUMNS, out, COMPLETE),
+        fallback: () => {
+          if (!onlyKeys) { csvExport(`dccr-${todayLocal()}.csv`, DCCR_EXPORT_COLUMNS, out, COMPLETE); return; }
+          const head = new Map(DCCR_EXPORT_COLUMNS.map((c) => [c.key, c.header]));
+          const cols = onlyKeys.filter((k) => head.has(k));
+          xlsxDownload(`R-SER-35 Daily Complaint Review Register (view) ${todayLocal()}.xlsx`, [{
+            name: 'R-SER-35',
+            columns: cols.map((k) => head.get(k)!),
+            rows: out.map((r) => Object.fromEntries(cols.map((k) => [head.get(k)!, r[k]]))),
+          }], COMPLETE);
+        },
       });
-      setMsg({ tone: 'ok', text: `Exported ${all.length.toLocaleString()} calls. ${res.used === 'template' ? res.note : `${res.note} (CSV.)`}` });
-      logAudit({ action: 'dccr.export', target: `${all.length} calls`, meta: { rows: all.length, format: res.used } });
+      setMsg({ tone: 'ok', text: `Exported ${all.length.toLocaleString()} calls${onlyKeys ? `, ${only?.length ?? 0} columns` : ''}. ${res.used === 'template' ? res.note : `${res.note} (${onlyKeys ? 'Excel' : 'CSV'}.)`}` });
+      logAudit({ action: 'dccr.export', target: `${all.length} calls`, meta: { rows: all.length, format: res.used, columns: onlyKeys ? onlyKeys.length : 'all' } });
     } catch (e) {
       setMsg({ tone: 'error', text: `Could not export: ${e instanceof Error ? e.message : String(e)}` });
     } finally { setExporting(false); }
@@ -751,6 +770,13 @@ export function DailyCallReview() {
             )}
             {tab === 'register' && (
               <button className="btn btn-primary btn-sm" onClick={() => void exportRows()} disabled={exporting || !counts.total}>{exporting ? 'Exporting…' : '⭳ Export DCCR'}</button>
+            )}
+            {tab === 'register' && (
+              <button className="btn btn-sm" onClick={() => void exportRows(viewKeys)}
+                disabled={exporting || !counts.total || viewKeys.length === 0}
+                title="Excel, in the R/SER/35 template's format, with only the columns shown in the view (⚙ Columns chooses them)">
+                ⭳ Excel — R/SER/35 view ({viewKeys.length} columns)
+              </button>
             )}
           </>
         }
@@ -978,6 +1004,9 @@ export function DailyCallReview() {
           <SectionCard title="Daily Complaint Review Register (R/SER/35)">
             <DataTable<ReviewRow>
               columns={r35Columns}
+              // The export keys of the columns shown: `r35_<key>`, and
+              // review_status as itself.
+              onVisibleColumns={(ks) => setViewKeys(ks.map((k) => k.replace(/^r35_/, '')))}
               rows={shownRows}
               getRowId={(r) => r.ucn}
               onRowClick={(r) => setOpen(r)}

@@ -62,6 +62,26 @@ const dec = new TextDecoder();
   try { await fillXlsxTemplate(buildFfrRegisterXlsx([]), DCCR_FIELDS, []); } catch (e) { msg = String(e); }
   eq('says it cannot be filled', /cannot be filled/.test(msg), true);
 
+  console.log('\n-- only the chosen columns (the user, 2026-12-03: "Only the selected Columns in the template format") --');
+  {
+    // S.No and two more of R/SER/050's columns: the rest are removed and
+    // these move left, with their widths; the band's merges shrink with them.
+    const only = [FFR_REGISTER_FIELDS[0], FFR_REGISTER_FIELDS[2], FFR_REGISTER_FIELDS[5]];
+    const k = await fillXlsxTemplate(tpl, FFR_REGISTER_FIELDS, rows, { only });
+    const kp = await unzip(k.bytes);
+    const ks = dec.decode(kp.get('xl/worksheets/sheet1.xml')!);
+    const head = /<row r="3"[^>]*>([\s\S]*?)<\/row>/.exec(ks)?.[1] ?? '';
+    eq('the heading row has three cells, A to C', [...head.matchAll(/<c r="([A-Z]+)3"/g)].map((m) => m[1]), ['A', 'B', 'C']);
+    eq('a data row has three cells', [...(/<row r="4"[^>]*>([\s\S]*?)<\/row>/.exec(ks)?.[1] ?? '').matchAll(/<c r="([A-Z]+)4"/g)].length, 3);
+    eq('three column widths', (/<cols>([\s\S]*?)<\/cols>/.exec(ks)?.[1].match(/<col\b/g) ?? []).length, 3);
+    eq('no cell beyond column C', /<c r="[D-Z][0-9]+"/.test(ks), false);
+    eq('no merge reaches beyond column C', [...ks.matchAll(/<mergeCell ref="([^"]*)"/g)].every((m) => !/[D-Z]\d/.test(m[1])), true);
+    eq('the logo and the footer stay', kp.has('xl/media/image1.png') && ks.includes('TMPL No: R/SER/50'), true);
+    let none = '';
+    try { await fillXlsxTemplate(tpl, FFR_REGISTER_FIELDS, rows, { only: [DCCR_FIELDS[0]] }); } catch (e) { none = String(e); }
+    eq('choosing nothing the template has is refused', /None of the chosen columns/.test(none), true);
+  }
+
   console.log(fail ? `\n${fail} FAILED\n` : '\nall passed\n');
   process.exit(fail ? 1 : 0);
 })();

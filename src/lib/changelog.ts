@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.360',
+    date: '2026-12-03',
+    title: 'Excel download of the R/SER/35 view, with only the columns shown',
+    changes: [
+      'The Daily Complaint Review Register has "⭳ Excel — R/SER/35 view (n columns)" beside Export DCCR. It downloads every call matching the register\'s filters, with only the columns the view is showing (choose them with ⚙ Columns), in the uploaded R/SER/35 template\'s format: its colours, borders, column widths and footer, in its column order. Columns not chosen are removed and the rest close up.',
+      'With no Excel template uploaded on Admin Config, it is a plain Excel file of the same columns. "⭳ Export DCCR" still gives every column.',
+    ],
+  },
+  {
     version: '0.10.359',
     date: '2026-12-03',
     title: 'Hide chosen DCCR records while Audit Mode is on; the register is the R/SER/35 layout only',
