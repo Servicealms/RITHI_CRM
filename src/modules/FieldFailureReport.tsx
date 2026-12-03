@@ -20,7 +20,7 @@ import { ffrGroups, ffrGroupFields, saveOneFfrPdf } from '../lib/ffrPdfSync';
 import { saveFfrPdfToDrive } from '../lib/sheets';
 import { safeUrl } from '../lib/safeUrl';
 import {
-  FFR_COLUMNS, FFR_LIVE_COLUMNS, FFR_COVER, FFR_CAPA_STATUS, FFR_CAPA_RESPONSIBILITY, CAPA_RESPONSIBILITY_TAG,
+  FFR_COLUMNS, FFR_LIVE_COLUMNS, FFR_COVER, ffrHasCapa, FFR_CAPA_STATUS, FFR_CAPA_RESPONSIBILITY, CAPA_RESPONSIBILITY_TAG,
   FFR_STATUS, FFR_SOURCES, ffrDocFrom, ffrFromReview, ffrCallNotSolved, ffrEffectWithdrawn,
   type ReviewSource,
 } from '../lib/ffr';
@@ -216,6 +216,12 @@ export function FieldFailureReport() {
       wrap: (c.width ?? 0) > 200,
       render: c.key === 'ucn'
         ? (r: Row) => <Ucn ucn={r.ucn} state={callStateFor(r.ucn)} />
+        // A small CAPA tag beside the FFR NO when a CAPA is linked (CAPA NO
+        // holds a number) -- the user, 2026-12-03.
+        : c.key === 'ffr_no'
+          ? (r: Row) => <>{String(r.ffr_no ?? '')}{ffrHasCapa(r, capaNone) && (
+              <span className="badge badge-info" style={{ marginLeft: 6, fontSize: 10, padding: '0 5px' }}
+                    title={`CAPA linked: ${String(r.capa_no ?? '')}`}>CAPA</span>)}</>
         : DATE_KEYS.has(c.key)
           ? (r: Row) => <>{fmtLongDate(r[c.key]) || ''}</>
           : undefined,
@@ -260,7 +266,7 @@ export function FieldFailureReport() {
     // ever, so the report never carried a signature and the audit row always
     // said signed: false. The primitives, not `user`: the auth context rebuilds
     // its value on every render, and `doc` reads only these three.
-  ], [mySig, user?.email, user?.fullName, pdfs]);
+  ], [mySig, user?.email, user?.fullName, pdfs, capaNone]);
 
   // THE EXPORT FOLLOWS THE UPLOADED TEMPLATE (the user, 2026-12-02: "if I
   // upload the Template, I should get the output in that format"): the newest

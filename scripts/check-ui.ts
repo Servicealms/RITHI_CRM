@@ -10167,7 +10167,7 @@ console.log('\n-- module review batch 2: frozen closures and over-strong counts 
   // had loaded, for ever.
   const ffr = readFileSync('src/modules/FieldFailureReport.tsx', 'utf8');
   eq('FFR: the columns are rebuilt when the signature arrives',
-    /\], \[mySig, user\?\.email, user\?\.fullName(, pdfs)?\]\);/.test(ffr), true);
+    /\], \[mySig, user\?\.email, user\?\.fullName(, pdfs)?(, capaNone)?\]\);/.test(ffr), true);
 
   // #1 MY WORKLOAD COUNTS AGAINST THE TEAM, not against the empty scope the
   // first render has.

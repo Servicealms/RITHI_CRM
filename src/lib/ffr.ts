@@ -151,6 +151,18 @@ export function ffrEffectWithdrawn(r: Record<string, unknown>): boolean {
   return rule === 'any_potential_effect=YES' && now !== '' && now !== 'YES';
 }
 
+/** A CAPA is linked to this FFR when its CAPA NO holds a number -- not blank
+ *  and not one of the words the register writes for "none" (NA, -, No, Nil,
+ *  None, Not Required, CAPA Not Required) nor the Admin Config "no CAPA" words
+ *  (0494). The user, 2026-12-03: "If there is a CAPA linked to the FFR, then
+ *  Add a Small Tag - CAPA to the FFR NO". */
+export function ffrHasCapa(r: Record<string, unknown>, noneLabel = ''): boolean {
+  const v = String(r.capa_no ?? '').trim();
+  if (!v) return false;
+  if (/^(n\.?\s*\/?\s*a\.?|-+|no|nil|none|not\s+required|capa\s+not\s+required)$/i.test(v)) return false;
+  return !(noneLabel && v.toLowerCase() === noneLabel.trim().toLowerCase());
+}
+
 /** The vocabularies the sheet actually uses. */
 export const FFR_SOURCES = ['PC'];
 export const FFR_COVER = ['WGP', 'OGP', 'AMC', 'CMC'];

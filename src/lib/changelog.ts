@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.367',
+    date: '2026-12-03',
+    title: 'Field Failure Register: CAPA tag on the FFR No',
+    changes: [
+      'An FFR with a CAPA linked — a number in CAPA NO — shows a small CAPA tag beside its FFR No on the register. Point at the tag to see the CAPA number. Blank, NA, "-", No, None and "CAPA Not Required" do not count as a CAPA.',
+    ],
+  },
+  {
     version: '0.10.366',
     date: '2026-12-03',
     title: 'Call 26H13F0011 taken out of every register',
