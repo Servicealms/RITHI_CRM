@@ -25,7 +25,7 @@ export const CHANGELOG: ChangeEntry[] = [
     title: 'FFR PDFs in Drive, year by year',
     changes: [
       'FFR PDFs are saved into a subfolder for their year (by FFR Date — 2026, 2025, …) inside the FFR folder, made the first time it is needed.',
-      'Admin Config → FFR PDFs has a Year picker, set to 2026: Sync saves only that year\'s FFRs, and the counts are for that year. Choose another year, or All years, when you want those too.',
+      'Admin Config → FFR PDFs has a Year picker, set to 2026: Sync saves only that year\'s FFRs, and the counts are for that year. Choose another year, or All years, when you want those too. Every device picks up the redeployed Drive script by itself.',
     ],
   },
   {
