@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.358',
+    date: '2026-12-03',
+    title: 'FFR PDFs in Drive, year by year',
+    changes: [
+      'FFR PDFs are saved into a subfolder for their year (by FFR Date — 2026, 2025, …) inside the FFR folder, made the first time it is needed.',
+      'Admin Config → FFR PDFs has a Year picker, set to 2026: Sync saves only that year\'s FFRs, and the counts are for that year. Choose another year, or All years, when you want those too.',
+    ],
+  },
+  {
     version: '0.10.357',
     date: '2026-12-03',
     title: 'Every FFR as a PDF in Drive; files gone from Drive leave the lists',

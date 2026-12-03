@@ -23,6 +23,10 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.358 — FFR PDFs year-wise (2026-12-03)
+- The user: "i need it year wise", "only 2026". Year = FFR Date's year (`ffrYear`, ISO prefix as written, else parsed; none -> folder itself). CallReg `ffrpdfsave` takes `year`: finds/creates subfolder `<year>` in the configured folder; replace/bin limited to the folder itself or that subfolder. Admin Config card: Year picker (default 2026, years present + All years); counts and Sync are for that year only. Raise/edit auto-save puts the PDF in its year's subfolder. Needs a CallReg redeploy.
+- Write up with v0.10.357.
+
 ## v0.10.357 — FFR PDFs to Drive; gone Drive files removed from lists (2026-12-03)
 - 0522: `drive_items_to_documents()` now DELETES a list entry (service manual / technical note / QMS) whose `drive_file` is no longer in the shelf's `drive_items`; on foreign_key_violation (a training record names it) it sets `in_drive=false, active=false` instead. One-off: existing `in_drive=false` Drive-linked rows deleted the same way. Hand-typed entries (no drive_file) untouched. `_status` row 417.
 - 0523: `ffr_pdfs` (ffr_no pk, file_id, url, saved_at, source_updated_at, saved_by); read = has_a_profile, nothing for anon; written only by `ffr_pdf_saved()` (definer; ffr.manage or config.manage). `app_settings.ffr_pdf_folder` seeded with the user's folder. `_status` row 423; suite `ffr_pdfs_test`.

@@ -2174,11 +2174,24 @@ function _ffrPdfSave(body) {
     if (!/\.pdf$/i.test(name)) throw new Error('an FFR PDF must be named .pdf');
     var bytes = Utilities.base64Decode(b64);
     if (bytes.length < 5 || String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== '%PDF') throw new Error('not a PDF');
-    var folder = _ffrPdfFolder();
-    var folderId = folder.getId();
+    var root = _ffrPdfFolder();
+    // YEAR-WISE (the user, 2026-12-03: "i need it year wise"): a subfolder per
+    // FFR year inside the configured folder, made when first needed. A year
+    // that is not four digits goes in the folder itself.
+    var year = /^\d{4}$/.test(String(body.year || '')) ? String(body.year) : '';
+    var folder = root;
+    if (year) {
+      var subs = root.getFoldersByName(year);
+      folder = subs.hasNext() ? subs.next() : root.createFolder(year);
+    }
+    var mine = {};
+    mine[root.getId()] = true;
+    mine[folder.getId()] = true;
+    // A replaced copy may sit in the folder itself (saved before the year
+    // subfolders) or in its year's subfolder -- either, and nowhere else.
     var inFolder = function (f) {
       var ps = f.getParents();
-      while (ps.hasNext()) if (ps.next().getId() === folderId) return true;
+      while (ps.hasNext()) if (mine[ps.next().getId()]) return true;
       return false;
     };
     var lock = LockService.getScriptLock();
