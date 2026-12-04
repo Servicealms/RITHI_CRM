@@ -673,7 +673,11 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className={`app-shell ${collapsed ? 'app-collapsed' : ''} ${mobileOpen ? 'app-mobile-open' : ''}`}>
-      {newBuild && (
+      {/* NOT SHOWN WHILE AUDIT MODE IS ON (the user, 2026-12-04: "Dont send
+          header Notification for updates when Audit Mode is turned on"). The
+          check still runs, so the notice appears the moment Audit Mode is off;
+          the footer's Clear Cache and Update stays for anyone who wants it. */}
+      {newBuild && !auditOn && (
         <div className="app-newbuild">
           {/* THE CHECK COMPARES BUILD IDS; THE MESSAGE USED TO PRINT THE
               VERSION. A deploy that changes no version — SQL, a document, a

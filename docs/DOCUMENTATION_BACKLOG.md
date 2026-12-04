@@ -23,8 +23,9 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
-## v0.10.371 — Audit Mode: Re-open call hidden (2026-12-04)
+## v0.10.371 — Audit Mode: Re-open call and the update notice hidden (2026-12-04)
 - The user: "Hide the Re-open call action in Audit Mode". FieldCalls `canReopen` and the Call Review button / reason panel test `!useAuditMode().on`. Close-again of an already re-opened call unchanged. UI only: the database still allows a re-open with the right (not asked). check:ui holds it.
+- The user: "Dont send header Notification for updates when Audit Mode is turned on". Layout's `app-newbuild` banner renders only when `!auditOn`; the build check keeps running, so it shows once Audit Mode is off. Footer Clear Cache and Update unchanged.
 - Write up: handbook (Audit Mode).
 
 ## v0.10.370 — Pending Calls: Call Pending Reason column (2026-12-04)
