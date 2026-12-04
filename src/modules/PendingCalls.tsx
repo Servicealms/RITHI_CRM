@@ -38,7 +38,9 @@ const TYPES: { key: CallFamily | ''; label: string }[] = [
   { key: 'pm', label: 'PM' },
 ];
 const PAGE = 2000;
-const STATES: (CallState | '')[] = ['', 'Unattended', 'Unsolved', 'Report pending', 'Reopened'];
+// Reopened is not offered (the user, 2026-12-04: "Hide Re-opened and it's
+// associated filters on all call registers").
+const STATES: (CallState | '')[] = ['', 'Unattended', 'Unsolved', 'Report pending'];
 
 const COLUMNS: Column<Row>[] = [
   { key: 'ucn', header: 'UCN', width: 130, wrap: false, render: (r) => <Ucn ucn={r.ucn} state={callStatusText(r.callState, r.lastStatus)} /> },
@@ -266,7 +268,7 @@ export function PendingCalls() {
       )}
 
       <div className="pc-summary">
-        {(['Unattended', 'Unsolved', 'Report pending', 'Reopened'] as CallState[]).map((s) => (
+        {(['Unattended', 'Unsolved', 'Report pending'] as CallState[]).map((s) => (
           <button
             key={s}
             className={`pc-tile ${state === s ? 'pc-tile-on' : ''}`}

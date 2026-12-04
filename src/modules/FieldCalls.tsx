@@ -605,7 +605,8 @@ const CALL_STATUS_PICK = [
   { value: 'Unsolved', label: 'Unsolved' },
   { value: 'Report pending', label: 'Solved - Report Pending' },
   { value: 'Solved', label: 'Solved' },
-  { value: 'Reopened', label: 'Reopened' },
+  // Reopened is not offered (the user, 2026-12-04: "Hide Re-opened and it's
+  // associated filters on all call registers").
   { value: 'Cancelled', label: 'Cancelled' },
 ];
 
@@ -1356,7 +1357,6 @@ function CallSheetModule({ config }: { config: CallSheetConfig }) {
 
 
   // How many of the loaded calls have been re-opened at least once.
-  const reopenedCount = useMemo(() => cached.filter((r) => Number(r.reopenCount ?? 0) > 0).length, [cached]);
 
   // More rows exist beyond what is loaded (only in the unfiltered browse set),
   // so the count is a lower bound — shown as "N+".
@@ -1690,13 +1690,6 @@ function CallSheetModule({ config }: { config: CallSheetConfig }) {
               title={openOnly ? 'Showing only open calls — click to include closed (Solved) ones' : 'Showing all calls — click to hide closed ones'}
             >
               {openOnly ? '🔵 Open only' : '⚪ All calls'}
-            </button>
-            <button
-              className={`chip ${reopenedOnly ? 'chip-on' : ''}`}
-              onClick={() => setReopenedOnly((o) => !o)}
-              title="Calls that were closed and put back on the list"
-            >
-              ↻ Re-opened{reopenedCount ? <b>{reopenedCount}</b> : null}
             </button>
             <button className="btn btn-sm btn-ghost" onClick={resetFilters} disabled={!filtersSet}
               title="Clear every search and filter on this register">

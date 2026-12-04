@@ -23,6 +23,10 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.369 — Call registers: Re-opened filters hidden (2026-12-04)
+- The user: "Hide Re-opened and it's associated filters on all call registers". PendingCalls: 'Reopened' out of STATES and the summary tiles. FieldCalls (Field / Installation / PM): the "↻ Re-opened" chip and the Reopened status pick gone (`reopenedOnly` state kept, always off). Re-open / close-again actions and the Reopened status chip on a row untouched.
+- Write up: handbook (Pending Calls, call registers).
+
 ## v0.10.368 — FFR: CAPA tag on the Desk (2026-12-03)
 - The user (screenshots of the Desk and of the R/SER/050 view): the tag was only in the Table's Full view. Added to the Desk list and the report heading (`FieldFailureDesk` takes `capaNone`). Not in the R/SER/050 view ("Dont add this tag to R/SER/050 view alone").
 - Write up: handbook (FFR Desk).

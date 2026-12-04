@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.369',
+    date: '2026-12-04',
+    title: 'Call registers: Re-opened filters hidden',
+    changes: [
+      'Pending Calls no longer shows the Reopened card or a Reopened choice under status.',
+      'The Field, Installation and PM call registers no longer show the "↻ Re-opened" filter or a Reopened choice under status. The Re-open action on a call is unchanged.',
+    ],
+  },
+  {
     version: '0.10.368',
     date: '2026-12-03',
     title: 'Field Failure Register: CAPA tag on the Desk too',
