@@ -10228,6 +10228,11 @@ console.log('\n-- module review batch 2: frozen closures and over-strong counts 
     // Re-opened is hidden in Audit Mode only (the user, 2026-12-04: "Reopen hide was an audit requirement").
     eq('the Re-opened chip on a call register shows only while Audit Mode is off',
       /\{!audit\.on && \(\s*<button\s+className=\{`chip \$\{reopenedOnly/.test(readFileSync('src/modules/FieldCalls.tsx', 'utf8')), true);
+    eq('the update notice in the header is not shown while Audit Mode is on',
+      readFileSync('src/components/layout/Layout.tsx', 'utf8').includes('{newBuild && !auditOn && ('), true);
+    eq('the Re-open call action is hidden while Audit Mode is on (registers and Call Review)',
+      readFileSync('src/modules/FieldCalls.tsx', 'utf8').includes('const canReopen = (row: Rec) => !audit.on &&')
+        && readFileSync('src/modules/CallReview.tsx', 'utf8').includes("{!audit.on && can(`${callPermPrefix(g(current, 'callType'))}.reopen`) && ("), true);
     eq('Pending Calls offers Reopened only while Audit Mode is off',
       readFileSync('src/modules/PendingCalls.tsx', 'utf8').includes("filter((s) => !(audit.on && s === 'Reopened'))")
         && readFileSync('src/modules/PendingCalls.tsx', 'utf8').includes("filter((s) => s && !(audit.on && s === 'Reopened'))"), true);

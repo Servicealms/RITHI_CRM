@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.371',
+    date: '2026-12-04',
+    title: 'Audit Mode: Re-open call and the update notice hidden',
+    changes: [
+      'While Audit Mode is on, the Re-open call action is not shown — on the Field, Installation and PM registers and on Call Review. With Audit Mode off it is back.',
+      'While Audit Mode is on, the "update is out" notice at the top of the screen is not shown. It appears again once Audit Mode is off; Clear Cache and Update in the footer still works at any time.',
+    ],
+  },
+  {
     version: '0.10.370',
     date: '2026-12-04',
     title: 'Pending Calls: Call Pending Reason column',

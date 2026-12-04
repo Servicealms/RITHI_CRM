@@ -16,6 +16,7 @@ import { LABOUR_QTY, labourOptionLabel } from '../lib/labour';
 import { formatDay } from '../lib/dates';
 import { isReviewable, REVIEW_DONE } from '../lib/callreview';
 import { CallContext } from '../components/callcontext/CallContext';
+import { useAuditMode } from '../lib/auditMode';
 import './dccr.css';
 import './callreview.css';
 
@@ -83,6 +84,9 @@ export function CallReview() {
   const [recoWhy, setRecoWhy] = useState('');
   const [reopenWhy, setReopenWhy] = useState('');
   const [reopenOpen, setReopenOpen] = useState(false);
+  // Re-open is hidden while Audit Mode is on (the user, 2026-12-04: "Hide the
+  // Re-open call action in Audit Mode").
+  const audit = useAuditMode();
   const [remarks, setRemarks] = useState('');
 
   const [widths, setWidths] = useState<[number, number]>(() => {
@@ -361,7 +365,7 @@ export function CallReview() {
                           ＋ Reco
                         </button>
                       )}
-                      {can(`${callPermPrefix(g(current, 'callType'))}.reopen`) && (
+                      {!audit.on && can(`${callPermPrefix(g(current, 'callType'))}.reopen`) && (
                         <button className="btn btn-sm" onClick={() => { setReopenOpen((v) => !v); setRecoOpen(false); }} disabled={busy}>
                           ↺ Re-open call
                         </button>
@@ -406,7 +410,7 @@ export function CallReview() {
                   </div>
                 )}
 
-                {reopenOpen && (
+                {reopenOpen && !audit.on && (
                   <div className="cr-box">
                     <div className="cr-box-h">Re-open this call</div>
                     <p className="muted cr-note">

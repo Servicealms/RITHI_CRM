@@ -661,7 +661,9 @@ function CallSheetModule({ config }: { config: CallSheetConfig }) {
   // once.
   const OPEN_STATES = ['', 'Unattended', 'Unsolved'];
   const canCancelRow = (row: Rec) => !isCancelled(row) && OPEN_STATES.includes(String(row.callState ?? ''));
-  const canReopen = (row: Rec) => isSolved(row) && !isCancelled(row) && !row._pending && can(`${P}.reopen`);
+  // Hidden while Audit Mode is on (the user, 2026-12-04: "Hide the Re-open
+  // call action in Audit Mode").
+  const canReopen = (row: Rec) => !audit.on && isSolved(row) && !isCancelled(row) && !row._pending && can(`${P}.reopen`);
   // A call re-opened only to correct it is closed again by withdrawing the
   // re-open — entering a visit that never happened is not the way back.
   const isReopened = (row: Rec) => String(row.callState ?? '') === 'Reopened';
