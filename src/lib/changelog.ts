@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.371',
+    date: '2026-12-04',
+    title: 'Audit Mode: Re-open call hidden',
+    changes: [
+      'While Audit Mode is on, the Re-open call action is not shown — on the Field, Installation and PM registers and on Call Review. With Audit Mode off it is back.',
+    ],
+  },
+  {
     version: '0.10.370',
     date: '2026-12-04',
     title: 'Pending Calls: Call Pending Reason column',

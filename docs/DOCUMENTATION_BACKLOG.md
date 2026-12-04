@@ -23,6 +23,10 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.371 — Audit Mode: Re-open call hidden (2026-12-04)
+- The user: "Hide the Re-open call action in Audit Mode". FieldCalls `canReopen` and the Call Review button / reason panel test `!useAuditMode().on`. Close-again of an already re-opened call unchanged. UI only: the database still allows a re-open with the right (not asked). check:ui holds it.
+- Write up: handbook (Audit Mode).
+
 ## v0.10.370 — Pending Calls: Call Pending Reason column (2026-12-04)
 - The user: "Add call pending reason in Pending Call screen -- add this in the column", "Name it as Call Pending Reason itself" -- NOT an Audit Mode requirement (the user's correction; the "Audit mode requirement" in the same message was the Re-opened hide). `callDatesFor()` (call_dates.pending_reason, 0433 -- the registers' source) for the loaded UCNs, joined onto each row as `pendingReason`; column after Last Visit Status, in the search and the CSV. Shown in every mode, Audit Mode included.
 - Write up: handbook (Pending Calls).
