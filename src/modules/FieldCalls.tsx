@@ -605,6 +605,9 @@ const CALL_STATUS_PICK = [
   { value: 'Unsolved', label: 'Unsolved' },
   { value: 'Report pending', label: 'Solved - Report Pending' },
   { value: 'Solved', label: 'Solved' },
+  // Not offered while Audit Mode is on (the user, 2026-12-04: "Hide Re-opened
+  // and it's associated filters on all call registers" -- "Reopen hide was an
+  // audit requirement").
   { value: 'Reopened', label: 'Reopened' },
   { value: 'Cancelled', label: 'Cancelled' },
 ];
@@ -1356,7 +1359,6 @@ function CallSheetModule({ config }: { config: CallSheetConfig }) {
 
 
   // How many of the loaded calls have been re-opened at least once.
-  const reopenedCount = useMemo(() => cached.filter((r) => Number(r.reopenCount ?? 0) > 0).length, [cached]);
 
   // More rows exist beyond what is loaded (only in the unfiltered browse set),
   // so the count is a lower bound — shown as "N+".
@@ -1372,6 +1374,15 @@ function CallSheetModule({ config }: { config: CallSheetConfig }) {
 
   // Re-open a closed call: the Hotline's way back in when the fault returns or
   // a visit was entered against the wrong call.
+  const reopenedCount = useMemo(() => cached.filter((r) => Number(r.reopenCount ?? 0) > 0).length, [cached]);
+  // Audit Mode hides the Re-opened filters, so it also lets go of them: a
+  // filter nobody can see must not go on narrowing the register.
+  useEffect(() => {
+    if (!audit.on) return;
+    setReopenedOnly(false);
+    if (srch.status === 'Reopened') setSrch1('status', '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audit.on]);
   const reopen = async (row: Rec) => {
     const ucn = String(row.ucn ?? '');
     if (!ucn) return;
@@ -1681,7 +1692,7 @@ function CallSheetModule({ config }: { config: CallSheetConfig }) {
               {/* CALL STATUS, picked from a list (the user, 2026-11-27): the state
                   the register shows, matched on the server across the register. */}
               <SelectPicker className="call-search-status" value={srch.status} onChange={(v) => setSrch1('status', v)}
-                placeholder="Call Status" options={CALL_STATUS_PICK} />
+                placeholder="Call Status" options={audit.on ? CALL_STATUS_PICK.filter((o) => o.value !== 'Reopened') : CALL_STATUS_PICK} />
               <input className="input call-search-global" placeholder="🔎 Global" value={srch.q} onChange={(e) => setSrch1('q', e.target.value)} />
             </div>
             <button
@@ -1691,13 +1702,16 @@ function CallSheetModule({ config }: { config: CallSheetConfig }) {
             >
               {openOnly ? '🔵 Open only' : '⚪ All calls'}
             </button>
-            <button
-              className={`chip ${reopenedOnly ? 'chip-on' : ''}`}
-              onClick={() => setReopenedOnly((o) => !o)}
-              title="Calls that were closed and put back on the list"
-            >
-              ↻ Re-opened{reopenedCount ? <b>{reopenedCount}</b> : null}
-            </button>
+            {/* Hidden while Audit Mode is on (the user, 2026-12-04). */}
+            {!audit.on && (
+              <button
+                className={`chip ${reopenedOnly ? 'chip-on' : ''}`}
+                onClick={() => setReopenedOnly((o) => !o)}
+                title="Calls that were closed and put back on the list"
+              >
+                ↻ Re-opened{reopenedCount ? <b>{reopenedCount}</b> : null}
+              </button>
+            )}
             <button className="btn btn-sm btn-ghost" onClick={resetFilters} disabled={!filtersSet}
               title="Clear every search and filter on this register">
               ✕ Reset

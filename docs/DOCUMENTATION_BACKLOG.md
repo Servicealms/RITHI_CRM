@@ -23,6 +23,14 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.370 — Pending Calls: Call Pending Reason column (2026-12-04)
+- The user: "Audit mode requirement -- Add call pending reason in Pending Call screen -- add this in the column". `callDatesFor()` (call_dates.pending_reason, 0433 -- the registers' source) for the loaded UCNs, joined onto each row as `pendingReason`; column after Last Visit Status, in the search and the CSV. Shown in every mode, Audit Mode included.
+- Write up: handbook (Pending Calls).
+
+## v0.10.369 — Call registers: Re-opened filters hidden in Audit Mode (2026-12-04)
+- The user: "Hide Re-opened and it's associated filters on all call registers" -- then "Reopen hide was an audit requirement": hidden ONLY while Audit Mode is on (`useAuditMode().on`). PendingCalls: the Reopened tile and status choice; FieldCalls (Field / Installation / PM): the "↻ Re-opened" chip and the Reopened status pick. A Reopened filter left set is cleared when Audit Mode comes on. check:ui holds both. Re-open / close-again actions and the Reopened status chip on a row untouched.
+- Write up: handbook (Pending Calls, call registers).
+
 ## v0.10.368 — FFR: CAPA tag on the Desk (2026-12-03)
 - The user (screenshots of the Desk and of the R/SER/050 view): the tag was only in the Table's Full view. Added to the Desk list and the report heading (`FieldFailureDesk` takes `capaNone`). Not in the R/SER/050 view ("Dont add this tag to R/SER/050 view alone").
 - Write up: handbook (FFR Desk).

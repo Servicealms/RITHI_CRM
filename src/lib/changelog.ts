@@ -20,6 +20,23 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.370',
+    date: '2026-12-04',
+    title: 'Pending Calls: Call Pending Reason column',
+    changes: [
+      'Pending Calls has a Call Pending Reason column — the reason given on the call\'s latest visit, as on the call registers. It can be searched and is in the CSV. Blank where no visit gave a reason.',
+    ],
+  },
+  {
+    version: '0.10.369',
+    date: '2026-12-04',
+    title: 'Call registers: Re-opened filters hidden in Audit Mode',
+    changes: [
+      'While Audit Mode is on, Pending Calls does not show the Reopened card or a Reopened choice under status.',
+      'While Audit Mode is on, the Field, Installation and PM call registers do not show the "↻ Re-opened" filter or a Reopened choice under status; a Re-opened filter left set is cleared when Audit Mode comes on. With Audit Mode off, all of it is back. The Re-open action on a call is unchanged.',
+    ],
+  },
+  {
     version: '0.10.368',
     date: '2026-12-03',
     title: 'Field Failure Register: CAPA tag on the Desk too',
