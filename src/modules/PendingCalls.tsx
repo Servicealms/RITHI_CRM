@@ -66,9 +66,10 @@ const COLUMNS: Column<Row>[] = [
   { key: 'complaintReported', header: 'Complaint Reported', width: 220 },
   { key: 'allocatedTo', header: 'Allocated To', width: 150 },
   { key: 'lastStatus', header: 'Last Visit Status', width: 170 },
-  // The latest visit's Call Pending Reason (call_dates, 0433) -- an Audit Mode
-  // requirement (the user, 2026-12-04: "Add call pending reason in Pending
-  // Call screen -- add this in the column"). Blank where no visit gave one.
+  // The latest visit's Call Pending Reason (call_dates, 0433) -- the user,
+  // 2026-12-04: "Add call pending reason in Pending Call screen -- add this in
+  // the column", named "Call Pending Reason". Shown in every mode; it is not an
+  // Audit Mode requirement. Blank where no visit gave one.
   { key: 'pendingReason', header: 'Call Pending Reason', width: 190 },
 ];
 

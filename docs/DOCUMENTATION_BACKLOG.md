@@ -24,7 +24,7 @@ hide boxes) are already documented.
 -->
 
 ## v0.10.370 — Pending Calls: Call Pending Reason column (2026-12-04)
-- The user: "Audit mode requirement -- Add call pending reason in Pending Call screen -- add this in the column". `callDatesFor()` (call_dates.pending_reason, 0433 -- the registers' source) for the loaded UCNs, joined onto each row as `pendingReason`; column after Last Visit Status, in the search and the CSV. Shown in every mode, Audit Mode included.
+- The user: "Add call pending reason in Pending Call screen -- add this in the column", "Name it as Call Pending Reason itself" -- NOT an Audit Mode requirement (the user's correction; the "Audit mode requirement" in the same message was the Re-opened hide). `callDatesFor()` (call_dates.pending_reason, 0433 -- the registers' source) for the loaded UCNs, joined onto each row as `pendingReason`; column after Last Visit Status, in the search and the CSV. Shown in every mode, Audit Mode included.
 - Write up: handbook (Pending Calls).
 
 ## v0.10.369 — Call registers: Re-opened filters hidden in Audit Mode (2026-12-04)
