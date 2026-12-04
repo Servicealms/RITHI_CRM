@@ -27,8 +27,8 @@ hide boxes) are already documented.
 - The user: "Audit mode requirement -- Add call pending reason in Pending Call screen -- add this in the column". `callDatesFor()` (call_dates.pending_reason, 0433 -- the registers' source) for the loaded UCNs, joined onto each row as `pendingReason`; column after Last Visit Status, in the search and the CSV. Shown in every mode, Audit Mode included.
 - Write up: handbook (Pending Calls).
 
-## v0.10.369 — Call registers: Re-opened filters hidden (2026-12-04)
-- The user: "Hide Re-opened and it's associated filters on all call registers". PendingCalls: 'Reopened' out of STATES and the summary tiles. FieldCalls (Field / Installation / PM): the "↻ Re-opened" chip and the Reopened status pick gone (`reopenedOnly` state kept, always off). Re-open / close-again actions and the Reopened status chip on a row untouched.
+## v0.10.369 — Call registers: Re-opened filters hidden in Audit Mode (2026-12-04)
+- The user: "Hide Re-opened and it's associated filters on all call registers" -- then "Reopen hide was an audit requirement": hidden ONLY while Audit Mode is on (`useAuditMode().on`). PendingCalls: the Reopened tile and status choice; FieldCalls (Field / Installation / PM): the "↻ Re-opened" chip and the Reopened status pick. A Reopened filter left set is cleared when Audit Mode comes on. check:ui holds both. Re-open / close-again actions and the Reopened status chip on a row untouched.
 - Write up: handbook (Pending Calls, call registers).
 
 ## v0.10.368 — FFR: CAPA tag on the Desk (2026-12-03)

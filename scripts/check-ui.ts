@@ -10224,7 +10224,13 @@ console.log('\n-- module review batch 2: frozen closures and over-strong counts 
     eq('the call registers search by call status, the state the register shows, on the server',
       readFileSync('src/lib/supabase.ts', 'utf8').includes("return terms.status ? rows.filter((r) => String(r.callState ?? '') === terms.status) : rows;")
         && /value: 'Report pending', label: 'Solved - Report Pending'/.test(readFileSync('src/modules/FieldCalls.tsx', 'utf8'))
-        && readFileSync('src/modules/FieldCalls.tsx', 'utf8').includes('options={CALL_STATUS_PICK}'), true);
+        && readFileSync('src/modules/FieldCalls.tsx', 'utf8').includes("options={audit.on ? CALL_STATUS_PICK.filter((o) => o.value !== 'Reopened') : CALL_STATUS_PICK}"), true);
+    // Re-opened is hidden in Audit Mode only (the user, 2026-12-04: "Reopen hide was an audit requirement").
+    eq('the Re-opened chip on a call register shows only while Audit Mode is off',
+      /\{!audit\.on && \(\s*<button\s+className=\{`chip \$\{reopenedOnly/.test(readFileSync('src/modules/FieldCalls.tsx', 'utf8')), true);
+    eq('Pending Calls offers Reopened only while Audit Mode is off',
+      readFileSync('src/modules/PendingCalls.tsx', 'utf8').includes("filter((s) => !(audit.on && s === 'Reopened'))")
+        && readFileSync('src/modules/PendingCalls.tsx', 'utf8').includes("filter((s) => s && !(audit.on && s === 'Reopened'))"), true);
     eq('the call registers search by product, picked from the Product list and matched whole',
       readFileSync('src/lib/supabase.ts', 'utf8').includes("if (terms.productName) q = q.ilike('product_name', likeWhole(terms.productName));")
         && readFileSync('src/modules/FieldCalls.tsx', 'utf8').includes("placeholder=\"Product\" options={productNames}"), true);

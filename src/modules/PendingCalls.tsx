@@ -12,6 +12,7 @@ import { allowsAllottee, useAccessScope, useTeamEngineers } from '../lib/access'
 import { csvExport, fmtLongDate, fmtLongSmart, timeAgo } from '../lib/format';
 import { useAuth } from '../lib/auth';
 import { seesEveryRecord } from '../lib/rbac';
+import { useAuditMode } from '../lib/auditMode';
 import './fieldcalls.css';
 import { partial } from '../lib/exportscope';
 
@@ -38,9 +39,10 @@ const TYPES: { key: CallFamily | ''; label: string }[] = [
   { key: 'pm', label: 'PM' },
 ];
 const PAGE = 2000;
-// Reopened is not offered (the user, 2026-12-04: "Hide Re-opened and it's
-// associated filters on all call registers").
-const STATES: (CallState | '')[] = ['', 'Unattended', 'Unsolved', 'Report pending'];
+// Reopened is not offered while Audit Mode is on (the user, 2026-12-04: "Hide
+// Re-opened and it's associated filters on all call registers" -- "Reopen hide
+// was an audit requirement").
+const STATES: (CallState | '')[] = ['', 'Unattended', 'Unsolved', 'Report pending', 'Reopened'];
 
 const COLUMNS: Column<Row>[] = [
   { key: 'ucn', header: 'UCN', width: 130, wrap: false, render: (r) => <Ucn ucn={r.ucn} state={callStatusText(r.callState, r.lastStatus)} /> },
@@ -95,6 +97,9 @@ export function PendingCalls() {
   const mayAllot = mayAllotAny && allotTeam.names.length > 0;
   const allotBlocked = !mayAllotAny && allotTeam.canPick;
   const [state, setState] = useState<CallState | ''>('');
+  const audit = useAuditMode();
+  // A Reopened filter left set when Audit Mode comes on is let go of.
+  useEffect(() => { if (audit.on && state === 'Reopened') setState(''); }, [audit.on, state]);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   // THE LIST FAILED TO LOAD, as distinct from any other error on this screen
@@ -288,7 +293,7 @@ export function PendingCalls() {
       )}
 
       <div className="pc-summary">
-        {(['Unattended', 'Unsolved', 'Report pending'] as CallState[]).map((s) => (
+        {(['Unattended', 'Unsolved', 'Report pending', 'Reopened'] as CallState[]).filter((s) => !(audit.on && s === 'Reopened')).map((s) => (
           <button
             key={s}
             className={`pc-tile ${state === s ? 'pc-tile-on' : ''}`}
@@ -369,7 +374,7 @@ export function PendingCalls() {
               ))}
             </div>
             <SelectPicker value={state} onChange={(v) => setState(v as CallState | '')}
-              placeholder="Any status" options={STATES.filter(Boolean).map((s) => String(s))} />
+              placeholder="Any status" options={STATES.filter((s) => s && !(audit.on && s === 'Reopened')).map((s) => String(s))} />
             <button
               className="btn btn-sm"
               onClick={() => csvExport('pending-calls.csv', COLUMNS.map((c) => ({ key: c.key, header: c.header })), visible as unknown as Record<string, unknown>[], partial(moreAvailable))}
