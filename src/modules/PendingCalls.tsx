@@ -4,7 +4,7 @@ import { SelectPicker } from '../components/ui/SelectPicker';
 import { useNavigate } from 'react-router-dom';
 import { DataTable, type Column } from '../components/table/DataTable';
 import { PageHeader, Toolbar, SearchBox, FacetChips } from '../components/ui/ui';
-import { listPendingCalls, deviceOpenCalls, reallocateCalls, callFamily, supabaseConfigured, getPmHideRules, type CallState, type CallFamily } from '../lib/supabase';
+import { listPendingCalls, deviceOpenCalls, reallocateCalls, callFamily, supabaseConfigured, getPmHideRules, callDatesFor, type CallState, type CallFamily } from '../lib/supabase';
 import { formatDayTime } from '../lib/dates';
 import { hiddenByMissedPmRule, pmHideOn, NO_PM_HIDE, type PmHideRules } from '../lib/missedPm';
 import { StateBadge, Ucn, callStatusText } from '../lib/callstate';
@@ -64,6 +64,10 @@ const COLUMNS: Column<Row>[] = [
   { key: 'complaintReported', header: 'Complaint Reported', width: 220 },
   { key: 'allocatedTo', header: 'Allocated To', width: 150 },
   { key: 'lastStatus', header: 'Last Visit Status', width: 170 },
+  // The latest visit's Call Pending Reason (call_dates, 0433) -- an Audit Mode
+  // requirement (the user, 2026-12-04: "Add call pending reason in Pending
+  // Call screen -- add this in the column"). Blank where no visit gave one.
+  { key: 'pendingReason', header: 'Call Pending Reason', width: 190 },
 ];
 
 export function PendingCalls() {
@@ -152,9 +156,25 @@ export function PendingCalls() {
     getPmHideRules().then(setPmRule).catch(() => { /* unread: nothing hidden */ });
   }, []);
   const ruleHides = (r: Row) => pmHideOn(pmRule) && callFamily(r.callType) === 'pm' && hiddenByMissedPmRule(pmRule, r.regDate, r.addedOn, r.callState ?? r.state);
-  const shown = useMemo(() => (pmHideOn(pmRule) ? rows.filter((r) => !ruleHides(r)) : rows),
+  // THE CALL PENDING REASON, read for the calls loaded -- the registers' own
+  // source (call_dates, 150 UCNs a request) -- and joined onto each row so the
+  // column, the search and the CSV all carry it. A failed read leaves it blank.
+  const ucnKey = useMemo(() => rows.map((r) => String(r.ucn ?? '')).filter(Boolean).join('|'), [rows]);
+  const [reasons, setReasons] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    if (!supabaseConfigured() || !ucnKey) return;
+    let alive = true;
+    void callDatesFor(ucnKey.split('|'))
+      .then((m) => { if (alive) setReasons(new Map([...m].map(([u, d]) => [u, d.pendingReason.trim()]))); })
+      .catch(() => { /* the column stays blank */ });
+    return () => { alive = false; };
+  }, [ucnKey, lastSync]);
+  const withReasons = useMemo(
+    () => rows.map((r): Row => ({ ...r, pendingReason: reasons.get(String(r.ucn ?? '')) ?? '' })),
+    [rows, reasons]);
+  const shown = useMemo(() => (pmHideOn(pmRule) ? withReasons.filter((r) => !ruleHides(r)) : withReasons),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rows, pmRule]);
+    [withReasons, pmRule]);
   // ENGINEER WISE, as the Field Call and Spare registers already do it: a chip
   // per name with what they are carrying, and a click to see only theirs. The
   // register grouped by engineer but had no way to pick one.
@@ -169,7 +189,7 @@ export function PendingCalls() {
       (!type || callFamily(r.callType) === type) &&
       (!engineerFilter || String(r.allocatedTo ?? '').trim() === engineerFilter) &&
       (!state || String(r.state ?? '') === state) &&
-      (!needle || ['ucn', 'partyName', 'city', 'productName', 'serial', 'complaintReported', 'allocatedTo'].some(
+      (!needle || ['ucn', 'partyName', 'city', 'productName', 'serial', 'complaintReported', 'allocatedTo', 'pendingReason'].some(
         (k) => String(r[k] ?? '').toLowerCase().includes(needle),
       )),
     );

@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.370',
+    date: '2026-12-04',
+    title: 'Pending Calls: Call Pending Reason column',
+    changes: [
+      'Pending Calls has a Call Pending Reason column — the reason given on the call\'s latest visit, as on the call registers. It can be searched and is in the CSV. Blank where no visit gave a reason.',
+    ],
+  },
+  {
     version: '0.10.369',
     date: '2026-12-04',
     title: 'Call registers: Re-opened filters hidden',
