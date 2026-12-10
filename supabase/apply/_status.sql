@@ -2680,7 +2680,12 @@ with checks(sort_order, bundle, provides, present) as (
                               'sa_start_date', 'sa_period_years', 'sa_end_date', 'check1', 'check2', 'state', 'city',
                               'engineer', 'add_call', 'inst_call')) = 23),
     (435, 'Transfers made before 0531 were given the sale''s warranty, once', 'one_time_fixes_done records 0534_transfer_warranty_filled: every transfer saved with no warranty start was touched once, and ownership_transfer_carries_warranty() (0531) gave it the machine''s Warranty Sale Entry -- start, period, PM visits, SA number (the user 2026-12-10: "yes"). NO means those transfers still carry no warranty. Restore: sales_contracts.sql (0534)',
-        exists (select 1 from public.one_time_fixes_done where name = '0534_transfer_warranty_filled'))
+        exists (select 1 from public.one_time_fixes_done where name = '0534_transfer_warranty_filled')),
+    (436, 'A transfer''s timestamp is its Transfer Date and time', 'ownership_transfer_timestamp() (0536): a transfer carrying the export''s Transfer Date with its time (transfer_at) is timestamped by it (transferred_at), so it is ordered against a sale by when it happened, not when it was loaded; transfer_date stays the day (the user 2026-12-10). NO means AppSheet transfers still read the day they were loaded. Restore: sales_contracts.sql (0536)',
+        exists (select 1 from pg_trigger where tgname = 'ownership_transfer_a_timestamp'
+                  and tgrelid = to_regclass('public.ownership_transfers'))
+        and not exists (select 1 from public.ownership_transfers
+                         where transfer_at is not null and transferred_at is distinct from transfer_at))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

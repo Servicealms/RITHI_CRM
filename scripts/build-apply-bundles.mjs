@@ -1529,7 +1529,8 @@ const MODULES = {
             // fresh warranty.
             '0531_ownership_transfer_export_columns.sql',
             '0534_transfer_warranty_backfill.sql',
-            '0535_old_installation_upload_speed.sql'],
+            '0535_old_installation_upload_speed.sql',
+            '0536_transfer_timestamp_from_file.sql'],
   },
   stock_transfer: {
     title: 'Stock Transfer',

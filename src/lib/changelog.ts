@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.376',
+    date: '2026-12-10',
+    title: 'A transfer is timestamped by its Transfer Date and time',
+    changes: [
+      'Ownership Transfer: "Transferred at" showed 14-Sep-2026 on every transfer loaded from AppSheet — the day they were first loaded, not when they happened. A transfer now carries its Transfer Date and time as its timestamp, and keeps Transfer Date as a separate date. A transfer recorded in RITHI keeps the moment it was saved.',
+      'Because the owner of a machine is decided by whichever is latest — the sale or the transfer — by these times, a machine transferred in 2022 and sold on afterwards now shows its later buyer in the Product Database, where it showed the 2022 transferee.',
+      'Opening a transfer shows its timestamp; Product Database 3.0\'s transfer list shows it too.',
+    ],
+  },
+  {
     version: '0.10.375',
     date: '2026-12-10',
     title: 'Old installation upload no longer times out; a transfer opens in a drawer',

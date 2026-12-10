@@ -506,7 +506,7 @@ function TransferRecord({ r, onFile }: { r: Record<string, unknown>; onFile: (f:
   const show = (k: string) => {
     const v = s(r[k]);
     if (!v) return '';
-    if (k === 'transfer_at' || k === 'created_at' || k === 'updated_at') return formatDayTime(v);
+    if (k === 'transferred_at' || k === 'created_at' || k === 'updated_at') return formatDayTime(v);
     return DATE_KEYS.test(k) ? fmtLongDate(v) : v;
   };
   const section = (title: string, fields: [string, string][]) => {
@@ -529,7 +529,7 @@ function TransferRecord({ r, onFile }: { r: Record<string, unknown>; onFile: (f:
   return (
     <div style={{ display: 'grid', gap: 12 }}>
       {section('The transfer', [
-        ['reference_no', 'OT number'], ['transfer_date', 'Transfer date'], ['transfer_at', 'Transferred at'],
+        ['reference_no', 'OT number'], ['transfer_date', 'Transfer date'], ['transferred_at', 'Timestamp'],
         ['item_name', 'Machine'], ['serial_number', 'Serial'], ['from_party', 'From'], ['to_party', 'To'],
         ['sold_through', 'Sold through'], ['reason', 'Reason'], ['remarks', 'Remarks'],
         ['invoice_no', 'Invoice no.'], ['invoice_date', 'Invoice date'],
