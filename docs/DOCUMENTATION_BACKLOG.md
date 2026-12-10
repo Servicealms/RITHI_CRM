@@ -23,6 +23,11 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.381 — Add? = Yes additional entry adds its machine (2026-12-10)
+- 0540 `product_from_additional_entry(id)` (definer, not API): Add? in (yes, y) and machine (lower/btrim name|serial) not in products → insert with entry's party, warranty no/start/end, contract no/type/start/end, PM visits (extra "PM VISITS"), address/city/state/engineer from Party Master. Then sync_product_machine as before (sale/contract still decide). Called first in product_additional_entry_apply().
+- No/blank never insert; existing machines filled whatever Add? says; nothing deleted when Add? changes. One-time backfill ('0540_additional_entries_added'), count only. _status row 439; suite additional_entry_adds_machine_test.
+- Docs: HOW_TO_USE (Additional Entries / Product Database), CW requirements.
+
 ## v0.10.380 — Compare tab: picked field's columns always show (2026-12-10)
 - DataTable hides for good any key it first met as an EXTRA (data) field; narrowing the field columns to one chip turned the others' pd_/v3_ keys into extras, so a later chip showed no columns. The Compare tab remounts its DataTable keyed on the shown fields. Record columns renamed "3.0 took the owner / warranty from".
 
