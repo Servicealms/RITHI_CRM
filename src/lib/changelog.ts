@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.384',
+    date: '2026-12-10',
+    title: 'A solved call never decides who owns a machine',
+    changes: [
+      'Correction to 0.10.383: for a machine with no warranty sale and no ownership transfer, the customer now comes from its latest warranty sale, contract or ownership transfer only. A solved installation call no longer counts — it decides only the warranty start date, never the owner, the warranty number or the contract number.',
+      'Machines that 0.10.383 gave an installation call\'s customer now carry their latest contract\'s customer instead. Every value changed is logged and can be put back.',
+    ],
+  },
+  {
     version: '0.10.383',
     date: '2026-12-10',
     title: 'Machines with no sale or transfer take the party of their latest record',

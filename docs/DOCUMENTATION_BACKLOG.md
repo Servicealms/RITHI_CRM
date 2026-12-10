@@ -23,6 +23,12 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.384 — A solved call never decides the owner (2026-12-10)
+- The user: "Solved Calls is only applicable for Warranty Start Date. Not the Owner or the Warranty or Contract No".
+- 0543 redefines product_database_party_from_records(): only Warranty sale / Contract / Ownership transfer (tie: transfer, sale, contract). Re-run once (one_time_fixes_done '0543_party_not_from_installations', batch ...000543): machines 0542 gave an installation's party disagree with their contract again, so they are group 1 again and get corrected. _status.sql row 442.
+- 3.0 already matched: owner_ev and the contract read no installation; an installation supplies the warranty START (end worked out from start + period); its warranty no. is the sale's SA (the call's own, else the machine's latest sale).
+- Write up: replace v0.10.383's "or solved installation" in the owner rule.
+
 ## v0.10.383 — Group 1 takes the party of its latest record (2026-12-10)
 - Asked: "fix group1" -> "Merge all Records - Warranty, Contract, Ownership, Solved Calls -- And sort it by latest and update it from there"; the one machine whose 2026 call names the old party: "Include it".
 - Group 1: products with no sale_items line and no ownership_transfers row (lower/btrim name|serial) whose latest contract line's party (line's, else entry's) differs from products.party_name. Live count before: 54.
