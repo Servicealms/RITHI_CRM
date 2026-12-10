@@ -1748,7 +1748,9 @@ const MODULES = {
             '0537_product_database_3_stored.sql',
             '0538_product_database_compare.sql',
             '0539_product_database_take_from_v3.sql',
-            '0541_machine_records.sql'],
+            '0541_machine_records.sql',
+            // Group 1 takes the party of its latest record (0542).
+            '0542_party_from_latest_record.sql'],
   },
   feedback_checks: {
     title: 'Feedback Without a Report',
