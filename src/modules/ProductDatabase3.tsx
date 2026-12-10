@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { PageHeader, Toolbar, SearchBox, FacetChips, SectionCard, Drawer } from '../components/ui/ui';
 import { csvExport } from '../lib/format';
 import { formatDay, formatDayTime, todayLocal } from '../lib/dates';
-import { listProductDatabaseV3, refreshProductDatabaseV3, supabaseConfigured } from '../lib/supabase';
+import { listMachineTransfers, listProductDatabaseV3, refreshProductDatabaseV3, supabaseConfigured } from '../lib/supabase';
 import { loadFailure } from '../lib/dberror';
 import { useAuth } from '../lib/auth';
 import { seesEveryRecord } from '../lib/rbac';
@@ -188,8 +188,11 @@ function MachineDrawer({ row, onClose }: { row: Row | null; onClose: () => void 
   };
   const D = ({ label, k }: { label: string; k: string }) =>
     v(k) ? <Fact label={label} value={day(row?.[k])} /> : null;
-  const T = ({ label, k }: { label: string; k: string }) =>
-    v(k) ? <Fact label={label} value={stamp(row?.[k])} /> : null;
+  // The time when the deciding record has one, else its day (a date-only
+  // record, an upload with no time) — the day was there and went unshown.
+  const T = ({ label, k, dayKey }: { label: string; k: string; dayKey?: string }) =>
+    v(k) ? <Fact label={label} value={stamp(row?.[k])} />
+      : dayKey && v(dayKey) ? <Fact label={label} value={day(row?.[dayKey])} /> : null;
   const F = ({ label, k }: { label: string; k: string }) =>
     v(k) ? <Fact label={label} value={v(k)} /> : null;
   const Link = ({ label, k, to, state }: { label: string; k: string; to: string; state: Record<string, unknown> }) =>
@@ -224,7 +227,7 @@ function MachineDrawer({ row, onClose }: { row: Row | null; onClose: () => void 
             <div className="sf-grid" style={grid}>
               <F label="Party" k="party_name" />
               <F label="Decided by" k="owner_from" />
-              <T label="Dated" k="owner_at" />
+              <T label="Dated" k="owner_at" dayKey="owner_day" />
               <F label="Sold through" k="sold_through" />
               <F label="Address" k="address" />
               <F label="City" k="city" />
@@ -241,9 +244,11 @@ function MachineDrawer({ row, onClose }: { row: Row | null; onClose: () => void 
               <F label="Period (months)" k="warranty_months" />
               <F label="State" k="warranty_state" />
               <F label="Decided by" k="warranty_from" />
-              <T label="Dated" k="warranty_at" />
+              <T label="Dated" k="warranty_at" dayKey="warranty_day" />
             </div>
           </SectionCard>
+
+          <Transfers product={v('product_name')} serial={v('serial_number')} />
 
           <SectionCard title="Contract">
             <div className="sf-grid" style={grid}>
@@ -269,6 +274,51 @@ function MachineDrawer({ row, onClose }: { row: Row | null; onClose: () => void 
         </div>
       )}
     </Drawer>
+  );
+}
+
+/** Every hand-over of this machine, newest first (the user, 2026-12-10:
+ *  "ownership transfer is not showing here"). Read when the drawer opens,
+ *  so it shows what is filed now, not what the last refresh saw. */
+function Transfers({ product, serial }: { product: string; serial: string }) {
+  const [rows, setRows] = useState<Record<string, unknown>[] | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    let live = true;
+    setRows(null); setErr('');
+    listMachineTransfers(product, serial)
+      .then((r) => { if (live) setRows(r); })
+      .catch((e) => { if (live) setErr(e instanceof Error ? e.message : String(e)); });
+    return () => { live = false; };
+  }, [product, serial]);
+  const s = (x: unknown) => (x === null || x === undefined ? '' : String(x).trim());
+  const grid = { gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 };
+  return (
+    <SectionCard title={`Ownership transfers${rows ? ` (${rows.length})` : ''}`}>
+      {err ? <div className="muted">Could not read the transfers: {err}</div>
+        : !rows ? <div className="muted">Reading…</div>
+        : !rows.length ? <div className="muted">No ownership transfer is filed for this machine.</div>
+        : (
+          <div style={{ display: 'grid', gap: 14 }}>
+            {rows.map((r) => (
+              <div key={s(r.id)} className="sf-grid" style={grid}>
+                <Fact label="OT number" value={s(r.reference_no)} />
+                <Fact label="Transfer date" value={r.transfer_at ? stamp(r.transfer_at) : day(r.transfer_date)} />
+                <Fact label="From" value={s(r.from_party)} />
+                <Fact label="To" value={s(r.to_party)} />
+                {s(r.sold_through) && <Fact label="Sold through" value={s(r.sold_through)} />}
+                <Fact label="Warranty"
+                  value={r.warranty_start ? `${day(r.warranty_start)} to ${day(r.warranty_end) || '—'}` : 'none carried'} />
+                {s(r.warranty_months) && <Fact label="Period (months)" value={s(r.warranty_months)} />}
+                {s(r.pm_visits) && <Fact label="PM visits" value={s(r.pm_visits)} />}
+                {s(r.sa_number) && <Fact label="SA number" value={s(r.sa_number)} />}
+                {s(r.reason) && <Fact label="Reason" value={s(r.reason)} />}
+                {s(r.remarks) && <Fact label="Remarks" value={s(r.remarks)} />}
+              </div>
+            ))}
+          </div>
+        )}
+    </SectionCard>
   );
 }
 

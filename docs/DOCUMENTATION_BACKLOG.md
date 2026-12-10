@@ -23,6 +23,12 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.374 — Ownership transfers shown on PD3 and in the history (2026-12-10)
+- PD3 drawer: new "Ownership transfers" section, read live from `ownership_transfers` when the drawer opens (`listMachineTransfers`: eq serial in the DB, model matched by `machineKey`, newest first by transfer_at else transfer_date). Shows OT no., date, from → to, sold through, warranty start–end / months / PM visits ("none carried" when no start), SA no., reason, remarks.
+- PD3 "Dated" (owner, warranty): falls back to owner_day / warranty_day when the deciding record has no timestamp.
+- Machine History: a transfer's detail adds its warranty and PM visits.
+- Write into: handbook PD3 + Machine History sections; FRS for the PD3 drawer.
+
 ## v0.10.373 — Old Installation Details used for Warranty Start Date (2026-12-10)
 - Bulk Uploads → Cover: the installation upload renamed and pointed at a NEW table `old_installation_details` (0530); RITHI's own installations stay in `installation_warranty_starts` and an upload never writes there. No Call Status filter (user: open calls are not put in this file).
 - Earlier uploaded rows (`source = 'Upload'`) moved once (`one_time_fixes_done` 0530_old_installations_moved), machines re-synced.

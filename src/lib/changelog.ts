@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.374',
+    date: '2026-12-10',
+    title: 'Ownership transfers shown on Product Database 3.0 and in the full history',
+    changes: [
+      'Product Database 3.0: opening a machine now shows an "Ownership transfers" section — every hand-over of that machine, newest first, with its OT number, transfer date, from and to, sold through, the warranty it carried (start to end, period, PM visits) and the SA number.',
+      'Product Database 3.0: "Dated" under Whose it is and Warranty now shows the day when the deciding record has no time, instead of nothing.',
+      'Machine History (Full history): a transfer now shows the warranty it carried and its PM visits.',
+    ],
+  },
+  {
     version: '0.10.373',
     date: '2026-12-10',
     title: 'Old Installation Details used for Warranty Start Date',

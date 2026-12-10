@@ -4,9 +4,9 @@
 (`npm run validate -- "<psql args>"`). Each run REPLACES this file; the
 defect register in `src/lib/validation.ts` is what accumulates.
 
-- **Run at** 2026-12-10T13:56:21.480Z
-- **Took** 199s
-- **Commit** `518504f` on `claude/jolly-bell-nq82yi`
+- **Run at** 2026-12-10T14:11:33.786Z
+- **Took** 223s
+- **Commit** `1867a27` on `claude/jolly-bell-nq82yi`
 - **Version** 0.10.373
 
 ## Result
@@ -29,13 +29,13 @@ stopped working produces a suite that runs clean.
 
 | | Result | |
 | --- | --- | --- |
-| `537 migrations applied to a fresh database` | ✅ pass |  |
+| `538 migrations applied to a fresh database` | ✅ pass |  |
 
 ## Automated checks
 
 | | Result | |
 | --- | --- | --- |
-| `check:bundles` | ✅ pass | no NEW object is split across modules (746 checked, 37 known and listed) |
+| `check:bundles` | ✅ pass | no NEW object is split across modules (747 checked, 37 known and listed) |
 | `check:columns` | ✅ pass | every column of all 39 registers exists |
 | `check:cover-party` | ✅ pass | all passed |
 | `check:dberror` | ✅ pass | all passed |
@@ -52,9 +52,9 @@ stopped working produces a suite that runs clean.
 | `check:replay` | ✅ pass | every bundle (32) replays with no change to the schema |
 | `check:reportcrop` | ✅ pass | all passed |
 | `check:reports` | ✅ pass | all passed |
-| `check:safe-updates` | ✅ pass | no WHERE-less update or delete in any of the 444 functions |
+| `check:safe-updates` | ✅ pass | no WHERE-less update or delete in any of the 445 functions |
 | `check:scheduled-export` | ✅ pass | all passed |
-| `check:status` | ✅ pass | every one of the 431 _status.sql rows reads yes on a fully-applied database (1 skipped) |
+| `check:status` | ✅ pass | every one of the 432 _status.sql rows reads yes on a fully-applied database (1 skipped) |
 | `check:ui` | ✅ pass | all passed |
 | `check:uploads` | ✅ pass | all passed |
 | `check:upserts` | ✅ pass | every upsert target is inferable, and its table accepts the update |
