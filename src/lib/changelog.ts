@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.378',
+    date: '2026-12-10',
+    title: 'Comparison laid out as separate columns',
+    changes: [
+      'Product Database 3.0 → "Compare with Product Database": each field now has two columns side by side — the value in the Product Database and the value in 3.0 — instead of both in one cell. Only the differing value is shown inverted, only the fields that disagree are shown (pick a chip to see one field alone), and new columns say where the machine is listed and which fields differ.',
+    ],
+  },
+  {
     version: '0.10.377',
     date: '2026-12-10',
     title: 'Product Database 3.0 kept up to date like the Product Database; compare the two',

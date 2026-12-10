@@ -23,6 +23,11 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.378 — Comparison in separate columns (2026-12-10)
+- Compare tab (`ProductDatabaseCompare.tsx`): each field = two columns, `<Field> · Product Database` and `<Field> · 3.0`; one value per cell, a differing value inverted; "not listed" where the machine is in one database only.
+- Field columns shown = those differing in the rows on screen (all if none); a picked field chip shows that field alone. New columns: Listed in, Mismatched fields. CSV unchanged.
+- Docs: HOW_TO_USE (PD3 Compare tab).
+
 ## v0.10.377 — PD3 stored per machine; PD vs PD3 comparison (2026-12-10)
 - User: "why is it re-building every time? i want it like Product Database not Product Database 2.0"; "prepare a Comparison with Product Database and Product Database 3.0 and Highlight Mismatch. in a Separate Table or Report."
 - 0537: product_database_v3_mv (materialised view, stale flags, 5-minute pg_cron rebuild) replaced by table product_database_v3_rows (RLS: reader_ok; not anon). pd3_compute(keys) = 0533's rules verbatim, each register filtered by machine_key(...) = any(keys) via new expression indexes. pd3_sync(keys) deletes + re-inserts those machines, in slices of 500 (the rules are quadratic within a pass: 24k machines in one pass 14 s, in slices 1.1 s). Statement-level triggers zz_pdv3_sync_i/_u/_d (transition tables; PG allows only one event per such trigger) on 11 tables; headers reach machines through their lines (sale_entries → sale_items, contract_entries → contract_items, installation_calls/reports → installation rows by UCN, parties → stored rows by party). Cron unscheduled; refresh_product_database_3_if_stale and pdv3_mark_stale dropped. "Rebuild from the registers" = pd3_rebuild_all() behind pd3.rebuild. Gate view now security_invoker over the table. _status rows 430/432 moved.
