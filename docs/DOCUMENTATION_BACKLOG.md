@@ -23,6 +23,9 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.380 — Compare tab: picked field's columns always show (2026-12-10)
+- DataTable hides for good any key it first met as an EXTRA (data) field; narrowing the field columns to one chip turned the others' pd_/v3_ keys into extras, so a later chip showed no columns. The Compare tab remounts its DataTable keyed on the shown fields. Record columns renamed "3.0 took the owner / warranty from".
+
 ## v0.10.379 — Fix the Product Database from 3.0, one column at a time (2026-12-10)
 - 0539 `product_database_take_from_v3(field, batch, limit=1500)` (definer, `pd3.fix` or admin): for rows of `product_database_compare_rows()` flagged on that field, sets `products.<field>` to 3.0's value. Fields: sold_through, warranty_number, warranty_start, warranty_end, pm_visits only. Party refused (products_party_follows_owner re-decides it on write); contract_*/item_status refused (worked out, not stored).
 - A blank in 3.0 never erases: counted as `skipped_blank_in_v3`. Slices of ≤1500 per call (API timeout); returns batch/updated/remaining, the screen loops with the same batch.
