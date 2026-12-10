@@ -2712,7 +2712,11 @@ with checks(sort_order, bundle, provides, present) as (
     (440, 'Every record of one machine, oldest first', 'product_machine_records(product, serial) (0541): the warranty sale lines, contracts, ownership transfers, additional entries and solved installations of one machine, dated as 3.0 dates them, read as the caller; the Compare tab''s side-by-side drawer lists them (the user 2026-12-10: "arrange them in Chronological order"). NO means that drawer fails to load its records. Restore: product_database_3.sql (0541)',
         to_regprocedure('public.product_machine_records(text,text)') is not null
         and not has_function_privilege('anon', 'public.product_machine_records(text,text)', 'execute')
-        and has_function_privilege('authenticated', 'public.product_machine_records(text,text)', 'execute'))
+        and has_function_privilege('authenticated', 'public.product_machine_records(text,text)', 'execute')),
+    (441, 'Party from the latest record, machines with no sale and no transfer', 'product_database_party_from_records(batch) (0542): ran once on apply for every machine with no warranty sale and no ownership transfer whose latest contract names another party, giving it the party of its latest warranty sale, contract, transfer or solved installation (the user 2026-12-10: "sort it by latest and update it from there"); logged under batch 00000000-0000-0000-0000-000000000542, which product_database_undo_take() reverses. NO means those machines still carry the imported party. Restore: product_database_3.sql (0542)',
+        to_regprocedure('public.product_database_party_from_records(uuid)') is not null
+        and not has_function_privilege('authenticated', 'public.product_database_party_from_records(uuid)', 'execute')
+        and exists (select 1 from public.one_time_fixes_done where name = '0542_party_from_latest_record'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

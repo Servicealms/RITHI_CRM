@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.383',
+    date: '2026-12-10',
+    title: 'Machines with no sale or transfer take the party of their latest record',
+    changes: [
+      'Product Database: a machine with no warranty sale and no ownership transfer, whose latest contract names a different customer from the one in the Product Database (like ANAVENT 118), now carries the customer of its LATEST record — warranty sale, contract, ownership transfer or solved installation, newest first. Its contract then shows in the Product Database again.',
+      'Where that customer is in the Party Master, the machine\'s address, city, state and service engineer come from there too.',
+      'Done once, for the machines that disagreed today. Every value changed is logged and can be put back.',
+    ],
+  },
+  {
     version: '0.10.382',
     date: '2026-12-10',
     title: 'One machine, both databases side by side',

@@ -23,6 +23,13 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.383 — Group 1 takes the party of its latest record (2026-12-10)
+- Asked: "fix group1" -> "Merge all Records - Warranty, Contract, Ownership, Solved Calls -- And sort it by latest and update it from there"; the one machine whose 2026 call names the old party: "Include it".
+- Group 1: products with no sale_items line and no ownership_transfers row (lower/btrim name|serial) whose latest contract line's party (line's, else entry's) differs from products.party_name. Live count before: 54.
+- 0542 product_database_party_from_records(batch): latest of product_machine_records() kinds Warranty sale / Contract / Ownership transfer / Installation / Old installation with a party, by day desc, at desc (tie: transfer, sale, contract, installation). Additional entries NOT read. Party Master address/city/state/engineer where non-blank. Ran ONCE on apply (one_time_fixes_done '0542_party_from_latest_record'); logged in product_database_fixes under batch 00000000-0000-0000-0000-000000000542; product_database_undo_take() reverses it. Definer, not callable from the API. Stays because products_party_follows_owner leaves the party alone without a sale/transfer.
+- Not a standing rule: a later contract naming a new party does not move it. _status.sql row 441; test party_from_latest_record_test.
+- Write up: HOW_TO_USE Product Database (where the customer comes from); COVER_REQUIREMENTS owner rule.
+
 ## v0.10.382 — One machine side by side (2026-12-10)
 - 0541 `product_machine_records(product, serial)` (invoker SQL, authenticated only): sale lines, contract lines, transfers, additional entries, solved installations (RITHI + old) of one machine by machine_key(); dated as 3.0 (sale/contract entry, transfer date, installation visit entry else solved date), oldest first; `label` = 3.0's "took … from" name.
 - Compare tab row click → drawer (`MachineSideBySide.tsx`): left Product Database, right 3.0; details (differences inverted) + records. 3.0 marks exact (owner_from / warranty_from / contract no.); PD marks by value (party, warranty no. else installation solved date = warranty from, contract no.), latest matching record. "Open this machine in 3.0" button. _status row 440; suite machine_records_test.
