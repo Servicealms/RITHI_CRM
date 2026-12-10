@@ -2557,6 +2557,20 @@ export async function refreshProductDatabaseV2(): Promise<string> {
   return String(data ?? '');
 }
 
+// PRODUCT DATABASE 3.0 (0529): the newest record decides. Same storage as
+// 2.0 -- a stored copy, rebuilt within five minutes of a register moving.
+export async function refreshProductDatabaseV3(): Promise<string> {
+  const { data, error } = await must().rpc('refresh_product_database_3');
+  if (error) throw error;
+  return String(data ?? '');
+}
+
+export async function listProductDatabaseV3(): Promise<Record<string, unknown>[]> {
+  const c = must();
+  return allRows<Record<string, unknown>>((from, to) =>
+    c.from('product_database_v3').select('*').order('machine_key').range(from, to));
+}
+
 export async function listProductDatabaseV2(): Promise<Record<string, unknown>[]> {
   const c = must();
   return allRows<Record<string, unknown>>((from, to) =>

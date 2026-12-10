@@ -2635,7 +2635,23 @@ with checks(sort_order, bundle, provides, present) as (
         and to_regclass('public.excluded_call_rows') is not null
         and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.excluded_calls')), false)
         and to_regprocedure('public.exclude_call(text, text)') is not null
-        and not has_function_privilege('authenticated', 'public.exclude_call(text, text)', 'execute'))
+        and not has_function_privilege('authenticated', 'public.exclude_call(text, text)', 'execute')),
+    (429, 'The AppSheet dates are stored as columns', 'ownership_transfers.transfer_at (the Transfer Date with its time), product_additional_entries.entry_at and add_entry (its Sale Entry Date and "Add?"), installation_warranty_starts.visit_entry_at (its Visit Entry Date) -- 0529, the user 2026-12-10: "lets store all the data". NO means the uploads have nowhere to put them and Product Database 3.0 dates those records as undated. Restore: product_database_3.sql (0529)',
+        (select count(*) from information_schema.columns where table_schema = 'public'
+          and (table_name, column_name) in (('ownership_transfers', 'transfer_at'),
+                                            ('product_additional_entries', 'entry_at'),
+                                            ('product_additional_entries', 'add_entry'),
+                                            ('installation_warranty_starts', 'visit_entry_at'))) = 4
+        and to_regprocedure('public.pd3_ts(text)') is not null),
+    (430, 'Product Database 3.0: the newest record decides', 'product_database_v3 over a stored copy (product_database_v3_mv) granted to no API role and read through a gate that answers only a login with a profile; the registers mark it stale and it is rebuilt every five minutes; rebuilding on demand needs pd3.rebuild (0529, the user 2026-12-10: "Create a new table name it Product Database 3.0 and update it in this style"). NO means the Product Database 3.0 screen fails to load. Restore: product_database_3.sql (0529)',
+        to_regclass('public.product_database_v3') is not null
+        and to_regclass('public.product_database_v3_gate') is not null
+        and coalesce((select c.reloptions::text like '%security_invoker=on%' from pg_class c
+                       where c.oid = to_regclass('public.product_database_v3')), false)
+        and not has_table_privilege('authenticated', 'public.product_database_v3_mv', 'select')
+        and has_table_privilege('authenticated', 'public.product_database_v3', 'select')
+        and (select count(*) from pg_trigger where tgname = 'zz_pdv3_stale') >= 10
+        and to_regprocedure('public.refresh_product_database_3()') is not null)
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

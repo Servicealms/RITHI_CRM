@@ -1030,6 +1030,23 @@ export const MODULE_GUIDE: ModuleGuideEntry[] = [
     ],
   },
   {
+    route: '/product-database-3',
+    purpose: 'The same machines arranged as the AppSheet workbook arranges them: the newest record decides the owner and the warranty.',
+    does: [
+      'Search and filter by status',
+      'Click a row for the whole record: which record decided the owner and the warranty, and when it was dated',
+      'See “Live as of …”, or press ⟳ Rebuild from the registers',
+      'Export to CSV',
+    ],
+    records: ['product_database_v3', 'rpc:refresh_product_database_3'],
+    rules: [
+      'Owner: the newest of the Warranty Sale Entry, the Contract and the Ownership Transfer',
+      'Warranty: the newest of the Sale Entry, the Additional Entry (Add? = No left out), a transfer with a fresh warranty and the solved Installation Call',
+      'Same day: the later time wins; a record with no date loses to every dated one',
+      'It does not replace the Product Database or 2.0 — compare before trusting',
+    ],
+  },
+  {
     route: '/product-master',
     purpose: 'The list of product lines — one row per product code: type, category, short form, and whether it is still sold. Not the machines.',
     does: [

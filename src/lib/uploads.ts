@@ -1250,6 +1250,9 @@ export const UPLOADS: UploadDef[] = [
       TS('call_solved_at', 'call solved date & time', 'call solved date and time', 'call solved date', 'solved date', 'installation date'),
       TEXT('engineer', 'visiting service engineer', 'service engineer', 'engineer name', 'engineer', 'installed by'),
       TS('visit_at', 'visit date & time', 'visit date and time', 'visit date'),
+      // When the solving visit was ENTERED — what Product Database 3.0 dates
+      // this installation by against the sale and the transfer (0529).
+      TS('visit_entry_at', 'visit entry date', 'visit entry date & time'),
       TEXT('remarks', 'remarks if any', 'remarks', 'installation/pm/field-remarks if any'),
       { to: 'source', from: ['__source__'], derive: () => 'Upload' },
     ] },
@@ -1749,6 +1752,10 @@ export const UPLOADS: UploadDef[] = [
       { to: 'from_party', from: ['party name (from)', 'party name from', 'from party', 'old party', 'transferred from'] },
       TEXT('item_name', 'product details', 'item details', 'item name', 'product name', 'product'),
       DATE('transfer_date', 'transfer date', 'ot date', 'date'),
+      // The same heading again, WITH its time (0529): Product Database 3.0
+      // decides between a sale, a contract and a transfer entered on one day
+      // by the later timestamp, and transfer_date keeps only the day.
+      TS('transfer_at', 'transfer date', 'ot date'),
       // REQUIRED, because it is half the key. A hand-over with no OT number
       // cannot be matched on a re-run, so it would arrive again on every load —
       // the same rule the Field Failure Register uses for a missing FFR number.
@@ -1787,6 +1794,10 @@ export const UPLOADS: UploadDef[] = [
       DATE('contract_end', 'contract end date', 'contract end'),
       TEXT('source_note', 'source note', 'source'), TEXT('document_url', 'document', 'document link'),
       TEXT('remarks', 'remarks', 'other details'),
+      // What Product Database 3.0 dates this entry by, and whether it counts
+      // at all ("Add?" = No leaves it out) — 0529.
+      TS('entry_at', 'sale entry date', 'entry date'),
+      TEXT('add_entry', 'add?', 'add'),
     ] },
 
   // ---- cover
