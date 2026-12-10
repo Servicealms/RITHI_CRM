@@ -20,6 +20,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.379',
+    date: '2026-12-10',
+    title: 'Fix the Product Database from 3.0, one column at a time',
+    changes: [
+      'Product Database 3.0 → "Compare with Product Database": pick a field\'s chip — Sold through, Warranty no., Warranty from, Warranty to or PM visits — and "Take 3.0\'s … into the Product Database" copies 3.0\'s value into the Product Database for every machine that differs on that field, and changes nothing else.',
+      'Where 3.0 has no value for a machine, the Product Database keeps what it has. Every change is logged with the value before and after, and "Undo this run" puts the previous values back (a machine edited since keeps its newer value).',
+      'Party, Contract and Status today cannot be copied: the Product Database works the party out from the sale and the transfer, and the contract and status from the contracts — the screen says so when you pick them.',
+      'New permission on Roles & Permissions → Product Database 3.0: "Fix the Product Database from 3.0, one column at a time". Administrators have it.',
+    ],
+  },
+  {
     version: '0.10.378',
     date: '2026-12-10',
     title: 'Comparison laid out as separate columns',

@@ -23,6 +23,13 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.379 — Fix the Product Database from 3.0, one column at a time (2026-12-10)
+- 0539 `product_database_take_from_v3(field, batch, limit=1500)` (definer, `pd3.fix` or admin): for rows of `product_database_compare_rows()` flagged on that field, sets `products.<field>` to 3.0's value. Fields: sold_through, warranty_number, warranty_start, warranty_end, pm_visits only. Party refused (products_party_follows_owner re-decides it on write); contract_*/item_status refused (worked out, not stored).
+- A blank in 3.0 never erases: counted as `skipped_blank_in_v3`. Slices of ≤1500 per call (API timeout); returns batch/updated/remaining, the screen loops with the same batch.
+- Log `product_database_fixes` (batch, product_id, field, before, after, fixed_by/at, undone_at; RLS read = PD3 readers). `product_database_undo_take(batch)` restores `before` only where the row still holds `after`.
+- UI: Compare tab, a takeable field's chip → count + "Take 3.0's <field>…" (confirm) + "Undo this run". New key `pd3.fix` (PERM_TREE PD3 row; audit-hidden like pd3.rebuild; no role granted). _status row 438; suite product_database_take_from_v3_test.
+- Docs: HOW_TO_USE (PD3 Compare), validation URS/FRS/OQ for pd3.fix.
+
 ## v0.10.378 — Comparison in separate columns (2026-12-10)
 - Compare tab (`ProductDatabaseCompare.tsx`): each field = two columns, `<Field> · Product Database` and `<Field> · 3.0`; one value per cell, a differing value inverted; "not listed" where the machine is in one database only.
 - Field columns shown = those differing in the rows on screen (all if none); a picked field chip shows that field alone. New columns: Listed in, Mismatched fields. CSV unchanged.

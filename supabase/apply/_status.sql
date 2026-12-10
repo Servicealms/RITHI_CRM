@@ -2695,7 +2695,14 @@ with checks(sort_order, bundle, provides, present) as (
                        where c.oid = to_regclass('public.product_database_compare')), false)
         and has_table_privilege('authenticated', 'public.product_database_compare', 'select')
         and to_regprocedure('public.product_database_compare_rows()') is not null
-        and not has_function_privilege('anon', 'public.product_database_compare_rows()', 'execute'))
+        and not has_function_privilege('anon', 'public.product_database_compare_rows()', 'execute')),
+    (438, 'Product Database fixed from 3.0, one column at a time', 'product_database_take_from_v3(field) and product_database_undo_take(batch) (0539): copy 3.0''s Sold through, warranty number / dates or PM visits into the Product Database for the machines the comparison flags on that field, logged in product_database_fixes and undoable; never by the public key (the user 2026-12-10: "I want to Fix one by One - 1 Column at a time"). NO means the Compare tab''s "Take 3.0''s value" button fails. Restore: product_database_3.sql (0539)',
+        to_regprocedure('public.product_database_take_from_v3(text,uuid,integer)') is not null
+        and to_regprocedure('public.product_database_undo_take(uuid)') is not null
+        and to_regclass('public.product_database_fixes') is not null
+        and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.product_database_fixes')), false)
+        and not has_function_privilege('anon', 'public.product_database_take_from_v3(text,uuid,integer)', 'execute')
+        and not has_function_privilege('anon', 'public.product_database_undo_take(uuid)', 'execute'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

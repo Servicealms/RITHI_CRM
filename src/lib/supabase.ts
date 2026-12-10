@@ -2565,6 +2565,21 @@ export async function refreshProductDatabaseV3(): Promise<string> {
   return String(data ?? '');
 }
 
+/** One slice of "take 3.0's value" for one field (0539). Call again with the
+ *  returned batch until remaining is 0; every slice of a run shares the batch,
+ *  so one Undo puts the whole run back. */
+export interface TakeResult { batch: string; field: string; updated: number; remaining: number; skipped_blank_in_v3: number }
+export async function takeProductDatabaseFromV3(field: string, batch?: string): Promise<TakeResult> {
+  const { data, error } = await must().rpc('product_database_take_from_v3', { p_field: field, p_batch: batch ?? null });
+  if (error) throw error;
+  return data as TakeResult;
+}
+export async function undoProductDatabaseTake(batch: string): Promise<number> {
+  const { data, error } = await must().rpc('product_database_undo_take', { p_batch: batch });
+  if (error) throw error;
+  return Number((data as { restored?: number })?.restored ?? 0);
+}
+
 export async function listProductDatabaseV3(): Promise<Record<string, unknown>[]> {
   const c = must();
   return allRows<Record<string, unknown>>((from, to) =>

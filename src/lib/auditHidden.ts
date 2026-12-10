@@ -76,6 +76,7 @@ export const AUDIT_HIDDEN_KEYS: readonly string[] = [
   'callreview.mark',           // NAR-020
   'pd2.rebuild',               // NAR-018
   'pd3.rebuild',               // NAR-018, as 2.0
+  'pd3.fix',                   // NAR-018, as 2.0
   'training.manage',           // NAR-017
   'objective.manage', 'objective.lock', // NAR-015
   // NAR-019 Indoor Service, Spare Recycling and the Pre-Delivery Quality Check
