@@ -85,25 +85,39 @@ export function ProductDatabaseCompare({ onOpen }: { onOpen?: (product: string, 
     });
   }, [rows, q, pick]);
 
-  const cell = (f: { key: string; date?: boolean }) => (r: Row) => {
-    const pd = show(r[`pd_${f.key}`], f.date);
-    const v3 = show(r[`v3_${f.key}`], f.date);
-    const off = r[`${f.key}_differs`] === true;
-    return (
-      <div style={off ? { background: 'var(--text)', color: 'var(--surface)', padding: '2px 6px', borderRadius: 4 } : undefined}
-        title={off ? `Mismatch — Product Database: ${pd} · 3.0: ${v3}` : undefined}>
-        <div>{pd}</div>
-        <div style={{ opacity: off ? 1 : 0.65, fontWeight: off ? 600 : undefined }}>{v3}</div>
-      </div>
-    );
+  // ONE VALUE PER CELL (the user, 2026-12-10: "What is present in Product
+  // Database, what is Product Database 3.0 in separate columns"). Each field
+  // is a pair of columns side by side; only a MISMATCHED cell is inverted, so
+  // the eye goes straight to it. Only fields that disagree somewhere in the
+  // rows on screen are shown — or just the one whose chip is picked — so the
+  // table is not 22 columns of agreement.
+  const shownFields = useMemo(() => {
+    if (pick && pick !== ONLY_PD && pick !== ONLY_V3) return FIELDS.filter((f) => f.label === pick);
+    const any = FIELDS.filter((f) => visible.some((r) => r[`${f.key}_differs`] === true));
+    return any.length ? any : FIELDS;
+  }, [visible, pick]);
+
+  const side = (f: { key: string; date?: boolean }, which: 'pd' | 'v3') => (r: Row) => {
+    const listed = which === 'pd' ? r.in_product_database : r.in_pd3;
+    if (!listed) return <span style={{ opacity: 0.5 }}>not listed</span>;
+    const v = show(r[`${which}_${f.key}`], f.date);
+    return r[`${f.key}_differs`] === true
+      ? <span style={{ background: 'var(--text)', color: 'var(--surface)', padding: '2px 6px', borderRadius: 4, fontWeight: 600 }}>{v}</span>
+      : <span>{v}</span>;
   };
 
   const columns: Column<Row>[] = [
     { key: 'product_name', header: 'Product', width: 140 },
     { key: 'serial_number', header: 'Serial', width: 110, wrap: false },
-    { key: 'mismatch_count', header: 'Mismatches', width: 120,
-      render: (r) => (r.in_pd3 && r.in_product_database ? String(r.mismatch_count ?? 0) : where(r)) },
-    ...FIELDS.map((f) => ({ key: f.key, header: f.label, width: f.date ? 120 : 170, sortable: false, render: cell(f) })),
+    { key: '_where', header: 'Listed in', width: 150, accessor: (r) => where(r), render: (r) => where(r) },
+    { key: '_mismatches', header: 'Mismatched fields', width: 200, sortable: false,
+      render: (r) => FIELDS.filter((f) => r[`${f.key}_differs`] === true).map((f) => f.label).join(', ') || '—' },
+    ...shownFields.flatMap((f) => [
+      { key: `pd_${f.key}`, header: `${f.label} · Product Database`, width: f.date ? 150 : 190, render: side(f, 'pd'),
+        headerTitle: `${f.label} as the Product Database has it` },
+      { key: `v3_${f.key}`, header: `${f.label} · 3.0`, width: f.date ? 130 : 190, render: side(f, 'v3'),
+        headerTitle: `${f.label} as Product Database 3.0 works it out` },
+    ]),
     { key: 'v3_owner_from', header: '3.0 owner from (record)', width: 200 },
     { key: 'v3_warranty_from', header: '3.0 warranty from (record)', width: 220 },
   ];
@@ -122,9 +136,10 @@ export function ProductDatabaseCompare({ onOpen }: { onOpen?: (product: string, 
   return (
     <div>
       <div className="sheet-banner sheet-banner-info" style={{ display: 'block' }}>
-        Each field shows the <strong>Product Database</strong> value on top and the <strong>3.0</strong> value
-        beneath; a mismatch is shown inverted. Text is compared ignoring case and spaces; a blank against a
-        value is a mismatch. Only machines where the two disagree, or that only one of them lists, are shown.
+        Each field has two columns side by side — what the <strong>Product Database</strong> holds and what
+        <strong>3.0</strong> works out — and a value that differs is shown inverted. Only the fields that disagree
+        are shown; pick a chip to see one field alone. Text is compared ignoring case and spaces; a blank against
+        a value is a mismatch. Only machines where the two disagree, or that only one of them lists, are listed.
       </div>
       {err && <div className="sheet-banner sheet-banner-error"><span>{err}</span></div>}
       <Toolbar>
