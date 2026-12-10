@@ -5,6 +5,7 @@ import { PageHeader, SectionCard, Drawer, Toolbar } from '../components/ui/ui';
 import { DataTable, type Column } from '../components/table/DataTable';
 import { useAuth } from '../lib/auth';
 import { fmtLongDate, todayISO } from '../lib/format';
+import { formatDayTime } from '../lib/dates';
 // dd-MMM-yyyy at rest, the native picker while editing (FRS-089.1, D-064).
 import { LongDateInput } from '../components/ui/LongDate';
 import {
@@ -91,6 +92,9 @@ export function OwnershipTransfer() {
   const [files, setFiles] = useState<TransferFile[]>([]);
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState<{ url: string; title: string } | null>(null);
+  // The transfer a row click opened, read-only (the user, 2026-12-10: "when i
+  // click on OT record row, it should open the record as a drawer").
+  const [openT, setOpenT] = useState<(OT & Record<string, unknown>) | null>(null);
   const attachFile = async (f: File | null) => {
     if (!f) return;
     if (f.size > MAX_UPLOAD_BYTES) {
@@ -252,7 +256,7 @@ export function OwnershipTransfer() {
         ? `${fmtLongDate(r.warranty_start)} → ${fmtLongDate(r.warranty_end ?? '')}`
         : <span className="muted">—</span>) },
     { key: 'reason', header: 'Reason', width: 160 },
-    { key: 'document_url', header: 'Document', width: 110, render: (r) => (r.document_url ? <a href={safeUrl(r.document_url)} target="_blank" rel="noreferrer">open</a> : <span className="muted">—</span>) },
+    { key: 'document_url', header: 'Document', width: 110, render: (r) => (r.document_url ? <a href={safeUrl(r.document_url)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>open</a> : <span className="muted">—</span>) },
     { key: 'recorded_by_name', header: 'Recorded By', width: 150 },
     ...(mayInstall ? [{ key: '_inst', header: 'Installation call', width: 170, sortable: false, wrap: false,
       render: (r: OT & Record<string, unknown>) => (
@@ -319,6 +323,7 @@ export function OwnershipTransfer() {
         {tab === 'transfers' ? (
           <DataTable<OT & Record<string, unknown>>
             columns={tCols} rows={visT as (OT & Record<string, unknown>)[]} getRowId={(r) => String(r.id)}
+            onRowClick={(r) => setOpenT(r)}
             storageKey="ownership-transfers" rowsBeforeScroll={14} dense
             emptyText={busy ? 'Loading…' : 'No transfers recorded.'}
             toolbar={<Toolbar>
@@ -456,6 +461,11 @@ export function OwnershipTransfer() {
         )}
       </Drawer>
 
+      <Drawer open={!!openT} onClose={() => setOpenT(null)} width={720}
+        title={openT ? `${String(openT.reference_no || 'Transfer')} · ${String(openT.item_name ?? '')} ${String(openT.serial_number ?? '')}` : ''}>
+        {openT && <TransferRecord r={openT} onFile={(f) => setPreview({ url: f.url, title: `${openT.reference_no} — ${f.name}` })} />}
+      </Drawer>
+
       {preview && <DocPreview url={preview.url} title={preview.title} onClose={() => setPreview(null)} />}
 
       <Drawer open={!!entryForm} onClose={() => setEntryForm(null)} title="Additional entry details">
@@ -482,6 +492,70 @@ export function OwnershipTransfer() {
           </div>
         )}
       </Drawer>
+    </div>
+  );
+}
+
+/** ONE TRANSFER, every field it carries, read-only — what a row click opens.
+ *  Empty fields are left out rather than shown as a wall of dashes; the
+ *  AppSheet export's own columns (0531) are kept in a section of their own so
+ *  they are not read as RITHI's decisions. */
+function TransferRecord({ r, onFile }: { r: Record<string, unknown>; onFile: (f: { name: string; url: string }) => void }) {
+  const s = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim());
+  const DATE_KEYS = /(_date|_start|_end)$/;
+  const show = (k: string) => {
+    const v = s(r[k]);
+    if (!v) return '';
+    if (k === 'transfer_at' || k === 'created_at' || k === 'updated_at') return formatDayTime(v);
+    return DATE_KEYS.test(k) ? fmtLongDate(v) : v;
+  };
+  const section = (title: string, fields: [string, string][]) => {
+    const rows = fields.filter(([k]) => show(k));
+    if (!rows.length) return null;
+    return (
+      <SectionCard title={title}>
+        <div className="rep-grid">
+          {rows.map(([k, label]) => (
+            <div key={k} className="rep-field">
+              <span className="field-label muted">{label}</span>
+              <span style={{ wordBreak: 'break-word' }}>{show(k)}</span>
+            </div>
+          ))}
+        </div>
+      </SectionCard>
+    );
+  };
+  const files = Array.isArray(r.attachments) ? (r.attachments as { name: string; url: string }[]) : [];
+  return (
+    <div style={{ display: 'grid', gap: 12 }}>
+      {section('The transfer', [
+        ['reference_no', 'OT number'], ['transfer_date', 'Transfer date'], ['transfer_at', 'Transferred at'],
+        ['item_name', 'Machine'], ['serial_number', 'Serial'], ['from_party', 'From'], ['to_party', 'To'],
+        ['sold_through', 'Sold through'], ['reason', 'Reason'], ['remarks', 'Remarks'],
+        ['invoice_no', 'Invoice no.'], ['invoice_date', 'Invoice date'],
+        ['recorded_by_name', 'Recorded by'], ['created_at', 'Entered on'],
+      ])}
+      {section('Warranty it carries', [
+        ['warranty_start', 'From'], ['warranty_end', 'To'], ['warranty_months', 'Period (months)'],
+        ['warranty_years', 'Period (years)'], ['pm_visits', 'PM visits'], ['sa_number', 'SA number'],
+      ])}
+      {section('As in the AppSheet export', [
+        ['priority', 'Priority'], ['item_details_long', 'Item details long'], ['item_details', 'Item details'],
+        ['item_code', 'Item code'], ['product_details', 'Product details'], ['export_sold_through', 'Sold through'],
+        ['export_warranty_start', 'Warranty start date'], ['export_warranty_years', 'Warranty period (years)'],
+        ['export_warranty_end', 'Warranty end date'], ['export_warranty_months', 'Warranty period (months)'],
+        ['sa_start_date', 'Start date (SA)'], ['sa_period_years', 'Period (SA)'], ['sa_end_date', 'End date (SA)'],
+        ['check1', 'Check1'], ['check2', 'Check2'], ['state', 'State'], ['city', 'City'], ['engineer', 'Engineer'],
+        ['inst_call', 'INST call'], ['source_added_by', 'Added by'],
+      ])}
+      {(files.length > 0 || s(r.document_url)) && (
+        <SectionCard title="Files">
+          <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+            {files.map((f) => <button key={f.url} className="btn btn-ghost btn-sm" onClick={() => onFile(f)}>📄 {f.name}</button>)}
+            {s(r.document_url) && <a className="btn btn-ghost btn-sm" href={safeUrl(s(r.document_url))} target="_blank" rel="noreferrer">Document ↗</a>}
+          </div>
+        </SectionCard>
+      )}
     </div>
   );
 }

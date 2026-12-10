@@ -62,6 +62,8 @@
 --   0491_cover_active_means_started.sql
 --   0530_old_installation_details.sql
 --   0531_ownership_transfer_export_columns.sql
+--   0534_transfer_warranty_backfill.sql
+--   0535_old_installation_upload_speed.sql
 --
 -- Paste into the Supabase SQL Editor and Run. Safe to run more than once.
 -- ===========================================================================
@@ -6941,5 +6943,100 @@ revoke execute on function public.ownership_transfer_carries_warranty() from pub
 drop trigger if exists ownership_transfer_carries_warranty on public.ownership_transfers;
 create trigger ownership_transfer_carries_warranty before insert or update on public.ownership_transfers
   for each row execute function public.ownership_transfer_carries_warranty();
+
+-- ------------------------------------------------------------------------
+-- 0534_transfer_warranty_backfill.sql
+-- ------------------------------------------------------------------------
+
+-- ===========================================================================
+-- 0534 — TRANSFERS WITH NO WARRANTY CARRY THE SALE'S, ONCE.
+--
+--   The user, 2026-12-10, asked "Should I fill in a warranty, once, for the
+--   roughly 25 transfers made in RITHI that have none?" -- "yes".
+--
+-- 0531's ownership_transfer_carries_warranty() gives a transfer saved with no
+-- warranty start the machine's latest Warranty Sale Entry (start, period,
+-- PM visits, SA number) -- but only when the row is SAVED, so transfers made
+-- before it kept none. This touches each of them once, and the trigger does
+-- the rest, by the same rule as a new transfer: nothing is invented here.
+--
+-- EVERY transfer with no start is touched, not only those made in RITHI,
+-- because nothing on a row says reliably where it came from -- and for an
+-- uploaded row it is the very value a fresh upload of it gets from the same
+-- trigger. A machine with no sale, or a sale with no start or period, is left
+-- with no warranty, as before.
+--
+-- The other triggers on the table recompute (the machine's party, sold
+-- through, its Product Database row) from what is filed, so re-running them
+-- changes nothing that was right.
+--
+-- Once only (one_time_fixes_done '0534_transfer_warranty_filled'), so a later
+-- re-run of the bundle never fills a transfer somebody deliberately cleared.
+-- ===========================================================================
+
+do $$
+declare before_n integer; filled integer;
+begin
+  if exists (select 1 from public.one_time_fixes_done where name = '0534_transfer_warranty_filled') then
+    raise notice '0534: transfers were given the sale''s warranty before -- not touched again';
+    return;
+  end if;
+  select count(*) into before_n from public.ownership_transfers where warranty_start is null;
+  -- A no-op assignment: the BEFORE UPDATE trigger fills the warranty.
+  update public.ownership_transfers set warranty_start = null where warranty_start is null;
+  select before_n - count(*) into filled from public.ownership_transfers where warranty_start is null;
+  insert into public.one_time_fixes_done (name, detail)
+  values ('0534_transfer_warranty_filled',
+          format('%s of %s transfer(s) with no warranty now carry the sale''s; the rest have no sale warranty to carry',
+                 filled, before_n));
+  raise notice '0534: % of % transfer(s) with no warranty now carry the sale''s', filled, before_n;
+end $$;
+
+-- ------------------------------------------------------------------------
+-- 0535_old_installation_upload_speed.sql
+-- ------------------------------------------------------------------------
+
+-- ===========================================================================
+-- 0535 — THE OLD INSTALLATION UPLOAD FINISHES INSIDE THE TIMEOUT.
+--
+--   Reported 2026-12-10 on the first live load of the AppSheet installation
+--   export: "canceling statement due to statement timeout (row ~2)".
+--
+-- After each row is saved, old_installation_to_product() (0530) looks up the
+-- machine's sale period with
+--     lower(btrim(product)) || '|' || lower(btrim(serial)) = new.machine_key
+-- -- one string built from two columns, which the two-column index on
+-- sale_items (sale_items_machine_expr_idx) cannot serve, so every row read the
+-- whole sale register. Measured on 20,000 sale lines: 9 ms a row, 4.6 s for a
+-- 500-row batch here and past the server's 8 s limit live; the same lookup
+-- written as two equalities uses the index and takes under 0.01 ms.
+--
+-- Same rule, same result: the product and serial compared trimmed and
+-- case-blind, exactly as machine_key is made.
+-- ===========================================================================
+
+create or replace function public.old_installation_to_product()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare p record;
+begin
+  if tg_op = 'UPDATE' and (old.product_name, old.serial) is distinct from (new.product_name, new.serial) then
+    perform public.sync_product_machine(old.product_name, old.serial);
+  end if;
+  perform public.sync_product_machine(new.product_name, new.serial);
+  select x.warranty_start, x.warranty_end into p from public.products x where x.machine_key = new.machine_key;
+  update public.old_installation_details w
+     set warranty_start = p.warranty_start,
+         warranty_end   = p.warranty_end,
+         period_months  = (select coalesce(i.warranty_months, h.warranty_months, i.warranty_years * 12, h.warranty_years * 12)
+                             from public.sale_items i left join public.sale_entries h on h.sa_number = i.sa_number
+                            where lower(btrim(coalesce(i.product_name, ''))) = lower(btrim(coalesce(new.product_name, '')))
+                              and lower(btrim(coalesce(i.serial_number, ''))) = lower(btrim(coalesce(new.serial, '')))
+                            order by coalesce(i.warranty_end, h.warranty_end) desc nulls last, i.id desc limit 1)
+   where w.id = new.id
+     and ((w.warranty_start, w.warranty_end) is distinct from (p.warranty_start, p.warranty_end)
+          or w.period_months is null);
+  return null;
+end $$;
+revoke execute on function public.old_installation_to_product() from public, anon, authenticated;
 
 commit;

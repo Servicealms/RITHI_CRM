@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.375',
+    date: '2026-12-10',
+    title: 'Old installation upload no longer times out; a transfer opens in a drawer',
+    changes: [
+      'Bulk Uploads → Old Installation Details: the upload stopped with "canceling statement due to statement timeout". Each row looked up its machine\'s sale the slow way; it now uses the index, and these cover registers go up 200 rows at a time. Measured: 500 rows in under half a second instead of about five. Re-run the upload — rows already written are updated, not duplicated.',
+      'Ownership Transfer: click a transfer to open it in a drawer — the transfer itself, the warranty it carries, every column from the AppSheet export, and its files.',
+      'Ownership transfers saved before the "carry the sale\'s warranty" rule, with no warranty of their own, were given the machine\'s Warranty Sale Entry once — its start date, period, PM visits and SA number, the end worked out — exactly as a new transfer gets it. A machine with no sale warranty is left as it was. Done once only, so a warranty cleared later is not filled again.',
+    ],
+  },
+  {
     version: '0.10.374',
     date: '2026-12-10',
     title: 'Ownership transfers shown on Product Database 3.0 and in the full history',

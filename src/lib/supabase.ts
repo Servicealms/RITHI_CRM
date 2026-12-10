@@ -5897,7 +5897,9 @@ export async function uploadRows(
   // requests rather than 88.
   // An _import table files a call, a review and a visit per row in its
   // trigger (0395), so its batches are the smallest.
-  const SIZE = /_import$/.test(table) ? 100 : /reports|_items$/.test(table) ? 300 : /_history$|_opening$/.test(table) ? 2000 : 500;
+  // The cover registers re-work their machine per row (0530, 0531): 200 keeps
+  // a batch well inside the timeout on the live server (reported 2026-12-10).
+  const SIZE = /_import$/.test(table) ? 100 : /^(old_installation_details|installation_warranty_starts|ownership_transfers)$/.test(table) ? 200 : /reports|_items$/.test(table) ? 300 : /_history$|_opening$/.test(table) ? 2000 : 500;
   let written = 0;
   // ONE SHAPE PER REQUEST. PostgREST writes a batch as a single insert whose
   // column list is the union of the objects' keys, and a row missing one of
