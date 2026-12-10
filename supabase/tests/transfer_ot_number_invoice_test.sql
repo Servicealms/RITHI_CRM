@@ -42,8 +42,9 @@ select 'blanking keeps OT1433', exists (select 1 from public.ownership_transfers
 update public.ownership_transfers set invoice_no = ' INV-OT-1 ', invoice_date = '2025-03-01'
  where reference_no = 'OT1434';
 select 'invoice trimmed on the transfer', (select invoice_no from public.ownership_transfers where reference_no = 'OT1434') = 'INV-OT-1' as ok;
-select 'machine shows the transfer''s invoice; the warranty stays the sale''s',
-       (invoice_no, invoice_date, warranty_number) = ('INV-OT-1', date '2025-03-01', 'SA-ON1') as ok
+-- Unticked, the transfer carries the sale's warranty under its OT number (0531).
+select 'machine shows the transfer''s invoice; the sale''s warranty carried under the OT number',
+       (invoice_no, invoice_date, warranty_number, warranty_start) = ('INV-OT-1', date '2025-03-01', 'OT1434', date '2024-01-01') as ok
   from public.products where item_name = 'ON VENT' and serial_number = 'ON-1';
 select 'a machine whose transfer has no invoice keeps the sale''s',
        (invoice_no, invoice_date) = ('INV-SALE', date '2024-01-01') as ok

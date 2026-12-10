@@ -1236,14 +1236,20 @@ export const UPLOADS: UploadDef[] = [
   // spellings; the user's file's exact headings are mapped when they are
   // given. The warranty START and END are NOT loaded: the database works them
   // out from the choice and the solved date and writes them back.
-  { key: 'installation_warranty', label: 'Installation Warranty Start (old installation calls)', group: 'Cover',
-    table: 'installation_warranty_starts', extraInto: 'extra', conflict: 'ucn_key', conflictFrom: ['ucn'],
+  // OLD INSTALLATION DETAILS (0530, the user, 2026-12-10: "i want to upload
+  // this as a Separate Data for old Calls ... Name it Old Installation Details
+  // used for Warranty Start Date"): its own table, never RITHI's
+  // installation_warranty_starts, so an upload cannot replace an installation
+  // reported here. The Product Database reads both. No Call Status filter --
+  // the user does not put open calls in this file.
+  { key: 'installation_warranty', label: 'Old Installation Details used for Warranty Start Date', group: 'Cover',
+    table: 'old_installation_details', extraInto: 'extra', conflict: 'ucn_key', conflictFrom: ['ucn'],
     // A RE-UPLOAD REPLACES THE WHOLE ROW (the user, 2026-12-10: "For existing
     // record - replace it.. whole row"): a heading the file carries with an
     // empty cell EMPTIES that column. A row whose key the file does not carry
-    // is never touched, so records made in RITHI stay as they are.
+    // is never touched -- and RITHI's own installations are in another table.
     blanksClear: true,
-    note: 'One row per installation call, from 2018 onwards. Warranty Start Date? says where that machine\u2019s warranty starts: "Installation Call Solved Date" makes the Product Database warranty of that product + serial start on the Call Solved Date and end one warranty period (from its Warranty Sale Entry) later; "Invoice Date" keeps the start on the PO / Warranty Sale Entry. The resulting start and end are worked out by the system and shown on the row \u2014 they are not loaded from the file. Matched on the UCN, so re-loading a corrected file updates those rows. Every other column is kept on the row. RE-UPLOADING REPLACES THE WHOLE ROW: for a record already here, the file\u2019s values replace RITHI\u2019s, and a cell left empty empties that field. A record the file does not carry is never touched.',
+    note: 'Old installation calls from AppSheet, kept apart from the installations reported in RITHI \u2014 an upload here never changes those, and the Product Database reads both (on the same day, RITHI\u2019s own installation counts first). One row per installation call, from 2018 onwards. Warranty Start Date? says where that machine\u2019s warranty starts: "Installation Call Solved Date" makes the Product Database warranty of that product + serial start on the Call Solved Date and end one warranty period (from its Warranty Sale Entry) later; "Invoice Date" keeps the start on the PO / Warranty Sale Entry. The resulting start and end are worked out by the system and shown on the row \u2014 they are not loaded from the file. Matched on the UCN, so re-loading a corrected file updates those rows. Every other column is kept on the row. RE-UPLOADING REPLACES THE WHOLE ROW: for an old installation already loaded, the file\u2019s values replace it, and a cell left empty empties that field. A row the file does not carry is never touched.',
     cols: [
       { to: 'ucn', required: true, from: ['ucn', 'uc number', 'uc no', 'call no'] },
       TEXT('call_number', 'call number', 'wi number', 'installation call number'),
@@ -1259,7 +1265,34 @@ export const UPLOADS: UploadDef[] = [
       // this installation by against the sale and the transfer (0529).
       TS('visit_entry_at', 'visit entry date', 'visit entry date & time'),
       TEXT('remarks', 'remarks if any', 'remarks', 'installation/pm/field-remarks if any'),
-      { to: 'source', from: ['__source__'], derive: () => 'Upload' },
+      // EVERY OTHER HEADING OF THE EXPORT, a column of its own (0530, the user,
+      // 2026-12-10: "all Fields should be Columns"). Its Warranty Start /
+      // Period / End go to export_* columns as written: warranty_start and
+      // warranty_end are the system's result and are never loaded. The export
+      // repeats "Item Details"; csv.ts names the second "Item Details [2]".
+      TEXT('item_details', 'item details'),
+      TEXT('item_details_2', 'item details [2]'),
+      TS('entry_timestamp', 'timestamp'),
+      TEXT('city', 'city'), TEXT('state', 'state'),
+      // One cover vocabulary everywhere (0208): WGP / OGP / CMC / AMC.
+      COVER('item_status', 'item status'),
+      TEXT('sa_number', 'sa number', 'sa no'),
+      DATE('old_warranty_start', 'warranty start date (old)'),
+      DATE('old_warranty_end', 'warranty end date (old)'),
+      TEXT('call_type', 'call type'),
+      TEXT('standard_complaint', 'standard complaint'),
+      TEXT('complaint_reported', 'complaint reported'),
+      TEXT('call_allocated_to', 'call allocated to'),
+      DATE('export_warranty_start', 'warranty start date'),
+      NUM('export_warranty_years', 'warranty period (in years)'),
+      DATE('export_warranty_end', 'warranty end date'),
+      NUM('pm_visits', 'pm visits'),
+      TEXT('item_code', 'item code'),
+      TEXT('product_details', 'product details'),
+      TEXT('sold_through', 'sold through'),
+      TEXT('call_status', 'call status'),
+      TEXT('report', 'report'),
+      TEXT('report_available', 'report available?', 'report available'),
     ] },
   { key: 'feedback', label: 'Customer Feedback', group: 'Quality', table: 'feedback',
     requires: 'Field Calls', extraInto: 'answers', conflict: 'ucn_key', conflictFrom: ['ucn'],
@@ -1749,10 +1782,9 @@ export const UPLOADS: UploadDef[] = [
     // empty cell EMPTIES that column. A row whose key the file does not carry
     // is never touched, so records made in RITHI stay as they are.
     blanksClear: true,
-    // Asked for 2026-09-14: not wanted here. It is the AppSheet sheet's own row
-    // ordering, not a fact about the hand-over.
-    ignore: ['priority'],
-    note: 'One row per hand-over. Leave "From Party" blank and it is filled in from who holds the machine now — which is what makes a historical list loadable in date order. The machine follows the LATEST transfer, so a back-dated row loaded afterwards does not undo a later one. Everything else the export carries (the SA and warranty context, engineer, city) is kept on the row. MATCHED ON THE OT NUMBER AND THE MACHINE, so a corrected export \u2014 a changed warranty period, say \u2014 updates those hand-overs rather than adding them again; one OT covering several machines keeps a row per machine. A row with no OT number is not loaded: without it a re-run cannot correct the row, only add it. RE-UPLOADING REPLACES THE WHOLE ROW: for a record already here, the file\u2019s values replace RITHI\u2019s, and a cell left empty empties that field. A record the file does not carry is never touched.',
+    // Priority was dropped (2026-09-14) and is kept since 0531: "all these
+    // fields retained as Columns".
+    note: 'One row per hand-over. Leave "From Party" blank and it is filled in from who holds the machine now — which is what makes a historical list loadable in date order. The machine follows the LATEST transfer, so a back-dated row loaded afterwards does not undo a later one. Every other heading of the export has a column of its own \u2014 the SA and warranty context, engineer, city, checks; its Warranty Start Date and Warranty Period (in Months) are the transfer\u2019s warranty, as in AppSheet: the newest of the sale, the transfer and the installation decides the machine\u2019s warranty, numbered with the OT number. A row with no Warranty Start Date, or a start but no period in months, carries the machine\u2019s Warranty Sale Entry instead, as an unticked transfer on the form does. MATCHED ON THE OT NUMBER AND THE MACHINE, so a corrected export \u2014 a changed warranty period, say \u2014 updates those hand-overs rather than adding them again; one OT covering several machines keeps a row per machine. A row with no OT number is not loaded: without it a re-run cannot correct the row, only add it. RE-UPLOADING REPLACES THE WHOLE ROW: for a record already here, the file\u2019s values replace RITHI\u2019s, and a cell left empty empties that field. A record the file does not carry is never touched.',
     cols: [
       { to: 'serial_number', from: ['item serial number', 'serial number', 'serial no', 'serial'], required: true },
       // `Party Name (TO)` and `Party Name (FROM)` both lose their brackets under
@@ -1773,7 +1805,51 @@ export const UPLOADS: UploadDef[] = [
         from: ['ot number', 'reference_no', 'reference no', 'reference', 'document no'] },
       TEXT('reason'), TEXT('remarks'),
       TEXT('document_url', 'file upload', 'document', 'document link'),
+      // THE TRANSFER'S WARRANTY, as AppSheet kept it (the user, 2026-12-10):
+      // AppSheet's Transfer form pre-filled Warranty Start Date and Period
+      // from the machine and let them be changed, and its workbook took the
+      // NEWEST of sale, transfer and solved installation for the machine's
+      // dates. So the export's start and months are the transfer's warranty
+      // (0383's columns); the years and the end are worked out by the database
+      // (ownership_transfer_warranty), as on the form. Its number is the OT
+      // number -- the user: "OT number better, keep it that way".
+      DATE('warranty_start', 'warranty start date'),
+      NUM('warranty_months', 'warranty period (in months)'),
+      // EVERY OTHER HEADING OF THE EXPORT, a column of its own (0531, the user,
+      // 2026-12-10: "I want all these fields retained as Columns"). The
+      // export_* columns record the warranty AS WRITTEN (its own end and years
+      // included); Sold Through apart from sold_through, which the database
+      // works out from the From party.
+      NUM('priority', 'priority'),
+      TEXT('item_details_long', 'item details long'),
+      TEXT('item_details', 'item details'),
+      TEXT('item_code', 'item code'),
+      TEXT('product_details', 'product details'),
+      TEXT('export_sold_through', 'sold through'),
+      TEXT('sa_number', 'sa number', 'sa no'),
+      DATE('export_warranty_start', 'warranty start date'),
+      NUM('export_warranty_years', 'warranty period (in years)'),
+      DATE('export_warranty_end', 'warranty end date'),
+      NUM('pm_visits', 'pm visits'),
+      NUM('export_warranty_months', 'warranty period (in months)'),
+      TEXT('source_added_by', 'added by'),
+      DATE('sa_start_date', 'startdate(sa)', 'start date (sa)'),
+      NUM('sa_period_years', 'period(sa)', 'period (sa)'),
+      DATE('sa_end_date', 'enddate(sa)', 'end date (sa)'),
+      TEXT('check1', 'check1'), TEXT('check2', 'check2'),
+      TEXT('state', 'state'), TEXT('city', 'city'), TEXT('engineer', 'engineer'),
+      TEXT('add_call', 'add call'), TEXT('inst_call', 'inst call'),
     ],
+    // A start with no period in months cannot be a warranty -- the database
+    // refuses it (0383) and would stop the whole load there. Such a row is
+    // sent with NO start, so it carries the sale's warranty like a blank one
+    // (0531); what the file said stays in export_warranty_start.
+    finish: (o) => {
+      const m = Number(o.warranty_months);
+      if (o.warranty_start && !(Number.isFinite(m) && m > 0)) {
+        o.warranty_start = null; o.warranty_months = null;
+      }
+    },
     // NO reject for "from equals to". It was tried and it was wrong: the real
     // export resolves its own "Party Name (FROM)" to whoever holds the machine
     // NOW, so every already-applied hand-over reads back as going to where it

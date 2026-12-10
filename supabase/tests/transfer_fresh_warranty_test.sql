@@ -19,11 +19,13 @@ insert into public.sale_items (uid, sa_number, product_name, serial_number) valu
   ('FW-U2', 'SA-FW1', 'FW VENT', 'FW-2'),
   ('FW-U3', 'SA-FW1', 'FW CPAP', 'FW-1');
 
-\echo '--- 1. A transfer with no fresh warranty leaves the sale''s warranty ---'
+\echo '--- 1. A transfer with no fresh warranty CARRIES the sale''s, numbered with its OT number (0531) ---'
+-- The user, 2026-12-10: "When unticked - Copy the details that are there in SA
+-- Entry to OT" and "Keep the OT number - the SA number is causing confusions".
 insert into public.ownership_transfers (serial_number, item_name, to_party, transfer_date, reference_no)
 values ('FW-2', 'FW VENT', 'FW NEW HOSP', '2026-02-01', 'OT-FW2');
-select 'no fresh warranty: sale''s number and dates stay',
-       (warranty_number, warranty_start, warranty_end) = ('SA-FW1', date '2024-01-01', date '2024-12-31') as ok
+select 'no fresh warranty: the sale''s dates, carried under the OT number',
+       (warranty_number, warranty_start, warranty_end) = ('OT-FW2', date '2024-01-01', date '2024-12-31') as ok
   from public.products where item_name = 'FW VENT' and serial_number = 'FW-2';
 
 \echo '--- 2. A fresh warranty: years and end worked out, typed ones discarded ---'
@@ -70,11 +72,14 @@ insert into public.ownership_transfers (serial_number, item_name, to_party, tran
 values ('FW-2', 'FW VENT', 'FW THIRD HOSP', '2026-03-01', '2026-03-01', 12);
 select 'a fresh warranty with no typed Reference no. is numbered OTn by the database',
        (select reference_no ~ '^OT[0-9]+$' from public.ownership_transfers where to_party = 'FW THIRD HOSP') as ok;
+-- A machine with NO sale has nothing to carry, so a period alone stays no warranty.
+insert into public.ownership_transfers (serial_number, item_name, to_party, transfer_date, reference_no, warranty_months)
+values ('FW-9', 'FW VENT', 'FW NEW HOSP', '2026-02-01', 'OT-FW9', 6);
 select 'a period with no start is not a warranty',
-       (select warranty_months is null and warranty_end is null from public.ownership_transfers where reference_no = 'OT-FW2') as ok;
-update public.ownership_transfers set warranty_months = 12 where reference_no = 'OT-FW2';
+       (select warranty_months is null and warranty_end is null from public.ownership_transfers where reference_no = 'OT-FW9') as ok;
+update public.ownership_transfers set warranty_months = 12 where reference_no = 'OT-FW9';
 select '...months alone are cleared',
-       (select warranty_months is null from public.ownership_transfers where reference_no = 'OT-FW2') as ok;
+       (select warranty_months is null from public.ownership_transfers where reference_no = 'OT-FW9') as ok;
 
 update public.ownership_transfers set warranty_start = '2026-01-31', warranty_months = 1 where reference_no = 'OT-FW2';
 select 'month overflow matches addPeriod: 31-Jan + 1 month ends 2-Mar',

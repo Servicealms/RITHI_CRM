@@ -399,6 +399,8 @@
 --   0446_pm_due_latest_call.sql
 --   0447_pm_due_next_call_seq.sql
 --   0491_cover_active_means_started.sql
+--   0530_old_installation_details.sql
+--   0531_ownership_transfer_export_columns.sql
 --   0044_sla_rules.sql
 --   0427_sla_rule_named.sql
 --   0042_knowledge_base.sql
@@ -517,6 +519,7 @@
 --   0510_product_mirror_targets.sql
 --   0511_pm_vigilance_default_no.sql
 --   0529_product_database_3.sql
+--   0533_product_database_3_old_installations.sql
 --   0229_feedback_without_report.sql
 --   0227_data_export.sql
 --   0228_export_schedules.sql
@@ -544,6 +547,7 @@
 --   0522_drive_gone_files_removed.sql
 --   0523_ffr_pdfs.sql
 --   0528_excluded_calls.sql
+--   0532_exclude_call_old_installations.sql
 --
 -- Paste into the Supabase SQL Editor and Run. Safe to run more than once.
 -- ===========================================================================
@@ -52222,6 +52226,332 @@ alter view public.machine_cover set (security_invoker = on);
 grant select on public.machine_cover to authenticated;
 
 -- ------------------------------------------------------------------------
+-- 0530_old_installation_details.sql
+-- ------------------------------------------------------------------------
+
+-- ===========================================================================
+-- 0530  OLD INSTALLATION DETAILS USED FOR WARRANTY START DATE -- a table of
+-- their own (the user, 2026-12-10).
+--
+-- The user: "Its not installation calls old - i want to upload this as a
+-- Separate Data for old Calls ... Name it Old Installation Details used for
+-- Warranty Start Date", and, asked whether it should be a separate table or a
+-- new name for the existing upload: "Separate table".
+--
+-- WHY. installation_warranty_starts (0332) is written by RITHI itself -- every
+-- installation call reported here files its row when its feedback answers
+-- "Warranty Start Date?" -- AND by the Bulk Upload of the AppSheet
+-- InstallationDetails export. Since 0372's whole-row re-upload, a row in that
+-- file sharing a UCN with a RITHI installation would REPLACE RITHI's row. The
+-- uploaded old details now live here instead, so an upload can never touch
+-- what RITHI recorded, and RITHI's own installations never touch the upload.
+--
+-- WHAT READS IT. The two decide the same thing and are read together:
+--   machine_install_warranty_start()  -- the Product Database warranty start:
+--       the machine's latest solved installation across BOTH tables; on the
+--       same solved date RITHI's own row wins (0533 does the same for 3.0).
+-- Its warranty start, end and period are written by the system after the
+-- machine is re-synced, exactly as 0332 does for RITHI's rows.
+--
+-- THE MOVE. Rows already uploaded into installation_warranty_starts (source =
+-- 'Upload') are copied here, then removed there -- once, recorded in
+-- one_time_fixes_done. Rows RITHI made (source RITHI / Feedback) stay. The
+-- machines they name are re-synced, so the Product Database reads the same
+-- answer from the new place.
+--
+-- No filter on Call Status (the user: "No" to holding back open calls).
+-- ===========================================================================
+
+create table if not exists public.old_installation_details (
+  id              bigserial primary key,
+  ucn             text not null,
+  ucn_key         text generated always as (lower(btrim(ucn))) stored,
+  call_number     text not null default '',
+  product_name    text not null default '',
+  serial          text not null default '',
+  machine_key     text generated always as
+                    (lower(btrim(coalesce(product_name, ''))) || '|' || lower(btrim(coalesce(serial, '')))) stored,
+  party_name      text not null default '',
+  reg_date        date,
+  warranty_choice text not null default '',
+  call_solved_at  timestamptz,
+  solved_date     date,
+  warranty_start  date,
+  warranty_end    date,
+  period_months   numeric,
+  engineer        text not null default '',
+  visit_at        timestamptz,
+  visit_entry_at  timestamptz,
+  remarks         text not null default '',
+  -- Every other heading of the AppSheet InstallationDetails export, a column of
+  -- its own (the user, 2026-12-10: "all Fields should be Columns"). The
+  -- export's Warranty Start / Period / End are recorded AS WRITTEN in export_*
+  -- columns: warranty_start / warranty_end above are the system's result and
+  -- are never taken from the file.
+  item_details           text,
+  item_details_2         text,      -- the export repeats "Item Details"; the second one
+  entry_timestamp        timestamptz,  -- "Timestamp"
+  city                   text,
+  state                  text,
+  item_status            text,
+  sa_number              text,
+  old_warranty_start     date,      -- "Warranty Start Date (Old)"
+  old_warranty_end       date,      -- "Warranty End Date (Old)"
+  call_type              text,
+  standard_complaint     text,
+  complaint_reported     text,
+  call_allocated_to      text,
+  export_warranty_start  date,      -- "Warranty Start Date"
+  export_warranty_years  numeric,   -- "Warranty Period (in Years)"
+  export_warranty_end    date,      -- "Warranty End Date"
+  pm_visits              numeric,   -- "PM VISITS"
+  item_code              text,
+  product_details        text,
+  sold_through           text,
+  call_status            text,
+  report                 text,
+  report_available       text,      -- "Report Available?"
+  extra           jsonb not null default '{}'::jsonb,
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
+);
+comment on table public.old_installation_details is
+  'Old Installation Details used for Warranty Start Date (0530): the AppSheet InstallationDetails export, loaded by Bulk Uploads. Kept apart from installation_warranty_starts, which RITHI writes itself.';
+create unique index if not exists old_installation_details_ucn_key on public.old_installation_details (ucn_key);
+create index if not exists old_installation_details_machine on public.old_installation_details (machine_key);
+
+alter table public.old_installation_details enable row level security;
+-- Read: a signed-in login WITH A PROFILE (0464's rule, written into the policy
+-- so no restrictive companion is needed). Write: Bulk Uploads, as 0332.
+drop policy if exists oid_read on public.old_installation_details;
+create policy oid_read on public.old_installation_details for select
+  using (auth.uid() is not null and exists (select 1 from public.profiles p where p.id = auth.uid()));
+drop policy if exists oid_insert on public.old_installation_details;
+create policy oid_insert on public.old_installation_details for insert
+  with check ((select public.has_perm('bulk.upload')));
+drop policy if exists oid_update on public.old_installation_details;
+create policy oid_update on public.old_installation_details for update
+  using ((select public.has_perm('bulk.upload'))) with check ((select public.has_perm('bulk.upload')));
+revoke all on public.old_installation_details from anon;
+grant select, insert, update on public.old_installation_details to authenticated;
+grant usage on sequence public.old_installation_details_id_seq to authenticated;
+
+do $$
+begin
+  if to_regprocedure('public.sys_columns_attach(regclass)') is not null then
+    perform public.sys_columns_attach('public.old_installation_details'::regclass);
+  end if;
+end $$;
+
+-- The same before-trigger as 0332: the solved day from its time, and the
+-- system-written warranty fields not taken from the caller.
+create or replace function public.old_installation_details_biu()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  new.updated_at := now();
+  new.warranty_choice := btrim(coalesce(new.warranty_choice, ''));
+  if new.solved_date is null and new.call_solved_at is not null then
+    new.solved_date := (new.call_solved_at at time zone 'Asia/Kolkata')::date;
+  end if;
+  if current_user in ('authenticated', 'anon') then
+    if tg_op = 'INSERT' then
+      new.warranty_start := null; new.warranty_end := null; new.period_months := null;
+    else
+      new.warranty_start := old.warranty_start; new.warranty_end := old.warranty_end;
+      new.period_months := old.period_months;
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists old_installation_details_biu on public.old_installation_details;
+create trigger old_installation_details_biu before insert or update on public.old_installation_details
+  for each row execute function public.old_installation_details_biu();
+
+-- The latest solved installation of a machine, across RITHI's rows and the old
+-- uploaded ones. Replaces 0332's (which read installation_warranty_starts only).
+create or replace function public.machine_install_warranty_start(p_item text, p_serial text)
+returns date language sql stable security definer set search_path = public as $$
+  select case when lower(w.warranty_choice) = 'installation call solved date' then w.solved_date end
+    from (select x.warranty_choice, x.solved_date, 1 as rithi, x.id
+            from public.installation_warranty_starts x
+           where x.machine_key = lower(btrim(coalesce(p_item, ''))) || '|' || lower(btrim(coalesce(p_serial, '')))
+          union all
+          select o.warranty_choice, o.solved_date, 0, o.id
+            from public.old_installation_details o
+           where o.machine_key = lower(btrim(coalesce(p_item, ''))) || '|' || lower(btrim(coalesce(p_serial, '')))) w
+   order by w.solved_date desc nulls last, w.rithi desc, w.id desc
+   limit 1;
+$$;
+revoke execute on function public.machine_install_warranty_start(text, text) from public, anon, authenticated;
+
+-- After a row is saved: re-sync the machine (and the old one if the product or
+-- serial changed), then show the resulting warranty on the row -- 0332's rule.
+create or replace function public.old_installation_to_product()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare p record;
+begin
+  if tg_op = 'UPDATE' and (old.product_name, old.serial) is distinct from (new.product_name, new.serial) then
+    perform public.sync_product_machine(old.product_name, old.serial);
+  end if;
+  perform public.sync_product_machine(new.product_name, new.serial);
+  select x.warranty_start, x.warranty_end into p from public.products x where x.machine_key = new.machine_key;
+  update public.old_installation_details w
+     set warranty_start = p.warranty_start,
+         warranty_end   = p.warranty_end,
+         period_months  = (select coalesce(i.warranty_months, h.warranty_months, i.warranty_years * 12, h.warranty_years * 12)
+                             from public.sale_items i left join public.sale_entries h on h.sa_number = i.sa_number
+                            where lower(btrim(coalesce(i.product_name, ''))) || '|' || lower(btrim(coalesce(i.serial_number, ''))) = new.machine_key
+                            order by coalesce(i.warranty_end, h.warranty_end) desc nulls last, i.id desc limit 1)
+   where w.id = new.id
+     and ((w.warranty_start, w.warranty_end) is distinct from (p.warranty_start, p.warranty_end)
+          or w.period_months is null);
+  return null;
+end $$;
+revoke execute on function public.old_installation_to_product() from public, anon, authenticated;
+drop trigger if exists zz_old_installation_to_product on public.old_installation_details;
+create trigger zz_old_installation_to_product
+  after insert or update of product_name, serial, warranty_choice, solved_date, call_solved_at
+  on public.old_installation_details
+  for each row execute function public.old_installation_to_product();
+
+-- THE MOVE, once.
+do $$
+declare n integer; m integer := 0; k record;
+begin
+  if exists (select 1 from public.one_time_fixes_done where name = '0530_old_installations_moved') then
+    raise notice '0530: the uploaded installation rows were moved before -- not touched again';
+    return;
+  end if;
+  create temp table _moved on commit drop as
+    select * from public.installation_warranty_starts where source = 'Upload';
+  insert into public.old_installation_details
+    (ucn, call_number, product_name, serial, party_name, reg_date, warranty_choice,
+     call_solved_at, solved_date, warranty_start, warranty_end, period_months,
+     engineer, visit_at, visit_entry_at, remarks, extra, created_at)
+  -- visit_entry_at is read through jsonb: 0529 adds it in a module that runs
+  -- AFTER this one on a fresh build, where there is nothing to move anyway.
+  select ucn, call_number, product_name, serial, party_name, reg_date, warranty_choice,
+         call_solved_at, solved_date, warranty_start, warranty_end, period_months,
+         engineer, visit_at, (to_jsonb(x) ->> 'visit_entry_at')::timestamptz, remarks, extra, created_at
+    from _moved x
+  on conflict (ucn_key) do nothing;
+  get diagnostics n = row_count;
+  delete from public.installation_warranty_starts w using _moved x where w.id = x.id;
+  -- The machines they name, re-read from the new place.
+  for k in select distinct product_name, serial from _moved loop
+    perform public.sync_product_machine(k.product_name, k.serial);
+    m := m + 1;
+  end loop;
+  insert into public.one_time_fixes_done (name, detail)
+  values ('0530_old_installations_moved',
+          format('%s uploaded installation row(s) moved to old_installation_details; %s machine(s) re-synced', n, m));
+  raise notice '0530: % uploaded installation row(s) moved; % machine(s) re-synced', n, m;
+end $$;
+
+-- ------------------------------------------------------------------------
+-- 0531_ownership_transfer_export_columns.sql
+-- ------------------------------------------------------------------------
+
+-- ===========================================================================
+-- 0531  EVERY COLUMN OF THE OWNERSHIP TRANSFER EXPORT HAS A COLUMN OF ITS OWN
+-- (the user, 2026-12-10: "I want all these fields retained as Columns").
+--
+-- The AppSheet OwnershipTransfer export carries 31 headings. Nine already had a
+-- column (OT Number, Transfer Date, Party Name FROM / TO, Item Name, Item
+-- Serial Number, Remarks, File Upload); the other 22 went into `extra` as text,
+-- where nothing can sort, filter or use them. They get columns here, typed.
+--
+-- THE WARRANTY. The upload ALSO loads the export's Warranty Start Date and
+-- Warranty Period (in Months) as the transfer's warranty (warranty_start /
+-- warranty_months, 0383) -- AppSheet's Transfer form pre-filled the machine's
+-- warranty and its workbook took the newest of sale, transfer and installation
+-- (the user, 2026-12-10; numbered with the OT number: "OT number better").
+-- The export_* columns below keep what the file said AS WRITTEN, its own end
+-- and years included, beside what the database works out. The export's Sold
+-- Through is kept apart from sold_through, which the database works out from
+-- the From party (0328).
+--
+-- Filled by the next upload of the export; rows already loaded keep their
+-- values in `extra` until then.
+-- ===========================================================================
+
+alter table public.ownership_transfers
+  add column if not exists priority                numeric,
+  add column if not exists item_details_long       text,
+  add column if not exists item_details            text,
+  add column if not exists item_code               text,
+  add column if not exists product_details         text,
+  add column if not exists export_sold_through     text,
+  add column if not exists sa_number               text,
+  add column if not exists export_warranty_start   date,
+  add column if not exists export_warranty_years   numeric,
+  add column if not exists export_warranty_end     date,
+  add column if not exists pm_visits               numeric,
+  add column if not exists export_warranty_months  numeric,
+  add column if not exists source_added_by         text,
+  add column if not exists sa_start_date           date,
+  add column if not exists sa_period_years         numeric,
+  add column if not exists sa_end_date             date,
+  add column if not exists check1                  text,
+  add column if not exists check2                  text,
+  add column if not exists state                   text,
+  add column if not exists city                    text,
+  add column if not exists engineer                text,
+  add column if not exists add_call                text,
+  add column if not exists inst_call               text;
+
+comment on column public.ownership_transfers.export_warranty_start is
+  'The export''s "Warranty Start Date", as written (0531). The upload also loads it as the transfer''s warranty (warranty_start, 0383), where it has a period in months.';
+comment on column public.ownership_transfers.export_sold_through is
+  'The export''s "Sold Through", as written (0531). sold_through is worked out from the From party (0328).';
+comment on column public.ownership_transfers.sa_start_date is
+  'The export''s "StartDate(SA)": the sale''s warranty start as the export showed it (0531).';
+
+-- ---- UNTICKED, THE TRANSFER CARRIES THE SALE'S WARRANTY ----------------------
+-- The user, 2026-12-10, on RITHI's "Give the new owner a fresh warranty": "When
+-- unticked - Copy the details that are there in SA Entry to OT.. If ticked then
+-- the newer dates and period" -- as AppSheet's Transfer form did, which
+-- pre-filled the machine's warranty on every transfer. Numbered with the OT
+-- number either way ("Keep the OT number - the SA number is causing
+-- confusions").
+--
+-- So a transfer saved WITHOUT a Warranty Start -- the form unticked, an upload
+-- row with none, anything through the API -- takes the machine's latest
+-- sale's start, period in months, PM visits and SA number. A transfer WITH a
+-- start keeps its own. The end and the years are then worked out by
+-- ownership_transfer_warranty (0383), which runs after this one (triggers
+-- fire in name order). A sale with a start but no period gives nothing: 0383
+-- would refuse a start without months, and a guessed period is worse than none.
+create or replace function public.ownership_transfer_carries_warranty()
+returns trigger language plpgsql set search_path = public as $$
+declare s record;
+begin
+  if new.warranty_start is not null then return new; end if;
+  select coalesce(i.warranty_start, h.warranty_start) as ws,
+         coalesce(i.warranty_months, h.warranty_months,
+                  round(coalesce(i.warranty_years, h.warranty_years) * 12)) as wm,
+         coalesce(i.pm_visits, h.pm_visits) as pm,
+         nullif(btrim(coalesce(i.sa_number, '')), '') as sa
+    into s
+    from public.sale_items i
+    left join public.sale_entries h on h.sa_number = i.sa_number
+   where lower(btrim(coalesce(i.product_name, ''))) = lower(btrim(coalesce(new.item_name, '')))
+     and lower(btrim(coalesce(i.serial_number, ''))) = lower(btrim(coalesce(new.serial_number, '')))
+   order by h.entry_at desc nulls last, coalesce(i.warranty_end, h.warranty_end) desc nulls last, i.id desc
+   limit 1;
+  if s.ws is null or coalesce(s.wm, 0) <= 0 then return new; end if;
+  new.warranty_start  := s.ws;
+  new.warranty_months := s.wm;
+  new.pm_visits       := coalesce(new.pm_visits, s.pm);
+  new.sa_number       := coalesce(nullif(btrim(coalesce(new.sa_number, '')), ''), s.sa);
+  return new;
+end $$;
+revoke execute on function public.ownership_transfer_carries_warranty() from public, anon, authenticated;
+drop trigger if exists ownership_transfer_carries_warranty on public.ownership_transfers;
+create trigger ownership_transfer_carries_warranty before insert or update on public.ownership_transfers
+  for each row execute function public.ownership_transfer_carries_warranty();
+
+-- ------------------------------------------------------------------------
 -- 0044_sla_rules.sql
 -- ------------------------------------------------------------------------
 
@@ -72034,6 +72364,278 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------------
+-- 0533_product_database_3_old_installations.sql
+-- ------------------------------------------------------------------------
+
+-- ===========================================================================
+-- 0533  PRODUCT DATABASE 3.0 READS THE OLD INSTALLATION DETAILS TOO (0530).
+--
+-- 0530 moved the uploaded AppSheet installation rows out of
+-- installation_warranty_starts into old_installation_details. 3.0 reads both,
+-- so a machine whose warranty began at an old installation still shows it.
+-- Rebuilt from 0529's own text with three changes, all in the installation arm:
+--   * the installation rows are RITHI's (installation_warranty_starts) and the
+--     old uploaded ones (old_installation_details) together;
+--   * an old one says so: "Old installation detail <UCN>" rather than
+--     "Installation call <UCN>";
+--   * on the same day and time, RITHI's own installation outranks the old one;
+--   * a transfer's warranty reads "Ownership transfer <OT>" and brings its PM
+--     Visits (0531): AppSheet's Transfer form pre-filled the machine's warranty
+--     and its workbook took the newest of sale, transfer and installation, so
+--     a transfer's warranty is usually the one carried forward, not "fresh".
+-- Everything else -- the gate, the public view, the grants -- is 0529's,
+-- re-created because dropping the stored view drops what reads it.
+-- ===========================================================================
+
+drop materialized view if exists public.product_database_v3_mv cascade;
+create materialized view public.product_database_v3_mv as
+with
+sale as (
+  select public.machine_key(i.product_name, i.serial_number) as mk,
+         btrim(i.product_name) as product_name, btrim(i.serial_number) as serial_number,
+         i.id, nullif(btrim(coalesce(i.sa_number, '')), '') as sa_number,
+         nullif(btrim(coalesce(i.product_code, '')), '') as product_code,
+         nullif(btrim(coalesce(h.party_name, '')), '') as party_name,
+         coalesce(nullif(btrim(coalesce(i.sold_through, '')), ''), nullif(btrim(coalesce(h.sold_through, '')), '')) as sold_through,
+         coalesce(nullif(btrim(coalesce(i.invoice_no, '')), ''), nullif(btrim(coalesce(h.invoice_no, '')), '')) as invoice_no,
+         coalesce(i.invoice_date, h.invoice_date) as invoice_date,
+         coalesce(i.warranty_start, h.warranty_start) as ws,
+         coalesce(i.warranty_end, h.warranty_end) as we,
+         coalesce(i.warranty_months::numeric, h.warranty_months::numeric, i.warranty_years * 12, h.warranty_years * 12) as wm,
+         coalesce(i.pm_visits, h.pm_visits) as pm,
+         h.entry_at as ts,
+         (h.entry_at at time zone 'Asia/Kolkata')::date as day
+    from public.sale_items i
+    left join public.sale_entries h on h.sa_number = i.sa_number
+   where btrim(coalesce(i.product_name, '')) <> '' and btrim(coalesce(i.serial_number, '')) <> ''),
+con as (
+  select public.machine_key(i.product_name, i.serial_number) as mk,
+         btrim(i.product_name) as product_name, btrim(i.serial_number) as serial_number,
+         i.id, nullif(btrim(coalesce(i.mc_number, '')), '') as mc_number,
+         nullif(btrim(coalesce(i.product_code, '')), '') as product_code,
+         coalesce(nullif(btrim(coalesce(i.party_name, '')), ''), nullif(btrim(coalesce(h.party_name, '')), '')) as party_name,
+         coalesce(nullif(btrim(coalesce(i.contract_type, '')), ''), nullif(btrim(coalesce(h.contract_type, '')), '')) as ctype,
+         coalesce(i.contract_start, h.contract_start) as cs,
+         coalesce(i.contract_end, h.contract_end) as ce,
+         coalesce(i.contract_months::numeric, h.contract_months::numeric, i.contract_years * 12, h.contract_years * 12) as cm,
+         coalesce(i.pm_visits_total, h.pm_visits_total) as pm,
+         coalesce(nullif(btrim(coalesce(i.status, '')), ''), nullif(btrim(coalesce(h.status, '')), '')) as st,
+         coalesce(i.entry_at, h.entry_at) as ts,
+         (coalesce(i.entry_at, h.entry_at) at time zone 'Asia/Kolkata')::date as day
+    from public.contract_items i
+    left join public.contract_entries h on h.mc_number = i.mc_number
+   where btrim(coalesce(i.product_name, '')) <> '' and btrim(coalesce(i.serial_number, '')) <> ''),
+xf as (
+  select public.machine_key(t.item_name, t.serial_number) as mk,
+         btrim(t.item_name) as product_name, btrim(t.serial_number) as serial_number,
+         t.id, nullif(btrim(coalesce(t.reference_no, '')), '') as reference_no,
+         nullif(btrim(coalesce(t.to_party, '')), '') as party_name,
+         nullif(btrim(coalesce(t.sold_through, '')), '') as sold_through,
+         t.warranty_start as ws, t.warranty_end as we, t.warranty_months::numeric as wm,
+         -- the transfer's PM Visits (0531), as AppSheet's Product Master read them
+         case when t.pm_visits = round(t.pm_visits) then t.pm_visits::integer end as pm,
+         -- the Transfer Date; its time where the export carried one, else the
+         -- time RITHI recorded it ONLY when that falls on the Transfer Date
+         -- itself (an import's load time must never make a transfer "newest");
+         -- no Transfer Date at all is undated and loses to every dated record
+         coalesce(t.transfer_at,
+                  case when (coalesce(t.transferred_at, t.created_at) at time zone 'Asia/Kolkata')::date = t.transfer_date
+                       then coalesce(t.transferred_at, t.created_at) end) as ts,
+         coalesce((t.transfer_at at time zone 'Asia/Kolkata')::date, t.transfer_date) as day
+    from public.ownership_transfers t
+   where btrim(coalesce(t.item_name, '')) <> '' and btrim(coalesce(t.serial_number, '')) <> ''),
+ae as (
+  select public.machine_key(e.item_name, e.serial_number) as mk,
+         btrim(e.item_name) as product_name, btrim(e.serial_number) as serial_number,
+         e.id, nullif(btrim(coalesce(e.warranty_number, '')), '') as warranty_number,
+         e.warranty_start as ws, e.warranty_end as we,
+         case when btrim(coalesce(public.pd3_extra(e.extra, 'Warranty Period (in Months)'), '')) ~ '^\d+(\.\d+)?$'
+              then btrim(public.pd3_extra(e.extra, 'Warranty Period (in Months)'))::numeric end as wm,
+         case when btrim(coalesce(public.pd3_extra(e.extra, 'PM VISITS'), '')) ~ '^\d+$'
+              then btrim(public.pd3_extra(e.extra, 'PM VISITS'))::integer end as pm,
+         e.entry_at as ts, (e.entry_at at time zone 'Asia/Kolkata')::date as day,
+         lower(btrim(coalesce(e.add_entry, ''))) not in ('no', 'n') as counted
+    from public.product_additional_entries e
+   where btrim(coalesce(e.item_name, '')) <> '' and btrim(coalesce(e.serial_number, '')) <> ''),
+sic as (
+  select public.machine_key(w.product_name, w.serial) as mk, w.id, w.ucn,
+         lower(btrim(coalesce(w.warranty_choice, ''))) as choice, w.solved_date,
+         w.warranty_start as iws, w.warranty_end as iwe, w.period_months as iwm,
+         coalesce(w.visit_entry_at, r.solved_entry) as ts,
+         (coalesce(w.visit_entry_at, r.solved_entry) at time zone 'Asia/Kolkata')::date as day,
+         nullif(btrim(coalesce(ic.warranty_number, '')), '') as call_sa,
+         w.old
+    from (select i.id, i.ucn, i.product_name, i.serial, i.warranty_choice, i.solved_date,
+                 i.warranty_start, i.warranty_end, i.period_months, i.visit_entry_at, false as old
+            from public.installation_warranty_starts i
+          union all
+          select o.id, o.ucn, o.product_name, o.serial, o.warranty_choice, o.solved_date,
+                 o.warranty_start, o.warranty_end, o.period_months, o.visit_entry_at, true
+            from public.old_installation_details o) w
+    left join lateral (select max(x.updated_at) as solved_entry from public.reports x
+                        where x.ucn = w.ucn and x.call_status ilike 'solved%') r on true
+    left join lateral (select c.warranty_number from public.installation_calls c
+                        where c.ucn = w.ucn limit 1) ic on true
+   where btrim(coalesce(w.product_name, '')) <> '' and btrim(coalesce(w.serial, '')) <> ''
+     and (lower(btrim(coalesce(w.warranty_choice, ''))) in ('installation call solved date', 'invoice date')
+          or w.warranty_start is not null)),
+-- the sale an installation belongs to: the call's own SA, else the machine's latest
+sic_sale as (
+  select s.*, b.sa_number, b.ws as b_ws, b.we as b_we, b.wm as b_wm, b.pm as b_pm
+    from sic s
+    left join lateral (select y.* from sale y where y.mk = s.mk
+                        order by (y.sa_number is not distinct from s.call_sa) desc,
+                                 y.day desc nulls last, y.ts desc nulls last, y.id desc
+                        limit 1) b on true),
+machines as (
+  select distinct on (mk) mk, product_name, serial_number from (
+    select mk, product_name, serial_number, 1 as o, id from sale
+    union all select mk, product_name, serial_number, 2, id from con
+    union all select mk, product_name, serial_number, 3, id from ae
+    union all select mk, product_name, serial_number, 4, id from xf) u
+   order by mk, o, id desc),
+owner_ev as (
+  select mk, party_name, 'Warranty sale ' || coalesce(sa_number, '') as src, ts, day, 1 as rnk from sale where party_name is not null
+  union all
+  select mk, party_name, 'Contract ' || coalesce(mc_number, ''), ts, day, 2 from con where party_name is not null
+  union all
+  select mk, party_name, 'Ownership transfer ' || coalesce(reference_no, ''), ts, day, 3 from xf where party_name is not null),
+owner as (
+  select distinct on (mk) * from owner_ev
+   order by mk, day desc nulls last, ts desc nulls last, rnk desc),
+warr_ev as (
+  select mk, sa_number as num, ws, we, wm, pm, 'Warranty sale ' || coalesce(sa_number, '') as src, ts, day, 1 as rnk
+    from sale
+  union all
+  select mk, warranty_number, ws, we, wm, pm, 'Additional entry ' || coalesce(warranty_number, ''), ts, day, 2
+    from ae where counted and (ws is not null or warranty_number is not null)
+  union all
+  -- the installation's own recorded warranty first (0331 / the upload), and
+  -- only where that is blank, worked out from the answer and the sale
+  select mk, coalesce(call_sa, sa_number),
+         coalesce(iws, case when choice = 'installation call solved date' then solved_date else b_ws end),
+         coalesce(iwe, case when choice = 'installation call solved date'
+                            then case when coalesce(iwm, b_wm) > 0
+                                      then public.cover_period_end(solved_date, coalesce(iwm, b_wm)) end
+                            else b_we end),
+         coalesce(iwm, b_wm), b_pm,
+         case when old then 'Old installation detail ' else 'Installation call ' end || coalesce(ucn, '') ||
+           case choice when 'installation call solved date' then ' (solved date)'
+                       when 'invoice date' then ' (invoice date)' else '' end,
+         ts, day, case when old then 3 else 3.5 end
+    from sic_sale
+   where iws is not null or (choice = 'installation call solved date' and solved_date is not null)
+      or choice = 'invoice date'
+  union all
+  select mk, reference_no, ws, we, wm, pm,
+         'Ownership transfer ' || coalesce(reference_no, ''), ts, day, 4
+    from xf where ws is not null),
+warr as (
+  select distinct on (mk) * from warr_ev
+   order by mk, day desc nulls last, ts desc nulls last, rnk desc),
+contract as (
+  select distinct on (mk) * from con
+   order by mk, day desc nulls last, ts desc nulls last, id desc),
+last_sale as (
+  select distinct on (mk) * from sale
+   order by mk, day desc nulls last, ts desc nulls last, id desc),
+sold as (
+  select distinct on (mk) mk, sold_through from (
+    select mk, sold_through, day, ts, 2 as o from xf where sold_through is not null
+    union all select mk, sold_through, day, ts, 1 from sale where sold_through is not null) u
+   order by mk, o desc, day desc nulls last, ts desc nulls last)
+select
+  m.mk                                    as machine_key,
+  m.product_name, m.serial_number,
+  coalesce(ls.product_code, c.product_code) as product_code,
+  o.party_name,
+  o.src                                   as owner_from,
+  o.ts                                    as owner_at,
+  o.day                                   as owner_day,
+  so.sold_through,
+  pm_.address, pm_.city, pm_.state, pm_.service_engineer,
+  w.num                                   as warranty_number,
+  w.ws                                    as warranty_start,
+  w.we                                    as warranty_end,
+  w.wm                                    as warranty_months,
+  w.src                                   as warranty_from,
+  w.ts                                    as warranty_at,
+  w.day                                   as warranty_day,
+  c.mc_number                             as contract_number,
+  c.ctype                                 as contract_type,
+  c.cs                                    as contract_start,
+  c.ce                                    as contract_end,
+  c.cm                                    as contract_months,
+  c.st                                    as contract_status_recorded,
+  c.ts                                    as contract_entry_at,
+  coalesce(c.pm, w.pm)                    as pm_visits,
+  ls.invoice_no, ls.invoice_date,
+  exists (select 1 from sale x where x.mk = m.mk) as in_warranty_register,
+  exists (select 1 from con x  where x.mk = m.mk) as in_contract_register,
+  exists (select 1 from xf x   where x.mk = m.mk) as in_transfer_register,
+  exists (select 1 from ae x   where x.mk = m.mk) as in_additional_entries
+from machines m
+left join owner o      on o.mk = m.mk
+left join warr w       on w.mk = m.mk
+left join contract c   on c.mk = m.mk
+left join last_sale ls on ls.mk = m.mk
+left join sold so      on so.mk = m.mk
+left join lateral (select x.address, x.city, x.state, x.service_engineer from public.parties x
+                    where x.name_key = lower(btrim(o.party_name)) limit 1) pm_ on true;
+
+create unique index product_database_v3_mv_key on public.product_database_v3_mv (machine_key);
+revoke all on public.product_database_v3_mv from public, anon, authenticated;
+-- ---- 5. what the screen reads --------------------------------------------------------
+create or replace view public.product_database_v3_gate with (security_barrier = true) as
+select m.* from public.product_database_v3_mv m
+ where current_user not in ('anon', 'authenticated')
+    or (select public.product_database_3_reader_ok());
+revoke all on public.product_database_v3_gate from public, anon, authenticated;
+grant select on public.product_database_v3_gate to authenticated;
+
+create or replace view public.product_database_v3 as
+select
+  m.machine_key, m.product_name, m.serial_number, m.product_code,
+  m.party_name, m.owner_from, m.owner_at, m.owner_day, m.sold_through,
+  m.address, m.city, m.state, m.service_engineer,
+  m.warranty_number, m.warranty_start, m.warranty_end, m.warranty_months,
+  m.warranty_from, m.warranty_at, m.warranty_day,
+  public.cover_state(m.warranty_end)                     as warranty_state,
+  m.contract_number, m.contract_type, m.contract_start, m.contract_end, m.contract_months,
+  m.contract_status_recorded, m.contract_entry_at,
+  public.cover_state(m.contract_end)                     as contract_state,
+  case
+    when coalesce(m.warranty_start, '-infinity'::date) <= current_date
+     and coalesce(m.warranty_end, '-infinity'::date) >= current_date then 'WGP'
+    when coalesce(m.contract_start, '-infinity'::date) <= current_date
+     and coalesce(m.contract_end, '-infinity'::date) >= current_date
+      then coalesce(public.contract_cover_code(m.contract_type), 'CONTRACT (TYPE NOT RECORDED)')
+    else 'OGP'
+  end                                                    as item_status,
+  m.pm_visits, m.invoice_no, m.invoice_date,
+  m.in_warranty_register, m.in_contract_register, m.in_transfer_register, m.in_additional_entries,
+  s.refreshed_at, s.stale
+from public.product_database_v3_gate m
+cross join public.product_database_v3_state s;
+alter view public.product_database_v3 set (security_invoker = on);
+grant select on public.product_database_v3 to authenticated;
+
+-- First build, now.
+refresh materialized view public.product_database_v3_mv;
+update public.product_database_v3_state
+   set refreshed_at = now(), rows_built = (select count(*) from public.product_database_v3_mv), stale = false
+ where only_row;
+
+-- The new table marks 3.0 out of date like the other ten.
+do $$ begin
+  if to_regclass('public.old_installation_details') is not null then
+    drop trigger if exists zz_pdv3_stale on public.old_installation_details;
+    create trigger zz_pdv3_stale after insert or update or delete on public.old_installation_details
+      for each statement execute function public.pdv3_mark_stale();
+  end if;
+end $$;
+
+-- ------------------------------------------------------------------------
 -- 0229_feedback_without_report.sql
 -- ------------------------------------------------------------------------
 
@@ -74733,5 +75335,80 @@ begin
   r := public.exclude_call('26H13F0011', 'Missing information');
   raise notice '0528: %', r;
 end $$;
+
+-- ------------------------------------------------------------------------
+-- 0532_exclude_call_old_installations.sql
+-- ------------------------------------------------------------------------
+
+-- ===========================================================================
+-- 0532  EXCLUDING A CALL ALSO MOVES ITS OLD INSTALLATION DETAIL (0530).
+--
+-- exclude_call() (0528) moves every row carrying a UCN out of the live tables
+-- by an explicit list. 0530 put the uploaded installation rows in a table of
+-- their own, so that list gains it; otherwise an excluded installation would
+-- go on deciding its machine's warranty from the new table.
+-- 0528's definition verbatim, with that one table added.
+-- ===========================================================================
+
+create or replace function public.exclude_call(p_ucn text, p_reason text)
+returns text language plpgsql security definer set search_path = public as $$
+declare
+  u text := btrim(coalesce(p_ucn, ''));
+  moved_tables text[] := array[
+    'field_calls', 'installation_calls', 'pm_calls', 'reports', 'call_reviews',
+    'call_report_reviews', 'call_requests', 'pending_registrations', 'feedback',
+    'call_vigilance_changes', 'complaint_suggestions', 'dccr_audit_hidden',
+    'req_visit_table', 'visit_date_reads', 'visit_report_crops',
+    'installation_warranty_starts', 'old_installation_details', 'call_history', 'call_history_pre_split',
+    'dccr_call_history', 'dccr_history_import'];
+  holding_tables text[] := array[
+    'spare_requests', 'spare_consumption', 'spare_consumption_history',
+    'field_failure_reports', 'ffr_sheet_updates', 'indoor_jobs'];
+  t text; n bigint; held text := ''; total integer := 0; reg text := '';
+begin
+  if u = '' then raise exception 'exclude_call: no UCN given.'; end if;
+  if btrim(coalesce(p_reason, '')) = '' then raise exception 'exclude_call: a reason is required.'; end if;
+  if exists (select 1 from public.excluded_calls where ucn = u) then
+    return 'already excluded';
+  end if;
+
+  -- Held back whole if anything it must not move carries the UCN.
+  foreach t in array holding_tables loop
+    continue when to_regclass('public.' || t) is null;
+    execute format('select count(*) from public.%I where ucn = $1', t) into n using u;
+    if n > 0 then held := held || format('%s %s; ', t, n); end if;
+  end loop;
+  if held <> '' then
+    return 'held back, nothing moved -- ' || held;
+  end if;
+
+  foreach t in array array['field_calls', 'installation_calls', 'pm_calls'] loop
+    continue when to_regclass('public.' || t) is null;
+    execute format('select count(*) from public.%I where ucn = $1', t) into n using u;
+    if n > 0 then reg := t; end if;
+  end loop;
+
+  -- Copy, then delete, table by table. The deletes run as the owner, which
+  -- 0049's retention guard allows (it refuses the app's role only).
+  foreach t in array moved_tables loop
+    continue when to_regclass('public.' || t) is null;
+    execute format(
+      'insert into public.excluded_call_rows (ucn, source_table, row_data)
+       select $1, %L, to_jsonb(x) from public.%I x where x.ucn = $1', t, t) using u;
+    get diagnostics n = row_count;
+    if n > 0 then
+      execute format('delete from public.%I where ucn = $1', t) using u;
+      total := total + n;
+    end if;
+  end loop;
+
+  if total = 0 then
+    return 'not found, nothing moved';
+  end if;
+  insert into public.excluded_calls (ucn, call_table, reason, rows_moved)
+  values (u, reg, btrim(p_reason), total);
+  return format('moved %s row(s)', total);
+end $$;
+revoke execute on function public.exclude_call(text, text) from public, anon, authenticated;
 
 commit;
