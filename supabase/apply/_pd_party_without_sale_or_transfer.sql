@@ -36,6 +36,32 @@ orphan as (   -- no sale, no transfer: the Product Database never re-decides the
    where not exists (select 1 from has_sale s where s.mk = p.machine_key)
      and not exists (select 1 from has_xf x where x.mk = p.machine_key)),
 cmp as (select * from public.product_database_compare_rows()),
+-- Group 1: the ANAVENT 118 case. Group 2: additional entry only, which 3.0 gives no owner.
+g1 as (select o.machine_key as mk, o.party as pd_party, c.party as rec_party
+         from orphan o join last_con c on c.mk = o.machine_key
+        where c.party <> '' and c.party is distinct from o.party),
+g2 as (select o.machine_key as mk, o.party as pd_party, a.party as rec_party
+         from orphan o join ae a on a.mk = o.machine_key
+        where not exists (select 1 from last_con c where c.mk = o.machine_key)),
+-- Each machine's latest call registered in 2026 (any register; cancelled left out).
+call26 as (
+  select distinct on (mk) mk, party, n from (
+    select lower(btrim(coalesce(k.product_name, ''))) || '|' || lower(btrim(coalesce(k.serial, ''))) as mk,
+           lower(btrim(coalesce(k.party_name, ''))) as party, k.reg_date, k.id,
+           count(*) over (partition by lower(btrim(coalesce(k.product_name, ''))) || '|' || lower(btrim(coalesce(k.serial, '')))) as n
+      from public.calls k
+     where k.reg_date >= date '2026-01-01' and k.reg_date < date '2027-01-01' and k.cancelled_at is null) x
+   order by mk, reg_date desc nulls last, id desc),
+gc as (
+  select g, count(*) as machines,
+         count(c.mk) as with_call,
+         coalesce(sum(c.n), 0) as calls,
+         count(*) filter (where c.mk is not null and c.party = g.rec_party) as call_names_record,
+         count(*) filter (where c.mk is not null and c.party = g.pd_party) as call_names_pd,
+         count(*) filter (where c.mk is not null and c.party is distinct from g.rec_party and c.party is distinct from g.pd_party) as call_names_other
+    from (select 1 as g, * from g1 union all select 2, * from g2) g
+    left join call26 c on c.mk = g.mk
+   group by g),
 n as (
   select
     (select count(*) from p) as total,
@@ -69,6 +95,17 @@ select v.row, v.what, v.n from n, lateral (values
   (9,  'Compare tab: Party mismatches in all', party_mm),
   (10, '   ...on machines with no sale and no transfer', party_mm_orphan),
   (11, 'Compare tab: Contract mismatches in all', con_mm),
-  (12, '   ...on machines that also mismatch on Party', con_mm_with_party)
+  (12, '   ...on machines that also mismatch on Party', con_mm_with_party),
+  (13, 'Group 1 (row 4): machines', coalesce((select machines from gc where g = 1), 0)),
+  (14, '   ...with a call registered in 2026', coalesce((select with_call from gc where g = 1), 0)),
+  (15, '   ...2026 calls on them in all', coalesce((select calls from gc where g = 1), 0)),
+  (16, '   ...latest 2026 call names the CONTRACT''s party', coalesce((select call_names_record from gc where g = 1), 0)),
+  (17, '   ...latest 2026 call names the PRODUCT DATABASE''s party', coalesce((select call_names_pd from gc where g = 1), 0)),
+  (18, '   ...latest 2026 call names neither', coalesce((select call_names_other from gc where g = 1), 0)),
+  (19, 'Group 2 (row 6, additional entry only): machines', coalesce((select machines from gc where g = 2), 0)),
+  (20, '   ...with a call registered in 2026', coalesce((select with_call from gc where g = 2), 0)),
+  (21, '   ...2026 calls on them in all', coalesce((select calls from gc where g = 2), 0)),
+  (22, '   ...latest 2026 call names the ENTRY''s (= Product Database''s) party', coalesce((select call_names_record from gc where g = 2), 0)),
+  (23, '   ...latest 2026 call names neither', coalesce((select call_names_other from gc where g = 2), 0))
 ) v(row, what, n)
 order by v.row;
