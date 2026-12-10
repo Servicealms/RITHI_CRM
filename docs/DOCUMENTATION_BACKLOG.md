@@ -23,6 +23,11 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.382 — One machine side by side (2026-12-10)
+- 0541 `product_machine_records(product, serial)` (invoker SQL, authenticated only): sale lines, contract lines, transfers, additional entries, solved installations (RITHI + old) of one machine by machine_key(); dated as 3.0 (sale/contract entry, transfer date, installation visit entry else solved date), oldest first; `label` = 3.0's "took … from" name.
+- Compare tab row click → drawer (`MachineSideBySide.tsx`): left Product Database, right 3.0; details (differences inverted) + records. 3.0 marks exact (owner_from / warranty_from / contract no.); PD marks by value (party, warranty no. else installation solved date = warranty from, contract no.), latest matching record. "Open this machine in 3.0" button. _status row 440; suite machine_records_test.
+- Docs: HOW_TO_USE (PD3 Compare drawer).
+
 ## v0.10.381 — Add? = Yes additional entry adds its machine (2026-12-10)
 - 0540 `product_from_additional_entry(id)` (definer, not API): Add? in (yes, y) and machine (lower/btrim name|serial) not in products → insert with entry's party, warranty no/start/end, contract no/type/start/end, PM visits (extra "PM VISITS"), address/city/state/engineer from Party Master. Then sync_product_machine as before (sale/contract still decide). Called first in product_additional_entry_apply().
 - No/blank never insert; existing machines filled whatever Add? says; nothing deleted when Add? changes. One-time backfill ('0540_additional_entries_added'), count only. _status row 439; suite additional_entry_adds_machine_test.

@@ -2565,6 +2565,16 @@ export async function refreshProductDatabaseV3(): Promise<string> {
   return String(data ?? '');
 }
 
+/** Every record of ONE machine — warranty sale lines, contract lines,
+ *  ownership transfers, additional entries and solved installations — dated
+ *  as Product Database 3.0 dates them, oldest first (0541). Read as the
+ *  caller, so each register's own row-level security applies. */
+export async function listMachineRecords(product: string, serial: string): Promise<Record<string, unknown>[]> {
+  const { data, error } = await must().rpc('product_machine_records', { p_product: product, p_serial: serial });
+  if (error) throw error;
+  return (data ?? []) as Record<string, unknown>[];
+}
+
 /** One slice of "take 3.0's value" for one field (0539). Call again with the
  *  returned batch until remaining is 0; every slice of a run shares the batch,
  *  so one Undo puts the whole run back. */

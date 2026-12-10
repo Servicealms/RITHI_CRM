@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.382',
+    date: '2026-12-10',
+    title: 'One machine, both databases side by side',
+    changes: [
+      'Product Database 3.0 → "Compare with Product Database": click a machine to open it side by side — the Product Database on the left, 3.0 on the right. Each side shows the machine\'s details (differences shown dark) and every warranty sale, contract, ownership transfer, additional entry and solved installation of that machine, oldest first.',
+      'On the 3.0 side, Owner / Warranty / Contract marks the record 3.0 took each from. The Product Database does not record where its values came from, so on its side a mark means that record carries the same value; a value with no mark comes from no record (for example, it was imported).',
+      '"Open this machine in Product Database 3.0" in that drawer opens the machine\'s full 3.0 record.',
+    ],
+  },
+  {
     version: '0.10.381',
     date: '2026-12-10',
     title: 'A machine known only from an Additional Entry is added to the Product Database',
