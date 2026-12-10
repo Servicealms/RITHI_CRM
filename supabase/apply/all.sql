@@ -53013,7 +53013,14 @@ alter table public.ownership_transfers add column if not exists correction_note 
 
 create or replace function public.ownership_transfer_sa(p_item text, p_serial text, p_sa text)
 returns table (sa text, ws date, we date, wm numeric, pm integer)
-language sql stable set search_path = public as $$
+language sql stable security definer set search_path = public as $$
+  -- OWNER RIGHTS, because the transfer trigger calls it AS THE PERSON SAVING
+  -- THE TRANSFER, and that person holds ownership.transfer but need not hold
+  -- masters.view -- under their own rights the SA would read as missing and
+  -- the warranty would silently not be copied. The gate below is what keeps
+  -- it from being a way to read sales: a signed-in caller must hold the right
+  -- to record a transfer (or to read the sales anyway); no signed-in caller
+  -- at all is the migration's own backfill or the SQL editor.
   select x.sa, x.ws, x.we, x.wm, x.pm from (
     -- its own SA Number: that SA's line for this machine first, else the entry
     select 1 as o, h.sa_number as sa,
@@ -53044,10 +53051,18 @@ language sql stable set search_path = public as $$
      where lower(btrim(coalesce(i.product_name, ''))) = lower(btrim(coalesce(p_item, '')))
        and lower(btrim(coalesce(i.serial_number, ''))) = lower(btrim(coalesce(p_serial, '')))
   ) x
+  where auth.uid() is null
+     or (select public.has_perm('ownership.transfer'))
+     or (select public.has_perm('masters.view'))
+     or (select public.has_perm('cover.edit.entries'))
   order by x.o, x.own_line desc, x.entry_at desc nulls last, x.we desc nulls last, x.id desc nulls last
   limit 1;
 $$;
-revoke execute on function public.ownership_transfer_sa(text, text, text) from public, anon, authenticated;
+-- callable by a signed-in user (the trigger runs as them), never by the
+-- public key; caught by sold_through_dealer_test, which saves a transfer as
+-- `authenticated` -- a revoke here refused EVERY transfer save.
+revoke execute on function public.ownership_transfer_sa(text, text, text) from public, anon;
+grant execute on function public.ownership_transfer_sa(text, text, text) to authenticated;
 
 create or replace function public.ownership_transfer_carries_warranty()
 returns trigger language plpgsql set search_path = public as $$

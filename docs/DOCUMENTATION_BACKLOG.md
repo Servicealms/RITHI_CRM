@@ -23,6 +23,12 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.387 — Party Master: only add parties not in RITHI (2026-12-10)
+- The user: "If any of the Party from this List is not present in RITHI, add them" (AppSheet PartyMaster export). The register upserts on name_key, so a plain load would OVERWRITE parties corrected in RITHI.
+- UploadDef.addOnly {column,label} (uploads.ts) -> a checkbox on that register in Bulk Uploads (off by default). Ticked: existingValues(table, column) reads every value (paged, by id); planAddOnly drops rows whose addOnlyKey (lowercase, NBSP->space, spaces collapsed, trimmed) exists, and later repeats within the file (first kept; blank names left for the write to refuse); counts shown before confirm; uploadRows(..., {ignoreDuplicates:true}) = ON CONFLICT DO NOTHING as the safety net. Only Party Master has it. check:uploads covers it.
+- Also 0547 fix: ownership_transfer_sa is SECURITY DEFINER, executable by authenticated (not anon) -- the transfer trigger runs as the saver; a revoke refused every transfer save (sold_through_dealer_test). Gate inside: no signed-in caller (migration/SQL editor) or has ownership.transfer / masters.view / cover.edit.entries.
+- Write up: HOW_TO_USE Bulk Uploads (Party Master).
+
 ## v0.10.386 — Transfer with no new warranty date = its own SA's warranty (2026-12-10)
 - The user: "in the Ownership Transfer - Where it doesnt get a new Warranty Date - Use the Same details from its SA Number". Chosen: keep OT number; not new = start blank OR equal to its SA's start; SA = transfer.sa_number, else latest sale.
 - 0547 (sales_contracts): ownership_transfer_sa(item, serial, sa) (own SA's line for the machine, else that SA's entry; else latest sale, 0531 order). carries_warranty: blank/equal start -> SA start, months, PM visits (SA's overwrite typed), sa_number filled. ownership_transfer_warranty (0383): same, plus END = SA's recorded end when start+months match the SA. Fresh (different start) untouched. Warranty number on PD/3.0 still OT (0383/0533 unchanged).

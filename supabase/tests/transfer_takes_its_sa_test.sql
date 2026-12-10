@@ -69,5 +69,29 @@ select 'the pass gives it its SA''s warranty',
 select 'and notes what changed',
        (select correction_note like '%warranty taken from SA-T1 (no new warranty date): Warranty Start (blank) -> 01-Jul-2018%' from public.ownership_transfers where reference_no = 'OTT1') as ok;
 select 'a fresh warranty gets no note', (select correction_note from public.ownership_transfers where reference_no = 'OTT3') = '' as ok;
-select 'not for the API',
-       not has_function_privilege('authenticated', 'public.ownership_transfer_sa(text, text, text)', 'execute') as ok;
+select 'not for the public key',
+       not has_function_privilege('anon', 'public.ownership_transfer_sa(text, text, text)', 'execute') as ok;
+
+\echo '--- SAVED BY A SIGNED-IN USER WHO MAY RECORD A TRANSFER BUT NOT READ THE SALES ---'
+-- The trigger runs as that person. 0547's first draft revoked the helper from
+-- `authenticated` and every transfer save was refused (sold_through_dealer_test).
+insert into public.app_roles (role, label, permissions) values
+  ('tt_transfer', 'TT Transfer', '["ownership.transfer"]'::jsonb) on conflict (role) do nothing;
+insert into auth.users (id, email) values ('5e000000-0000-0000-0000-000000000001', 'tt_xfer@x.com') on conflict do nothing;
+insert into public.profiles (id, email, full_name, role, active)
+values ('5e000000-0000-0000-0000-000000000001', 'tt_xfer@x.com', 'TT Xfer', 'tt_transfer', true)
+on conflict (id) do update set role = excluded.role;
+create or replace procedure public.be(p text) language plpgsql as $$
+begin update public.harness set uid = (select id from auth.users where email = p), email = p; end $$;
+grant select on public.harness to authenticated;
+call public.be('tt_xfer@x.com');
+begin;
+  set local role authenticated;
+  select 'the person cannot read the sales themselves', not exists (select 1 from public.sale_entries where sa_number = 'SA-T1') as ok;
+  insert into public.ownership_transfers (serial_number, item_name, from_party, to_party, transfer_date, reference_no, sa_number)
+  values ('T-1', 'T VENT', 'T FRESH', 'T SIGNED', '2022-04-01', 'OTT5', 'SA-T1');
+commit;
+update public.harness set uid = null, email = null;
+select 'and their transfer still takes its SA''s warranty',
+       (select (warranty_start, warranty_months, warranty_end) = (date '2018-07-01', 24::numeric, date '2020-07-15')
+          from public.ownership_transfers where reference_no = 'OTT5') as ok;

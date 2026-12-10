@@ -4,8 +4,8 @@ import { DriveReportLinks } from './DriveReportLinks';
 import { SelectPicker } from '../components/ui/SelectPicker';
 import { useAuth } from '../lib/auth';
 import { parseCSV } from '../lib/dataImport';
-import { uploadRows, prepareUpload, countTable, listMasterLists, supabaseConfigured, type MasterList } from '../lib/supabase';
-import { UPLOADS, masterUpload, shapeUpload, uploadGroups, askedFields, missingAsk, withAsked, type UploadDef, type ShapeResult } from '../lib/uploads';
+import { uploadRows, existingValues, prepareUpload, countTable, listMasterLists, supabaseConfigured, type MasterList } from '../lib/supabase';
+import { UPLOADS, masterUpload, shapeUpload, planAddOnly, uploadGroups, askedFields, missingAsk, withAsked, type UploadDef, type ShapeResult } from '../lib/uploads';
 import { formatDayTime } from '../lib/dates';
 import './fieldcalls.css';
 
@@ -32,6 +32,9 @@ export function Register({ def, count, onDone }: { def: UploadDef; count: number
   const [open, setOpen] = useState(false);
   // What the file cannot say, asked here and written on every row (UploadAsk).
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  // "Only add what is not there yet" (UploadDef.addOnly) -- off by default, so
+  // the register behaves exactly as before unless somebody ticks it.
+  const [addOnly, setAddOnly] = useState(false);
   const missing = missingAsk(def.asks, answers);
 
   const pick = async (f: File | null) => {
@@ -102,20 +105,38 @@ export function Register({ def, count, onDone }: { def: UploadDef; count: number
         return;
       }
     }
-    const n = rows.length;
+    // ONLY ADD NEW: drop what RITHI already has (ignoring case and spacing) and
+    // what the file repeats, BEFORE the confirmation, so the number asked about
+    // is the number added; the write then skips rather than updates.
+    let rowsToWrite = rows;
+    let addNote = '';
+    if (def.addOnly && addOnly) {
+      setBusy(`Reading the ${def.addOnly.label} already in RITHI…`);
+      const ex = await existingValues(def.table, def.addOnly.column);
+      setBusy('');
+      if (!ex.ok) { setMsg({ tone: 'error', text: `Could not read the ${def.addOnly.label} already in RITHI, so nothing was uploaded: ${ex.error}` }); return; }
+      const plan = planAddOnly(rows, def.addOnly.column, ex.values);
+      rowsToWrite = plan.add;
+      addNote = `${rows.length} in the file · ${plan.present} already in RITHI (left untouched)${plan.repeated ? ` · ${plan.repeated} repeated in the file` : ''} · ${plan.add.length} new.`;
+      if (!rowsToWrite.length) { setMsg({ tone: 'info', text: `Nothing to add. ${addNote}` }); return; }
+    }
+    const n = rowsToWrite.length;
     const askedNote = Object.keys(asked).length
       ? `${(def.asks ?? []).some((a) => a.fallback) ? 'Rows without their own value are' : 'Every row is'} recorded with ${(def.asks ?? []).filter((a) => asked[a.to] !== undefined).map((a) => `${a.label}: ${a.type === 'datetime' ? formatDayTime(String(asked[a.to])) : String(asked[a.to])}`).join(', ')}.\n\n` : '';
-    const warn = def.conflict
+    const warn = addNote
+      ? `${addNote}\n\nOnly the new ones are added; nothing already in RITHI is changed.`
+      : def.conflict
       ? `Rows are matched on ${def.conflict}, so running this again corrects them rather than duplicating.${def.batch ? ` This upload is batch ${batch}; it can be deleted as a whole.` : ''}`
       : def.batch
         ? `This upload is batch ${batch}. Running the file again adds new rows; a wrong upload is deleted as a whole by its batch number.`
         : `⚠ This register has NO natural key — running it again will ADD ${n} more rows, not correct these.`;
     if (!confirm(`Upload ${n} rows into ${def.label}?\n\n${askedNote}${note ? `${note}\n\n` : ''}${warn}`)) return;
     setBusy(`Writing 0 / ${n}…`);
-    const res = await uploadRows(def.table, rows, def.conflict, (d, t) => setBusy(`Writing ${d} / ${t}…`));
+    const res = await uploadRows(def.table, rowsToWrite, def.conflict, (d, t) => setBusy(`Writing ${d} / ${t}…`),
+      addNote ? { ignoreDuplicates: true } : undefined);
     setBusy('');
     if (!res.ok) { setMsg({ tone: 'error', text: `${res.error} (${res.written} written before it stopped.)` }); onDone(); return; }
-    setMsg({ tone: 'ok', text: `${res.written} rows written to ${def.label}.${batch ? ` Upload batch ${batch}.` : ''}${note ? ` ${note}` : ''}` });
+    setMsg({ tone: 'ok', text: `${res.written} rows ${addNote ? 'added' : 'written'} to ${def.label}.${addNote ? ` ${addNote}` : ''}${batch ? ` Upload batch ${batch}.` : ''}${note ? ` ${note}` : ''}` });
     setPending(null);
     onDone();
   };
@@ -173,6 +194,13 @@ export function Register({ def, count, onDone }: { def: UploadDef; count: number
             </span>
           )}
         </div>
+      )}
+      {def.addOnly && (
+        <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 6, fontSize: 13 }}>
+          <input type="checkbox" checked={addOnly} disabled={!!busy} onChange={(e) => setAddOnly(e.target.checked)} />
+          <span>Only add {def.addOnly.label} not already in RITHI — leave the ones it has untouched
+            <span className="muted"> (names compared ignoring case and spacing)</span></span>
+        </label>
       )}
       {def.note && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{def.note}</div>}
       {def.requires && <div className="muted" style={{ fontSize: 12 }}>Load <b>{def.requires}</b> first — these rows point at it.</div>}

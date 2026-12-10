@@ -150,6 +150,12 @@ export interface UploadDef {
   asks?: UploadAsk[];
   /** Upsert key, where the table has one. Without it a re-run DUPLICATES. */
   conflict?: string;
+  /** OFFERS "ONLY ADD WHAT IS NOT THERE YET" (the user, 2026-12-10: "If any of
+   *  the Party from this List is not present in RITHI, add them"). Ticked, the
+   *  rows whose `column` already exists in the table -- compared ignoring case
+   *  and spacing (`addOnlyKey`) -- are dropped before the write and the rest
+   *  are INSERTED, never upserted, so nothing already in RITHI is changed. */
+  addOnly?: { column: string; label: string };
   /** The conflict target is COMPUTED by the database (generated columns) from
    *  fields this register does fill — so the key is not a column of its own.
    *  `conflictFrom` names the fields it is derived from, which is what the
@@ -513,6 +519,33 @@ export function shapeUpload(def: UploadDef, raw: Record<string, unknown>[]): Sha
 // Files are regular, so this is normally one group. A file that alternates
 // between shapes gets more requests and the same result.
 // ---------------------------------------------------------------------------
+/** How an "only add new" upload compares a value with what is there: case,
+ *  non-breaking spaces and runs of spaces ignored, ends trimmed -- so
+ *  "APOLLO  HOSPITAL" in the file is not added beside "Apollo Hospital". */
+export const addOnlyKey = (v: unknown): string =>
+  String(v ?? '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** Splits an "only add new" upload: the rows to add, how many are already in
+ *  RITHI, and how many repeat an earlier row of the same file (first kept). A
+ *  row with a blank value is neither -- it is left for the write to refuse. */
+export function planAddOnly(
+  rows: Record<string, unknown>[], column: string, existing: Iterable<unknown>,
+): { add: Record<string, unknown>[]; present: number; repeated: number } {
+  const have = new Set<string>();
+  for (const v of existing) { const k = addOnlyKey(v); if (k) have.add(k); }
+  const seen = new Set<string>();
+  const add: Record<string, unknown>[] = [];
+  let present = 0, repeated = 0;
+  for (const r of rows) {
+    const k = addOnlyKey(r[column]);
+    if (k && have.has(k)) { present++; continue; }
+    if (k && seen.has(k)) { repeated++; continue; }
+    if (k) seen.add(k);
+    add.push(r);
+  }
+  return { add, present, repeated };
+}
+
 export function byColumnSet(rows: Record<string, unknown>[]): Record<string, unknown>[][] {
   if (rows.length < 2) return rows.length ? [rows] : [];
   const groups = new Map<string, Record<string, unknown>[]>();
@@ -1554,6 +1587,7 @@ export const UPLOADS: UploadDef[] = [
   // ---- registers with their own screens
   { key: 'parties', label: 'Party Master', group: 'Masters', table: 'parties', extraInto: 'extra',
     conflict: 'name_key', conflictFrom: ['party_name'],
+    addOnly: { column: 'party_name', label: 'parties' },
     note: 'The export loads as exported. The installation and billing contact blocks now have columns of their own, so the four headings this file repeats (Tel 1, Tel 2, Fax, Email ID — once per address) stop colliding; before this, the second of each reached nothing at all. Everything still without a column — Office Name (which is our own company on every row), Under and Salesman (both empty in the supplied file), the raw Tax strings — is kept on the row rather than dropped. Each party is given its key (Party-1, Party-2 …) on first load and keeps it; matching is on the party name, so re-loading a corrected sheet updates those parties instead of adding them again. SERVICEMAN gets a column of its own: it is what prefills “Call Allocated To” on a new call where the machine has no Service Engineer, and a value in the kept-as-is blob cannot be looked up.',
     cols: [
       { to: 'party_name', from: ['party name', 'party', 'customer', 'name'], required: true },

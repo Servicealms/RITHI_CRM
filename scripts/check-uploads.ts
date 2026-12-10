@@ -1,6 +1,6 @@
 // Checks for src/lib/uploads.ts — the shaping behind the individual register
 // uploads. No test runner in this repo, so: `npm run check:uploads`.
-import { shapeUpload, byColumnSet, UPLOADS, masterUpload, toDate, toTs, coerce, uploadGroups,
+import { shapeUpload, byColumnSet, planAddOnly, addOnlyKey, UPLOADS, masterUpload, toDate, toTs, coerce, uploadGroups,
   planConsumptionVisits } from '../src/lib/uploads';
 import { CALL_HISTORY_FORMAT, HISTORY_SECTIONS, formatKey, shapeHistoryRow, driveHref, otherExtra } from '../src/lib/callHistoryFormat';
 import { parseDateParts, toIsoDate, toIsoTimestamp, parseAnyDate } from '../src/lib/dates';
@@ -1195,6 +1195,18 @@ console.log('\n-- who a new call is allotted to: the machine wins, the party ans
   eq('...a heading the file did not carry is blank', at('Call Canceled Date'), '');
   eq('...an old load whose date is only in extra still shows it',
     shapeHistoryRow({ call_at: null, extra: { 'Call Registeration Date': '03-Jan-2024 10:43:51' } })[formatKey(2)], '2024-01-03T10:43:51');
+}
+
+{
+  // ONLY ADD NEW (Party Master, the user 2026-12-10): nothing already in RITHI
+  // is written, matched ignoring case and spacing; a repeat in the file once.
+  const rows = [{ party_name: 'APOLLO  HOSPITAL' }, { party_name: 'New Clinic' }, { party_name: 'new  clinic ' },
+    { party_name: 'Other\u00a0Care' }, { party_name: '' }];
+  const p = planAddOnly(rows, 'party_name', ['Apollo Hospital', 'other care', null]);
+  eq('only-add-new: a name RITHI has (any case or spacing) is left out', p.present, 2);
+  eq('...a name repeated in the file is added once', [p.repeated, p.add.map((r) => r.party_name)], [1, ['New Clinic', '']]);
+  eq('...the comparison key', addOnlyKey('  A\u00a0 B  c '), 'a b c');
+  eq('...Party Master offers it, on the party name', UPLOADS.find((d) => d.key === 'parties')?.addOnly?.column, 'party_name');
 }
 
 console.log(fail ? `\n${fail} FAILED\n` : '\nall passed\n');

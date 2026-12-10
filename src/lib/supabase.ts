@@ -5922,11 +5922,28 @@ export async function prepareUpload(
   return { ok: true, note: bits.join('; ') };
 }
 
+/** Every value of one column of a table, for an "only add new" upload to
+ *  compare against. Paged (the 1,000-row cap) and ordered by `id`. */
+export async function existingValues(table: string, column: string): Promise<{ ok: boolean; values: unknown[]; error?: string }> {
+  const c = getSupabase(); if (!c) return { ok: false, values: [], error: 'Database not connected.' };
+  try {
+    const rows = await allRows<Record<string, unknown>>((from, to) =>
+      c.from(table).select(column).order('id').range(from, to) as unknown as PromiseLike<{ data: Record<string, unknown>[] | null; error: { message?: string } | null }>, 500000);
+    return { ok: true, values: rows.map((r) => r[column]) };
+  } catch (e) {
+    return { ok: false, values: [], error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
 export async function uploadRows(
   table: string,
   rows: Record<string, unknown>[],
   conflict?: string,
   onProgress?: (done: number, total: number) => void,
+  // "Only add new" (UploadDef.addOnly): a row whose key already exists is
+  // SKIPPED rather than updated -- the safety net behind the client's own
+  // filter, for a row added by somebody else since it was read.
+  opts?: { ignoreDuplicates?: boolean },
 ): Promise<{ ok: boolean; written: number; error?: string }> {
   const c = getSupabase(); if (!c) return { ok: false, written: 0, error: 'Database not connected.' };
   // Reports carry a large jsonb payload and every cover item re-syncs the
@@ -5956,7 +5973,7 @@ export async function uploadRows(
   for (const slice of slices) {
     const i = written;
     const { error } = conflict
-      ? await c.from(table).upsert(slice, { onConflict: conflict })
+      ? await c.from(table).upsert(slice, { onConflict: conflict, ...(opts?.ignoreDuplicates ? { ignoreDuplicates: true } : {}) })
       : await c.from(table).insert(slice);
     if (error) {
       const m = errMsg(error);
