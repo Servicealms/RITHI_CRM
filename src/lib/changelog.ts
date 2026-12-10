@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.377',
+    date: '2026-12-10',
+    title: 'Product Database 3.0 kept up to date like the Product Database; compare the two',
+    changes: [
+      'Product Database 3.0 no longer rebuilds itself every five minutes. Like the Product Database, it keeps one row per machine and updates that machine as soon as one of its records is saved — a sale, contract, transfer, additional entry, installation or a Party Master change — so "updating within 5 minutes" is gone.',
+      'Product Database 3.0 → "Compare with Product Database": every machine where the two disagree on the party, sold through, warranty number or dates, contract number, type or dates, today\'s status or PM visits — both values side by side, each mismatch shown inverted, with chips to pick one field, and the machines only one of them lists. Click a row to open the machine; Export CSV gives both values of every field.',
+    ],
+  },
+  {
     version: '0.10.376',
     date: '2026-12-10',
     title: 'A transfer is timestamped by its Transfer Date and time',

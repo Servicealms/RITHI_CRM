@@ -2643,14 +2643,16 @@ with checks(sort_order, bundle, provides, present) as (
                                             ('product_additional_entries', 'add_entry'),
                                             ('installation_warranty_starts', 'visit_entry_at'))) = 4
         and to_regprocedure('public.pd3_ts(text)') is not null),
-    (430, 'Product Database 3.0: the newest record decides', 'product_database_v3 over a stored copy (product_database_v3_mv) granted to no API role and read through a gate that answers only a login with a profile; the registers mark it stale and it is rebuilt every five minutes; rebuilding on demand needs pd3.rebuild (0529, the user 2026-12-10: "Create a new table name it Product Database 3.0 and update it in this style"). NO means the Product Database 3.0 screen fails to load. Restore: product_database_3.sql (0529)',
+    (430, 'Product Database 3.0: the newest record decides, kept per machine', 'product_database_v3 over stored rows (product_database_v3_rows, 0537) that only a login with a profile may read; each register re-works the machines a saved record names (statement triggers zz_pdv3_sync_i/_u/_d), so nothing waits on a rebuild; rebuilding on demand needs pd3.rebuild (0529, 0537, the user 2026-12-10: "i want it like Product Database not Product Database 2.0"). NO means the Product Database 3.0 screen fails to load or stops following the registers. Restore: product_database_3.sql (0537)',
         to_regclass('public.product_database_v3') is not null
-        and to_regclass('public.product_database_v3_gate') is not null
+        and to_regclass('public.product_database_v3_rows') is not null
+        and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.product_database_v3_rows')), false)
         and coalesce((select c.reloptions::text like '%security_invoker=on%' from pg_class c
                        where c.oid = to_regclass('public.product_database_v3')), false)
-        and not has_table_privilege('authenticated', 'public.product_database_v3_mv', 'select')
+        and not has_table_privilege('anon', 'public.product_database_v3_rows', 'select')
         and has_table_privilege('authenticated', 'public.product_database_v3', 'select')
-        and (select count(*) from pg_trigger where tgname = 'zz_pdv3_stale') >= 10
+        and (select count(*) from pg_trigger where tgname like 'zz_pdv3_sync_%') >= 33
+        and not exists (select 1 from pg_trigger where tgname = 'zz_pdv3_stale')
         and to_regprocedure('public.refresh_product_database_3()') is not null),
     (431, 'Old Installation Details used for Warranty Start Date, apart from RITHI''s', 'old_installation_details (0530, the user 2026-12-10: "i want to upload this as a Separate Data for old Calls"): row-level security on, read by a login with a profile, written with bulk.upload, keyed on the UCN; the rows earlier uploads put in installation_warranty_starts moved there once; machine_install_warranty_start() reads both tables. NO means the Bulk Upload of old installations has nowhere to go, or the Product Database warranty ignores them. Restore: sales_contracts.sql (0530)',
         to_regclass('public.old_installation_details') is not null
@@ -2664,9 +2666,10 @@ with checks(sort_order, bundle, provides, present) as (
               and table_name = 'old_installation_details'
               and column_name in ('item_details_2', 'entry_timestamp', 'old_warranty_start', 'export_warranty_start',
                                   'call_allocated_to', 'report_available')) = 6),
-    (432, 'Product Database 3.0 reads the old installation details', 'product_database_v3_mv reads old_installation_details beside installation_warranty_starts, naming such a source "Old installation detail", and the table marks 3.0 stale (0533). NO means 3.0 ignores the old installations. Restore: product_database_3.sql (0533)',
-        coalesce(position('old_installation_details' in pg_get_viewdef(to_regclass('public.product_database_v3_mv'))) > 0, false)
-        and exists (select 1 from pg_trigger where tgname = 'zz_pdv3_stale'
+    (432, 'Product Database 3.0 reads the old installation details', 'pd3_compute() reads old_installation_details beside installation_warranty_starts, naming such a source "Old installation detail", and a saved old installation re-works its machine (0533, 0537). NO means 3.0 ignores the old installations. Restore: product_database_3.sql (0537)',
+        coalesce(position('old_installation_details' in
+              (select prosrc from pg_proc where oid = to_regprocedure('public.pd3_compute(text[])'))) > 0, false)
+        and exists (select 1 from pg_trigger where tgname = 'zz_pdv3_sync_i'
                      and tgrelid = coalesce(to_regclass('public.old_installation_details'), 0::oid))),
     (433, 'Excluding a call also moves its old installation detail', 'exclude_call() lists old_installation_details among the tables it moves (0532). NO means an excluded installation goes on deciding its machine''s warranty. Restore: lockdown.sql (0532)',
         coalesce(position('old_installation_details' in
@@ -2685,7 +2688,14 @@ with checks(sort_order, bundle, provides, present) as (
         exists (select 1 from pg_trigger where tgname = 'ownership_transfer_a_timestamp'
                   and tgrelid = to_regclass('public.ownership_transfers'))
         and not exists (select 1 from public.ownership_transfers
-                         where transfer_at is not null and transferred_at is distinct from transfer_at))
+                         where transfer_at is not null and transferred_at is distinct from transfer_at)),
+    (437, 'Product Database compared with Product Database 3.0', 'product_database_compare (0538): one row per machine either lists, both values of party, sold through, warranty, contract, today''s status and PM visits, a flag per field and the list of mismatched fields; read as the caller through product_database_compare_rows(), never by the public key (the user 2026-12-10: "prepare a Comparison ... and Highlight Mismatch"). NO means the Compare tab on Product Database 3.0 fails to load. Restore: product_database_3.sql (0538)',
+        to_regclass('public.product_database_compare') is not null
+        and coalesce((select c.reloptions::text like '%security_invoker=on%' from pg_class c
+                       where c.oid = to_regclass('public.product_database_compare')), false)
+        and has_table_privilege('authenticated', 'public.product_database_compare', 'select')
+        and to_regprocedure('public.product_database_compare_rows()') is not null
+        and not has_function_privilege('anon', 'public.product_database_compare_rows()', 'execute'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

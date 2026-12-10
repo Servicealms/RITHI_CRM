@@ -9,6 +9,7 @@ import { loadFailure } from '../lib/dberror';
 import { useAuth } from '../lib/auth';
 import { seesEveryRecord } from '../lib/rbac';
 import { COMPLETE } from '../lib/exportscope';
+import { ProductDatabaseCompare } from './ProductDatabaseCompare';
 
 // ===========================================================================
 // PRODUCT DATABASE 3.0 — THE NEWEST RECORD DECIDES (0529).
@@ -68,9 +69,10 @@ export function ProductDatabase3() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
   const [builtAt, setBuiltAt] = useState('');
-  const [waiting, setWaiting] = useState(false);
   const [rebuilding, setRebuilding] = useState(false);
   const [open, setOpen] = useState<Row | null>(null);
+  // THE COMPARISON WITH THE PRODUCT DATABASE (0538) is a tab of its own.
+  const [tab, setTab] = useState<'machines' | 'compare'>('machines');
 
   const load = async () => {
     if (!supabaseConfigured()) return;
@@ -79,7 +81,6 @@ export function ProductDatabase3() {
       const r = await listProductDatabaseV3();
       setRows(r.map((x, i) => ({ ...x, id: String(x.machine_key ?? i) } as Row)));
       setBuiltAt(String(r[0]?.refreshed_at ?? ''));
-      setWaiting(r[0]?.stale === true);
     } catch (e) {
       setErr(loadFailure(e, { tables: ['product_database_v3'], hint: PD3_HINT }));
     } finally { setBusy(false); }
@@ -121,16 +122,16 @@ export function ProductDatabase3() {
         count={visible.length} onRefresh={() => void load()} refreshing={busy}
         actions={(
           <>
-            {builtAt && (
-              <span className="muted" style={{ fontSize: 12.5 }}>
-                {waiting
-                  ? `A register has changed since ${formatDayTime(builtAt)} — updating within 5 minutes`
-                  : `Live as of ${formatDayTime(builtAt)}`}
-              </span>
-            )}
+            {/* KEPT PER MACHINE (0537, the user 2026-12-10: "i want it like
+                Product Database"): a saved record re-works its own machine at
+                once, so there is no waiting on a rebuild to report. */}
+            <span className="muted" style={{ fontSize: 12.5 }}
+              title={builtAt ? `Last full rebuild ${formatDayTime(builtAt)}` : undefined}>
+              Updated as each record is saved
+            </span>
             {can('pd3.rebuild') && (
               <button className="btn btn-sm" disabled={rebuilding} onClick={() => void rebuild()}
-                title="Re-derive every machine from the registers. Readers are not blocked while it runs.">
+                title="Work out every machine again from the registers. Not needed day to day: each machine is updated as its records are saved.">
                 {rebuilding ? 'Rebuilding…' : '⟳ Rebuild from the registers'}
               </button>
             )}
@@ -146,6 +147,17 @@ export function ProductDatabase3() {
         date loses to every dated one.
       </div>
 
+      <div className="row" style={{ gap: 8, margin: '8px 0' }}>
+        <button className={`btn btn-sm ${tab === 'machines' ? 'btn-primary' : ''}`} onClick={() => setTab('machines')}>🗂 Machines</button>
+        <button className={`btn btn-sm ${tab === 'compare' ? 'btn-primary' : ''}`} onClick={() => setTab('compare')}>⇄ Compare with Product Database</button>
+      </div>
+
+      {tab === 'compare' ? (
+        <ProductDatabaseCompare onOpen={(product, serial) => {
+          const hit = rows.find((r) => r.product_name === product && r.serial_number === serial);
+          if (hit) setOpen(hit);
+        }} />
+      ) : (<>
       {err && <div className="sheet-banner sheet-banner-error"><span>{err}</span></div>}
 
       {!err && !busy && rows.length === 0 && (
@@ -173,6 +185,8 @@ export function ProductDatabase3() {
             ⭳ Export CSV
           </button>
         )} />
+
+      </>)}
 
       <MachineDrawer row={open} onClose={() => setOpen(null)} />
     </div>

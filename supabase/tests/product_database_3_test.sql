@@ -60,7 +60,8 @@ insert into public.sale_items (uid, sa_number, product_name, serial_number)
 values ('PD3-U2', 'SA-PD3-2', 'PD3 T75', '20001');
 set session_replication_role = origin;
 
-refresh materialized view public.product_database_v3_mv;
+-- The fixtures above went in with triggers off (replica), so build once.
+select public.pd3_rebuild_all() is not null as built;
 
 \echo '--- 1. the owner is the transfer (newest of sale / contract / transfer) ---'
 select 'owner from the transfer', (party_name, sold_through, city, service_engineer)
@@ -91,7 +92,8 @@ insert into public.ownership_transfers (serial_number, item_name, to_party, tran
 values ('10786', 'PD3 T75', 'PD3 HOSPITAL', '2023-10-18', '2023-10-18 09:00+05:30',
         'OT-PD3-EARLY', '2023-10-18', '2024-10-17', 12);
 set session_replication_role = origin;
-refresh materialized view public.product_database_v3_mv;
+-- The fixtures above went in with triggers off (replica), so build once.
+select public.pd3_rebuild_all() is not null as built;
 select 'same day, later timestamp wins', warranty_from like 'Installation call%' as ok
   from public.product_database_v3 where serial_number = '10786';
 
@@ -100,8 +102,7 @@ insert into public.contract_entries (mc_number, entry_at, party_name, contract_t
 values ('MC-PD3-1', '2026-11-01 10:00+05:30', 'PD3 CONTRACT HOLDER', 'CMC', '2026-11-01', '2027-10-31', 4);
 insert into public.contract_items (mc_number, product_name, serial_number)
 values ('MC-PD3-1', 'PD3 T75', '10786');
-select 'the contract marked the store stale', stale as ok from public.product_database_v3_state;
-select public.refresh_product_database_3_if_stale() like 'rebuilt %' as rebuilt;
+-- No rebuild: saving the contract re-works that machine by itself (0537).
 select 'owner from the newer contract', (party_name, contract_number, pm_visits, city)
        = ('PD3 CONTRACT HOLDER', 'MC-PD3-1', 4, 'VADODARA') as ok
   from public.product_database_v3 where serial_number = '10786';
@@ -110,6 +111,13 @@ select 'item status reads today''s cover', item_status = case
          when current_date between date '2026-11-01' and date '2027-10-31' then 'CMC' else 'OGP' end as ok
   from public.product_database_v3 where serial_number = '10786';
 
+\echo '--- 7b. deleting the contract line re-works the machine too (0537) ---'
+delete from public.contract_items where mc_number = 'MC-PD3-1';
+select 'the owner goes back to the transfer, no rebuild', (party_name, contract_number is null) = ('PD3 HOSPITAL', true) as ok
+  from public.product_database_v3 where serial_number = '10786';
+insert into public.contract_items (mc_number, product_name, serial_number)
+values ('MC-PD3-1', 'PD3 T75', '10786');
+
 \echo '--- 8. an undated transfer loses to a dated sale ---'
 set session_replication_role = replica;
 insert into public.ownership_transfers (serial_number, item_name, to_party, reference_no)
@@ -117,7 +125,7 @@ values ('20001', 'PD3 T75', 'PD3 HOSPITAL', 'OT-PD3-UNDATED');
 update public.ownership_transfers set transferred_at = null, created_at = '2026-12-01'
  where reference_no = 'OT-PD3-UNDATED';
 set session_replication_role = origin;
-select public.refresh_product_database_3_if_stale() is not null as refreshed;
+select public.pd3_rebuild_all() is not null as rebuilt;
 select 'a transfer with no Transfer Date does not outrank the dated sale (its load time is not a date)',
        party_name = 'PD3 DEALER' and owner_from like 'Warranty sale%' as ok
   from public.product_database_v3 where serial_number = '20001';
@@ -140,11 +148,11 @@ call public.be('pd3_nobody@x.com');
 set role authenticated;
 select 'no profile, no rows', count(*) = 0 as ok from public.product_database_v3;
 reset role;
-
-\echo 'expect ERROR: the store itself is not readable by the API roles'
 set role authenticated;
-select count(*) from public.product_database_v3_mv;
+select 'the stored rows themselves show nothing to a login with no profile', count(*) = 0 as ok
+  from public.product_database_v3_rows;
 reset role;
+select 'not even to the public key', has_table_privilege('anon', 'public.product_database_v3_rows', 'select') = false as ok;
 
 \echo 'expect ERROR: an engineer may not rebuild it on demand'
 call public.be('pd3_eng@x.com');
