@@ -1743,7 +1743,9 @@ const MODULES = {
     needs: ['contractCoverCode', 'installWarrantyStarts', 'oldInstallationDetails'],
     files: ['0529_product_database_3.sql',
             // 3.0 reads the old installation details too (0530).
-            '0533_product_database_3_old_installations.sql'],
+            '0533_product_database_3_old_installations.sql',
+            '0537_product_database_3_stored.sql',
+            '0538_product_database_compare.sql'],
   },
   feedback_checks: {
     title: 'Feedback Without a Report',

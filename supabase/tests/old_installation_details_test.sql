@@ -100,10 +100,9 @@ select 'a later old installation decides',
   from public.products where item_name = 'OLD VENT' and serial_number = 'OI-2';
 
 \echo '--- 4. PRODUCT DATABASE 3.0 NAMES THE OLD ROW ---'
-refresh materialized view public.product_database_v3_mv;
 select '3.0 reads the old installation, and says it is one',
        warranty_from like 'Old installation detail 18D10O0002%' as ok
-  from public.product_database_v3_mv where product_name = 'OLD VENT' and serial_number = 'OI-2';
+  from public.product_database_v3_rows where product_name = 'OLD VENT' and serial_number = 'OI-2';
 
 \echo '--- 5. expect ERROR: a role without Bulk Uploads cannot load ---'
 call public.be('oino@x.com');
@@ -153,11 +152,10 @@ insert into public.ownership_transfers
    warranty_start, warranty_months, pm_visits)
 values ('OI-1', 'OLD VENT', 'OLD HOSP', 'NEW HOSP', '2019-01-01', '2019-01-01 10:00+05:30', 'OT77',
         '2019-01-01', 12, 3);
-refresh materialized view public.product_database_v3_mv;
 select '3.0: the transfer decides, numbered OT77, ending a year on, with its PM visits',
        (warranty_from, warranty_number, warranty_end, pm_visits, party_name)
          = ('Ownership transfer OT77', 'OT77', date '2019-12-31', 3, 'NEW HOSP') as ok
-  from public.product_database_v3_mv where product_name = 'OLD VENT' and serial_number = 'OI-1';
+  from public.product_database_v3_rows where product_name = 'OLD VENT' and serial_number = 'OI-1';
 
 \echo '--- 10. UNTICKED, A TRANSFER CARRIES THE SALE''S WARRANTY; TICKED, ITS OWN (0531) ---'
 update public.sale_entries set pm_visits = 2 where sa_number = 'SA-OI';

@@ -2571,6 +2571,18 @@ export async function listProductDatabaseV3(): Promise<Record<string, unknown>[]
     c.from('product_database_v3').select('*').order('machine_key').range(from, to));
 }
 
+/** Product Database against Product Database 3.0 (0538), only the machines
+ *  where they disagree or where one of them lists the machine and the other
+ *  does not. Paged, ordered by machine and then the Product Database row,
+ *  which together are unique. */
+export async function listProductDatabaseCompare(): Promise<Record<string, unknown>[]> {
+  const c = must();
+  return allRows<Record<string, unknown>>((from, to) =>
+    c.from('product_database_compare').select('*')
+      .or('mismatch_count.gt.0,in_product_database.eq.false,in_pd3.eq.false')
+      .order('machine_key').order('pd_id', { nullsFirst: true }).range(from, to));
+}
+
 /** Every ownership transfer of ONE machine, newest first — the Transfers
  *  section of Product Database 3.0's drawer (the user, 2026-12-10: "ownership
  *  transfer is not showing here"). Narrowed by serial in the database --
