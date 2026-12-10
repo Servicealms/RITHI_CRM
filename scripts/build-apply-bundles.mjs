@@ -56,6 +56,12 @@ const NEEDS = {
   // 0218, so it needs no preflight -- this one crosses a module boundary.
   partyServiceEngineer: [`to_regprocedure('public.party_service_engineer(text)')`, 'party_service_engineer()',
                          '0200_party_service_engineer.sql (apply bundle: masters)'],
+  // Product Database 3.0 (0529) reads both. 0218 is in product_database_2,
+  // 0331 in sales_contracts; a view and a SQL body resolve AT CREATION.
+  contractCoverCode: [`to_regprocedure('public.contract_cover_code(text)')`, 'contract_cover_code()',
+                      '0218_product_database_v2.sql (apply bundle: product_database_2)'],
+  installWarrantyStarts: [`to_regclass('public.installation_warranty_starts')`, 'the installation_warranty_starts table',
+                          '0331_install_solved_date_starts_warranty.sql (apply bundle: sales_contracts)'],
   spareLineStages: [`to_regprocedure('public.spare_line_stage(text,text,text,text,timestamptz,text)')`,
                     'per-spare approvals (spare_request_lines.dispatched_at)',
                     '0016_spare_line_approvals.sql (apply bundle: Spare_X.sql)'],
@@ -1699,6 +1705,30 @@ const MODULES = {
             // A PM call's three vigilance answers read NO when blank (0511).
             '0511_pm_vigilance_default_no.sql'],
   },
+  product_database_3: {
+    title: 'Product Database 3.0',
+    blurb: ['One row per MACHINE, arranged the way the AppSheet workbook arranges',
+            'it: THE NEWEST RECORD DECIDES. The owner is the newest of the warranty',
+            'sale, the contract and the ownership transfer; the warranty is the',
+            'newest of the sale, the additional entry, a transfer with a fresh',
+            'warranty and the solved installation call -- by Sale Entry Date,',
+            'Contract Entry Date, Transfer Date and Visit Entry Date, the later',
+            'timestamp winning on one day. Beside `products` and 2.0, which it',
+            'does not touch.',
+            '',
+            'It also stores the AppSheet dates the rule needs as real columns',
+            '(transfer_at, the additional entry\'s entry_at and Add?, the',
+            'installation\'s visit_entry_at), copied once from what earlier',
+            'uploads kept in `extra`.',
+            '',
+            'A MODULE OF ITS OWN, AFTER product_database_2, because it reads',
+            '`machine_key()`, `cover_period_end()` and `contract_cover_code()`,',
+            'which 0218 creates there. Stored like 2.0: a matview, marked stale',
+            'by the registers, rebuilt every five minutes, read through a gate',
+            'that answers only a login with a profile.'],
+    needs: ['contractCoverCode', 'installWarrantyStarts'],
+    files: ['0529_product_database_3.sql'],
+  },
   feedback_checks: {
     title: 'Feedback Without a Report',
     blurb: ['Reports -> Feedback Without a Report: customer feedback with no visit',
@@ -1979,7 +2009,7 @@ function build(name) {
 // that is behind on several. Generated from the same lists, so it cannot drift
 // from the per-module bundles.
 // Dependency order: base, then the shared foundations, then the modules.
-const ALL_ORDER = ['base', 'user_directory', 'rbac', 'audit', 'tracker', 'indoor', 'recycling', 'masters', 'documents', 'training', 'call_requests', 'daily_review', 'reports', 'spare_requests', 'stock_transfer', 'handstock', 'sales_contracts', 'sla', 'knowledge_base', 'notifications', 'validation', 'objective', 'data_integrity', 'performance', 'product_database_2', 'feedback_checks', 'data_export', 'device_cache', 'permissions', 'sys_columns', 'lockdown'];
+const ALL_ORDER = ['base', 'user_directory', 'rbac', 'audit', 'tracker', 'indoor', 'recycling', 'masters', 'documents', 'training', 'call_requests', 'daily_review', 'reports', 'spare_requests', 'stock_transfer', 'handstock', 'sales_contracts', 'sla', 'knowledge_base', 'notifications', 'validation', 'objective', 'data_integrity', 'performance', 'product_database_2', 'product_database_3', 'feedback_checks', 'data_export', 'device_cache', 'permissions', 'sys_columns', 'lockdown'];
 
 MODULES.all = {
   title: 'Everything, in dependency order',

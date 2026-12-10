@@ -14,6 +14,7 @@ import { ResetPassword } from './modules/ResetPassword';
 import { FieldCalls, InstallationCalls, PMCalls } from './modules/FieldCalls';
 import { ProductMaster } from './modules/ProductMaster';
 import { ProductDatabase2 } from './modules/ProductDatabase2';
+import { ProductDatabase3 } from './modules/ProductDatabase3';
 import { ProductLines } from './modules/ProductLines';
 import { Lookup } from './modules/Lookup';
 import { PartyMaster } from './modules/PartyMaster';
@@ -273,6 +274,7 @@ function Shell() {
         <Route path="/pending-registrations" element={<PendingRegistrations />} />
         <Route path="/product-database" element={<ProductMaster />} />
         <Route path="/product-database-2" element={<ProductDatabase2 />} />
+        <Route path="/product-database-3" element={<ProductDatabase3 />} />
         <Route path="/product-master" element={<ProductLines />} />
         <Route path="/lookup" element={<Lookup />} />
         <Route path="/user-master" element={<UserMasterView />} />

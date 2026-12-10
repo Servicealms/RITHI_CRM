@@ -78,6 +78,9 @@ export const MODULES: ModuleDef[] = [
   // Not disturb the current product Database"), so the two can be compared on
   // live data before either moves.
   { path: '/product-database-2', label: 'Product Database 2.0' },
+  // PRODUCT DATABASE 3.0 (0529, the user 2026-12-10): the newest record decides,
+  // as the AppSheet workbook arranges it. Beside 1.0 and 2.0, which stay.
+  { path: '/product-database-3', label: 'Product Database 3.0' },
   { path: '/product-master', label: 'Product Master (product lines)' },
   { path: '/user-master', label: 'User Master' },
   // NEW EMPLOYEE REQUESTS (0449, the user 2026-10-21): a second route into the
@@ -454,6 +457,7 @@ export const FUNCTIONAL_ACTIONS: ActionDef[] = [
   { group: 'Masters', key: 'contract.edit.entries', label: ' Add / edit contract entries and their machines' },
   { group: 'Masters', key: 'contract.edit.delete', label: ' Delete a whole contract entry with its machines' },
   { group: 'Masters', key: 'pd2.rebuild', label: 'Rebuild Product Database 2.0' },
+  { group: 'Masters', key: 'pd3.rebuild', label: 'Rebuild Product Database 3.0' },
   { group: 'Masters', key: 'ownership.transfer', label: 'Transfer a machine between customers' },
   { group: 'Documents', key: 'docs.manage', label: 'Add / edit service manuals' },
   { group: 'Documents', key: 'qms.manage', label: 'Add / edit QMS documents' },
@@ -877,6 +881,7 @@ export const PERM_TREE: PermHeader[] = [
   { title: 'Master', lists: true, pages: [
     { path: '/parties', label: 'Party Master', actions: ['masters.edit', 'masters.edit.records', 'masters.parties.add', 'masters.parties.edit', 'masters.parties.delete', 'masters.edit.kyc', 'masters.edit.swap_serviceman'] },
     { path: '/product-database-2', label: 'Product Database 2.0', actions: ['masters.view', 'pd2.rebuild'] },
+    { path: '/product-database-3', label: 'Product Database 3.0', actions: ['masters.view', 'pd3.rebuild'] },
     { path: '/product-master', label: 'Product Master (product lines)', actions: ['masters.edit', 'masters.edit.records', 'masters.product_master.add', 'masters.product_master.edit', 'masters.product_master.delete'] },
     { path: '/user-master', label: 'User Master', actions: ['users.manage', 'users.manage.details', 'users.manage.create', 'users.manage.disable', 'users.manage.access', 'users.reset_password', 'users.signature.view', 'users.signature.upload'] },
     // Beside the User Master, as in the menu (0449).

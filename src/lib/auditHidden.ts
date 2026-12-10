@@ -16,6 +16,7 @@ export const AUDIT_HIDDEN_PATHS: readonly string[] = [
   '/spare-insights',           // NAR-016 Spare Insights
   '/training',                 // NAR-017 Training
   '/product-database-2',       // NAR-018 Product Database 2.0
+  '/product-database-3',       // NAR-018 Product Database 3.0 (0529), as 2.0
   '/indoor',                   // NAR-019 Indoor Service and everything under it
   '/indoor-dc-approvals',      //   its DC approvals queue
   '/indoor-pdt',               //   its print pages
@@ -74,6 +75,7 @@ export const AUDIT_HIDDEN_KEYS: readonly string[] = [
   'visitdate.view', 'visitdate.check', 'visitdate.fix', // NAR-023
   'callreview.mark',           // NAR-020
   'pd2.rebuild',               // NAR-018
+  'pd3.rebuild',               // NAR-018, as 2.0
   'training.manage',           // NAR-017
   'objective.manage', 'objective.lock', // NAR-015
   // NAR-019 Indoor Service, Spare Recycling and the Pre-Delivery Quality Check
