@@ -39,6 +39,10 @@ const COLUMNS: Column<Row>[] = [
   { key: 'Contract Type', header: 'Contract', width: 90, wrap: false },
   { key: 'Contract End Date', header: 'Contract End', width: 120 },
   { key: 'Service Engineer', header: 'Engineer', width: 150 },
+  // WHAT A ONE-TIME CORRECTION CHANGED (0546, the user, 2026-12-10: "Retain
+  // the Details of Correction in one Column so that i can check in the UI").
+  // Blank on a machine no correction touched.
+  { key: 'Correction Note', header: 'Correction Note', width: 320 },
 ];
 
 // EVERY COLUMN OF THE EXPORT, in the file's own order (the user, 2026-09-14:
@@ -62,6 +66,8 @@ const ALL_FIELDS = [
   // Filled by the sale, contract and transfer registers (0330).
   'Invoice No.', 'Invoice Date', 'Warranty Years', 'Warranty Months', 'Accessories Included',
   'Transfer Ref', 'Transfer Date',
+  // What a one-time correction changed (0546).
+  'Correction Note',
 ].map((k) => ({ key: k, header: k }));
 
 // ONE MESSAGE FOR BOTH READS. A timeout says what to narrow; anything else is

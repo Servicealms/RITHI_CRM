@@ -1722,7 +1722,10 @@ const MODULES = {
             // (0510): one row per destination spreadsheet + tab + Item Names.
             '0510_product_mirror_targets.sql',
             // A PM call's three vigilance answers read NO when blank (0511).
-            '0511_pm_vigilance_default_no.sql'],
+            '0511_pm_vigilance_default_no.sql',
+            // A correction note on every machine a one-time fix changed, the
+            // Product Database view's last column (0546). Restates 0492's view.
+            '0546_product_database_correction_note.sql'],
   },
   product_database_3: {
     title: 'Product Database 3.0',

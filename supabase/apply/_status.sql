@@ -2727,7 +2727,11 @@ with checks(sort_order, bundle, provides, present) as (
         and coalesce((select position('Contract ' in prosrc) > 0 from pg_proc
                    where oid = to_regprocedure('public.machine_owner_details(text,text)')), false)),
     (444, 'Every machine re-given its owner once, logged', '0545: every Product Database machine whose party differed from the latest warranty sale, contract or transfer re-written through the products trigger, each change logged under batch 00000000-0000-0000-0000-000000000545 (product_database_undo_take reverses it). NO means the existing machines were not fixed. Restore: product_database_3.sql (0545)',
-        exists (select 1 from public.one_time_fixes_done where name = '0545_product_database_owner_fix_all'))
+        exists (select 1 from public.one_time_fixes_done where name = '0545_product_database_owner_fix_all')
+        and to_regprocedure('public.product_correction_note_from_log(uuid,text)') is not null),
+    (445, 'A correction note on each corrected machine, shown in the Product Database', 'products.correction_note and the Product Database view''s last column (0546): what a one-time correction changed, when, before -> after, and the record that decided it (the user 2026-12-10: "Retain the Details of Correction in one Column so that i can check in the UI"). NO means the Correction Note column is missing or blank on screen. Restore: product_database_2.sql (0546)',
+        exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'product_database' and column_name = 'correction_note'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

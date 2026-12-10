@@ -12,8 +12,10 @@
 --   takes it back; a transfer beats a contract on an exact tie; the owner's
 --   Party Master city comes with it and the deciding record is named; a
 --   machine no record names keeps its party; the one-time group-1 function
---   finds nothing left; 0545's log is reversible; the functions are not for
---   the API.
+--   finds nothing left; 0545 corrects a stale machine, logs it, writes its
+--   correction note (shown by the Product Database view); an undo cannot
+--   hold while the rule stands;
+--   the functions are not for the API.
 --
 -- Run ONCE after _stub.sql + every migration.
 -- Every error printed is labelled `expect ERROR` — anything else is a failure.
@@ -71,13 +73,36 @@ select 'a machine no record names keeps its party',
 select 'the group-1 function finds nothing left', public.product_database_party_from_records('00000000-0000-0000-0000-00000000aaaa') = 0 as ok;
 select '0545 ran once', exists (select 1 from public.one_time_fixes_done where name = '0545_product_database_owner_fix_all') as ok;
 
--- 0545's log is reversible: a logged change is put back by the undo.
-insert into public.product_database_fixes (batch, product_id, field, before, after)
-select '00000000-0000-0000-0000-00000000bbbb', id, 'service_engineer', 'OLD ENG', service_engineer
-  from public.products where item_name = 'PL VENT' and serial_number = 'E1';
-select 'undo restores a logged value', (public.product_database_undo_take('00000000-0000-0000-0000-00000000bbbb') ->> 'restored')::int = 1 as ok;
+-- 0545: a machine left on an old party (as imported, before the rule) is
+-- corrected, logged, and says so in its correction note.
+alter table public.products disable trigger zz_products_party_follows_owner;
+update public.products set party_name = 'PL ARUN', city = 'OLD CITY' where item_name = 'PL VENT' and serial_number = 'A1';
+alter table public.products enable trigger zz_products_party_follows_owner;
+select 'the fix corrects one machine', public.product_database_owner_fix_all('00000000-0000-0000-0000-00000000bbbb') = 1 as ok;
+select 'A carries its contract''s party again',
+       (select (party_name, city) = ('PL APOLLO', 'PL CITY') from public.products where item_name = 'PL VENT' and serial_number = 'A1') as ok;
+select 'the note says what changed and why',
+       (select correction_note from public.products where item_name = 'PL VENT' and serial_number = 'A1')
+       = to_char(now() at time zone 'Asia/Kolkata', 'DD-Mon-YYYY')
+         || ' owner correction: Party PL ARUN -> PL APOLLO; City OLD CITY -> PL CITY (latest record: Contract MC-PL-A)' as ok;
+select 'the Product Database view shows it',
+       (select correction_note from public.product_database where item_name = 'PL VENT' and serial_number = 'A1') like '%PL ARUN -> PL APOLLO%' as ok;
+select 'machines not corrected have no note',
+       (select correction_note from public.products where item_name = 'PL VENT' and serial_number = 'E1') = '' as ok;
+select 'a second note for the same run is not added twice',
+       public.product_correction_note_from_log('00000000-0000-0000-0000-00000000bbbb', 'owner correction') = 0 as ok;
+select 'the log keeps every old value',
+       (select count(*) from public.product_database_fixes where batch = '00000000-0000-0000-0000-00000000bbbb'
+         and (field, before) in (('party_name', 'PL ARUN'), ('city', 'OLD CITY'))) = 2 as ok;
+-- An undo cannot hold while the rule stands: the old party is written back and
+-- the trigger gives the machine its latest record's party and details again.
+select public.product_database_undo_take('00000000-0000-0000-0000-00000000bbbb');
+select 'an undo is overridden by the rule',
+       (select (party_name, city) = ('PL APOLLO', 'PL CITY') from public.products where item_name = 'PL VENT' and serial_number = 'A1') as ok;
 
 select 'not for the API',
        not has_function_privilege('anon', 'public.product_database_party_from_records(uuid)', 'execute')
    and not has_function_privilege('authenticated', 'public.product_database_party_from_records(uuid)', 'execute')
-   and not has_function_privilege('authenticated', 'public.machine_owner_details(text, text)', 'execute') as ok;
+   and not has_function_privilege('authenticated', 'public.machine_owner_details(text, text)', 'execute')
+   and not has_function_privilege('authenticated', 'public.product_database_owner_fix_all(uuid)', 'execute')
+   and not has_function_privilege('authenticated', 'public.product_correction_note_from_log(uuid, text)', 'execute') as ok;
