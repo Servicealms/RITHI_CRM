@@ -165,7 +165,8 @@ export function OwnershipTransfer() {
     // machine at this moment is kept in `extra`.
     const res = await addOwnershipTransfer({
       ...moveForm, item_name: machine.product, serial_number: machine.serial, from_party: machine.party,
-      // Sent only when ticked; the database works out the years and the end again.
+      // Sent only when ticked; the database works out the years and the end
+      // again. Unticked, it copies the sale's warranty in (0531).
       ...(fresh && fw
         ? { warranty_start: moveForm.warranty_start, warranty_months: Math.round(Number(moveForm.warranty_months)),
             warranty_years: Number(fw.years), warranty_end: fw.end }
@@ -181,7 +182,8 @@ export function OwnershipTransfer() {
     if (!res.ok) { setMsg({ tone: 'error', text: res.error ?? 'Could not record the transfer.' }); return; }
     setMoveForm(null);
     setMsg({ tone: 'ok', text: `${res.otNo || 'Transfer'} recorded: ${moveForm.serial_number} moved to ${moveForm.to_party}. Product Database now shows the new owner`
-      + (fresh && fw ? `, with a fresh warranty ${fmtLongDate(moveForm.warranty_start ?? '')} to ${fmtLongDate(fw.end)} numbered ${res.otNo}` : '')
+      + (fresh && fw ? `, with a fresh warranty ${fmtLongDate(moveForm.warranty_start ?? '')} to ${fmtLongDate(fw.end)} numbered ${res.otNo}`
+        : `, carrying the sale’s warranty numbered ${res.otNo || 'with its OT number'}`)
       + ((moveForm.invoice_no ?? '').trim() || moveForm.invoice_date ? ' and this invoice' : '') + '.' });
     await load();
   };
@@ -244,7 +246,8 @@ export function OwnershipTransfer() {
             </div>
           : <span className="muted">—</span>;
       } },
-    { key: 'warranty_start', header: 'Fresh warranty', width: 210, wrap: false,
+    // Every transfer carries a warranty since 0531: the sale's, or a fresh one.
+    { key: 'warranty_start', header: 'Warranty', width: 210, wrap: false,
       render: (r) => (r.warranty_start
         ? `${fmtLongDate(r.warranty_start)} → ${fmtLongDate(r.warranty_end ?? '')}`
         : <span className="muted">—</span>) },
@@ -395,6 +398,15 @@ export function OwnershipTransfer() {
                 }} />
               <span>Give the new owner a fresh warranty</span>
             </label>
+            {/* UNTICKED, THE SALE'S WARRANTY IS CARRIED (0531, the user,
+                2026-12-10: "When unticked - Copy the details that are there in
+                SA Entry to OT"). The database copies it, so the form, the upload
+                and the API all do the same. */}
+            {!fresh && (
+              <div className="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
+                Unticked, the transfer carries the machine’s Warranty Sale Entry — its start date, period and PM visits — numbered with this transfer’s OT number.
+              </div>
+            )}
             {fresh && (() => {
               const fw = freshWarranty(moveForm.warranty_start ?? '', moveForm.warranty_months);
               return (

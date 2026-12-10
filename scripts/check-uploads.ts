@@ -415,7 +415,7 @@ console.log('\n-- a heading the file CARRIES, left empty, clears its column --')
     'reason' in (shapeUpload(def('ownership_transfers'), [{ 'Item Serial Number': 'S1', 'Party Name (TO)': 'H', 'OT Number': 'OT1' }]).rows[0] ?? {}),
     false);
 
-  // EVERY HEADING OF THE TWO APPSHEET EXPORTS A COLUMN (0530, 0533, the user,
+  // EVERY HEADING OF THE TWO APPSHEET EXPORTS A COLUMN (0530, 0531, the user,
   // 2026-12-10: "I want all these fields retained as Columns"). The headings
   // are the real exports', in their order -- "Item Details" twice in the
   // installation one -- with made-up values, so nothing is left in `extra`.
@@ -433,9 +433,13 @@ console.log('\n-- a heading the file CARRIES, left empty, clears its column --')
   eq('every Ownership Transfer heading has a column: only an unreadable number is left in extra',
     ot.extra ?? {}, { 'Period(SA)': '#N/A' });
   eq('...the item name AND the product details both kept', [typeof ot.item_name, typeof ot.product_details], ['string', 'string']);
-  eq('...the export\'s warranty lands in export_* and NOT in the fresh warranty',
-    [ot.export_warranty_start, ot.export_warranty_end, ot.export_warranty_months, 'warranty_start' in ot, 'warranty_months' in ot],
-    ['2022-07-01', '2023-06-30', 12, false, false]);
+  eq('...the export\'s start and months are the transfer\'s warranty (as AppSheet), and recorded as written too',
+    [ot.warranty_start, ot.warranty_months, ot.export_warranty_start, ot.export_warranty_end, ot.export_warranty_months],
+    ['2022-07-01', 12, '2022-07-01', '2023-06-30', 12]);
+  const noMonths = shapeUpload(def('ownership_transfers'), [fromHeadings(OT, {
+    'Transfer Date': '10/07/2022 18:53:16', 'Warranty Start Date': '01-July-2022', 'Warranty Period (in Months)': '' })]).rows[0] as Record<string, unknown>;
+  eq('...a start with no months is sent with none (the database then carries the sale\'s), the start kept as written',
+    [noMonths.warranty_start, noMonths.warranty_months, noMonths.export_warranty_start], [null, null, '2022-07-01']);
   eq('...Sold Through apart from the worked-out sold_through; #N/A is no number; Priority kept',
     [ot.export_sold_through, 'sold_through' in ot, ot.sa_start_date, ot.sa_period_years, ot.priority],
     ['DEALER X', false, '2021-04-05', null, 7]);
@@ -449,7 +453,7 @@ console.log('\n-- a heading the file CARRIES, left empty, clears its column --')
   eq('every Old Installation Details heading has a column: nothing left in extra', inst.extra ?? {}, {});
   eq('...both "Item Details" kept, the choice and the three warranty dates each in their own column',
     [inst.item_details, inst.item_details_2, inst.warranty_choice, inst.old_warranty_start, inst.export_warranty_start,
-     inst.export_warranty_end, inst.export_warranty_years, inst.export_pm_visits, 'warranty_start' in inst],
+     inst.export_warranty_end, inst.export_warranty_years, inst.pm_visits, 'warranty_start' in inst],
     ['FIRST', 'SECOND', 'Installation Call Solved Date', '2021-04-05', '2022-07-09', '2024-07-08', 2, 4, false]);
 }
 
@@ -590,7 +594,7 @@ eq('the FROM party is the origin', ot2.rows[0].from_party, 'HOSP ONE');
 eq('serial and machine read', [ot2.rows[0].serial_number, ot2.rows[0].item_name], ['2354', 'ORION-G']);
 eq('the OT number is the reference', ot2.rows[0].reference_no, 'OT-118');
 eq('the upload is the document', ot2.rows[0].document_url, 'https://drive/x');
-eq('the rest has columns of its own (0533)', [ot2.rows[0].sa_number, ot2.rows[0].engineer, ot2.rows[0].extra], ['SA9765', 'A Kumar', {}]);
+eq('the rest has columns of its own (0531)', [ot2.rows[0].sa_number, ot2.rows[0].engineer, ot2.rows[0].extra], ['SA9765', 'A Kumar', {}]);
 eq('a row with no destination is held back',
    shapeUpload(def('ownership_transfers'), [{ 'Item Serial Number': 'X' }]).skipped[0].why, 'no party name (to), ot number');
 
@@ -630,7 +634,7 @@ console.log('\n-- a column the register was told it does not want --');
 {
   // Asked for 2026-09-14: Priority is not wanted on these registers. It is the
   // AppSheet sheet's own row ordering, not a fact about the record.
-  // Ownership Transfer keeps it as a column since 0533 (the user, 2026-12-10:
+  // Ownership Transfer keeps it as a column since 0531 (the user, 2026-12-10:
   // "I want all these fields retained as Columns").
   eq('product_additional_entries drops Priority', (def('product_additional_entries').ignore ?? []).includes('priority'), true);
   eq('ownership_transfers keeps it as a column',

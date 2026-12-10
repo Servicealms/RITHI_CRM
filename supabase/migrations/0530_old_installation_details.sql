@@ -18,7 +18,7 @@
 -- WHAT READS IT. The two decide the same thing and are read together:
 --   machine_install_warranty_start()  -- the Product Database warranty start:
 --       the machine's latest solved installation across BOTH tables; on the
---       same solved date RITHI's own row wins (0531 does the same for 3.0).
+--       same solved date RITHI's own row wins (0533 does the same for 3.0).
 -- Its warranty start, end and period are written by the system after the
 -- machine is re-synced, exactly as 0332 does for RITHI's rows.
 --
@@ -73,7 +73,7 @@ create table if not exists public.old_installation_details (
   export_warranty_start  date,      -- "Warranty Start Date"
   export_warranty_years  numeric,   -- "Warranty Period (in Years)"
   export_warranty_end    date,      -- "Warranty End Date"
-  export_pm_visits       numeric,   -- "PM VISITS"
+  pm_visits              numeric,   -- "PM VISITS"
   item_code              text,
   product_details        text,
   sold_through           text,

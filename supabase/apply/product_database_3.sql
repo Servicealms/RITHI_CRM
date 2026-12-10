@@ -26,7 +26,7 @@
 --
 -- Carries, in order:
 --   0529_product_database_3.sql
---   0531_product_database_3_old_installations.sql
+--   0533_product_database_3_old_installations.sql
 --
 -- Paste into the Supabase SQL Editor and Run. Safe to run more than once.
 -- ===========================================================================
@@ -540,11 +540,11 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------------
--- 0531_product_database_3_old_installations.sql
+-- 0533_product_database_3_old_installations.sql
 -- ------------------------------------------------------------------------
 
 -- ===========================================================================
--- 0531  PRODUCT DATABASE 3.0 READS THE OLD INSTALLATION DETAILS TOO (0530).
+-- 0533  PRODUCT DATABASE 3.0 READS THE OLD INSTALLATION DETAILS TOO (0530).
 --
 -- 0530 moved the uploaded AppSheet installation rows out of
 -- installation_warranty_starts into old_installation_details. 3.0 reads both,
@@ -554,7 +554,11 @@ end $$;
 --     old uploaded ones (old_installation_details) together;
 --   * an old one says so: "Old installation detail <UCN>" rather than
 --     "Installation call <UCN>";
---   * on the same day and time, RITHI's own installation outranks the old one.
+--   * on the same day and time, RITHI's own installation outranks the old one;
+--   * a transfer's warranty reads "Ownership transfer <OT>" and brings its PM
+--     Visits (0531): AppSheet's Transfer form pre-filled the machine's warranty
+--     and its workbook took the newest of sale, transfer and installation, so
+--     a transfer's warranty is usually the one carried forward, not "fresh".
 -- Everything else -- the gate, the public view, the grants -- is 0529's,
 -- re-created because dropping the stored view drops what reads it.
 -- ===========================================================================
@@ -604,6 +608,8 @@ xf as (
          nullif(btrim(coalesce(t.to_party, '')), '') as party_name,
          nullif(btrim(coalesce(t.sold_through, '')), '') as sold_through,
          t.warranty_start as ws, t.warranty_end as we, t.warranty_months::numeric as wm,
+         -- the transfer's PM Visits (0531), as AppSheet's Product Master read them
+         case when t.pm_visits = round(t.pm_visits) then t.pm_visits::integer end as pm,
          -- the Transfer Date; its time where the export carried one, else the
          -- time RITHI recorded it ONLY when that falls on the Transfer Date
          -- itself (an import's load time must never make a transfer "newest");
@@ -697,8 +703,8 @@ warr_ev as (
    where iws is not null or (choice = 'installation call solved date' and solved_date is not null)
       or choice = 'invoice date'
   union all
-  select mk, reference_no, ws, we, wm, null::integer,
-         'Ownership transfer ' || coalesce(reference_no, '') || ' (fresh warranty)', ts, day, 4
+  select mk, reference_no, ws, we, wm, pm,
+         'Ownership transfer ' || coalesce(reference_no, ''), ts, day, 4
     from xf where ws is not null),
 warr as (
   select distinct on (mk) * from warr_ev

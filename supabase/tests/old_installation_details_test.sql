@@ -144,3 +144,29 @@ select 'the uploaded row moved, RITHI''s stayed, and the machine reads it from t
          where item_name = 'OLD VENT' and serial_number = 'OI-1') as ok;
 select 'a second run moves nothing',
        (select count(*) from public.one_time_fixes_done where name = '0530_old_installations_moved') = 1 as ok;
+
+\echo '--- 9. THE NEWEST TRANSFER''S WARRANTY DECIDES IN 3.0, UNDER ITS OT NUMBER (0531, 0533) ---'
+-- AppSheet's Transfer form carried the machine's warranty on the transfer and
+-- its workbook took the newest of sale, transfer and installation.
+insert into public.ownership_transfers
+  (serial_number, item_name, from_party, to_party, transfer_date, transfer_at, reference_no,
+   warranty_start, warranty_months, pm_visits)
+values ('OI-1', 'OLD VENT', 'OLD HOSP', 'NEW HOSP', '2019-01-01', '2019-01-01 10:00+05:30', 'OT77',
+        '2019-01-01', 12, 3);
+refresh materialized view public.product_database_v3_mv;
+select '3.0: the transfer decides, numbered OT77, ending a year on, with its PM visits',
+       (warranty_from, warranty_number, warranty_end, pm_visits, party_name)
+         = ('Ownership transfer OT77', 'OT77', date '2019-12-31', 3, 'NEW HOSP') as ok
+  from public.product_database_v3_mv where product_name = 'OLD VENT' and serial_number = 'OI-1';
+
+\echo '--- 10. UNTICKED, A TRANSFER CARRIES THE SALE''S WARRANTY; TICKED, ITS OWN (0531) ---'
+update public.sale_entries set pm_visits = 2 where sa_number = 'SA-OI';
+insert into public.ownership_transfers (serial_number, item_name, from_party, to_party, transfer_date, reference_no)
+values ('OI-2', 'OLD VENT', 'OLD HOSP', 'THIRD HOSP', '2019-02-01', 'OT78');
+select 'no start given: the sale''s start, 24 months, its PM visits and SA number are copied, the end worked out',
+       (warranty_start, warranty_months, warranty_end, pm_visits, sa_number)
+         = (date '2018-04-01', 24::numeric, date '2020-03-31', 2::numeric, 'SA-OI') as ok
+  from public.ownership_transfers where reference_no = 'OT78';
+select 'a start given is kept: OT77 keeps its fresh 12 months',
+       (warranty_start, warranty_months) = (date '2019-01-01', 12::numeric) as ok
+  from public.ownership_transfers where reference_no = 'OT77';

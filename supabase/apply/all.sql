@@ -400,7 +400,7 @@
 --   0447_pm_due_next_call_seq.sql
 --   0491_cover_active_means_started.sql
 --   0530_old_installation_details.sql
---   0533_ownership_transfer_export_columns.sql
+--   0531_ownership_transfer_export_columns.sql
 --   0044_sla_rules.sql
 --   0427_sla_rule_named.sql
 --   0042_knowledge_base.sql
@@ -519,7 +519,7 @@
 --   0510_product_mirror_targets.sql
 --   0511_pm_vigilance_default_no.sql
 --   0529_product_database_3.sql
---   0531_product_database_3_old_installations.sql
+--   0533_product_database_3_old_installations.sql
 --   0229_feedback_without_report.sql
 --   0227_data_export.sql
 --   0228_export_schedules.sql
@@ -52249,7 +52249,7 @@ grant select on public.machine_cover to authenticated;
 -- WHAT READS IT. The two decide the same thing and are read together:
 --   machine_install_warranty_start()  -- the Product Database warranty start:
 --       the machine's latest solved installation across BOTH tables; on the
---       same solved date RITHI's own row wins (0531 does the same for 3.0).
+--       same solved date RITHI's own row wins (0533 does the same for 3.0).
 -- Its warranty start, end and period are written by the system after the
 -- machine is re-synced, exactly as 0332 does for RITHI's rows.
 --
@@ -52304,7 +52304,7 @@ create table if not exists public.old_installation_details (
   export_warranty_start  date,      -- "Warranty Start Date"
   export_warranty_years  numeric,   -- "Warranty Period (in Years)"
   export_warranty_end    date,      -- "Warranty End Date"
-  export_pm_visits       numeric,   -- "PM VISITS"
+  pm_visits              numeric,   -- "PM VISITS"
   item_code              text,
   product_details        text,
   sold_through           text,
@@ -52449,11 +52449,11 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------------
--- 0533_ownership_transfer_export_columns.sql
+-- 0531_ownership_transfer_export_columns.sql
 -- ------------------------------------------------------------------------
 
 -- ===========================================================================
--- 0533  EVERY COLUMN OF THE OWNERSHIP TRANSFER EXPORT HAS A COLUMN OF ITS OWN
+-- 0531  EVERY COLUMN OF THE OWNERSHIP TRANSFER EXPORT HAS A COLUMN OF ITS OWN
 -- (the user, 2026-12-10: "I want all these fields retained as Columns").
 --
 -- The AppSheet OwnershipTransfer export carries 31 headings. Nine already had a
@@ -52461,12 +52461,15 @@ end $$;
 -- Serial Number, Remarks, File Upload); the other 22 went into `extra` as text,
 -- where nothing can sort, filter or use them. They get columns here, typed.
 --
--- WHAT THESE COLUMNS DO NOT DO. They record what the export says. The
--- export's Warranty Start / Period / End are NOT written into warranty_start /
--- warranty_months / warranty_end -- those are the transfer's FRESH warranty
--- (0383), which changes the machine's warranty and is still the user's
--- decision. Likewise the export's Sold Through is kept apart from
--- sold_through, which the database works out from the From party (0328).
+-- THE WARRANTY. The upload ALSO loads the export's Warranty Start Date and
+-- Warranty Period (in Months) as the transfer's warranty (warranty_start /
+-- warranty_months, 0383) -- AppSheet's Transfer form pre-filled the machine's
+-- warranty and its workbook took the newest of sale, transfer and installation
+-- (the user, 2026-12-10; numbered with the OT number: "OT number better").
+-- The export_* columns below keep what the file said AS WRITTEN, its own end
+-- and years included, beside what the database works out. The export's Sold
+-- Through is kept apart from sold_through, which the database works out from
+-- the From party (0328).
 --
 -- Filled by the next upload of the export; rows already loaded keep their
 -- values in `extra` until then.
@@ -52483,7 +52486,7 @@ alter table public.ownership_transfers
   add column if not exists export_warranty_start   date,
   add column if not exists export_warranty_years   numeric,
   add column if not exists export_warranty_end     date,
-  add column if not exists export_pm_visits        numeric,
+  add column if not exists pm_visits               numeric,
   add column if not exists export_warranty_months  numeric,
   add column if not exists source_added_by         text,
   add column if not exists sa_start_date           date,
@@ -52498,11 +52501,55 @@ alter table public.ownership_transfers
   add column if not exists inst_call               text;
 
 comment on column public.ownership_transfers.export_warranty_start is
-  'The export''s "Warranty Start Date", as written (0533). Not the fresh warranty (warranty_start, 0383): it changes no machine''s warranty.';
+  'The export''s "Warranty Start Date", as written (0531). The upload also loads it as the transfer''s warranty (warranty_start, 0383), where it has a period in months.';
 comment on column public.ownership_transfers.export_sold_through is
-  'The export''s "Sold Through", as written (0533). sold_through is worked out from the From party (0328).';
+  'The export''s "Sold Through", as written (0531). sold_through is worked out from the From party (0328).';
 comment on column public.ownership_transfers.sa_start_date is
-  'The export''s "StartDate(SA)": the sale''s warranty start as the export showed it (0533).';
+  'The export''s "StartDate(SA)": the sale''s warranty start as the export showed it (0531).';
+
+-- ---- UNTICKED, THE TRANSFER CARRIES THE SALE'S WARRANTY ----------------------
+-- The user, 2026-12-10, on RITHI's "Give the new owner a fresh warranty": "When
+-- unticked - Copy the details that are there in SA Entry to OT.. If ticked then
+-- the newer dates and period" -- as AppSheet's Transfer form did, which
+-- pre-filled the machine's warranty on every transfer. Numbered with the OT
+-- number either way ("Keep the OT number - the SA number is causing
+-- confusions").
+--
+-- So a transfer saved WITHOUT a Warranty Start -- the form unticked, an upload
+-- row with none, anything through the API -- takes the machine's latest
+-- sale's start, period in months, PM visits and SA number. A transfer WITH a
+-- start keeps its own. The end and the years are then worked out by
+-- ownership_transfer_warranty (0383), which runs after this one (triggers
+-- fire in name order). A sale with a start but no period gives nothing: 0383
+-- would refuse a start without months, and a guessed period is worse than none.
+create or replace function public.ownership_transfer_carries_warranty()
+returns trigger language plpgsql set search_path = public as $$
+declare s record;
+begin
+  if new.warranty_start is not null then return new; end if;
+  select coalesce(i.warranty_start, h.warranty_start) as ws,
+         coalesce(i.warranty_months, h.warranty_months,
+                  round(coalesce(i.warranty_years, h.warranty_years) * 12)) as wm,
+         coalesce(i.pm_visits, h.pm_visits) as pm,
+         nullif(btrim(coalesce(i.sa_number, '')), '') as sa
+    into s
+    from public.sale_items i
+    left join public.sale_entries h on h.sa_number = i.sa_number
+   where lower(btrim(coalesce(i.product_name, ''))) = lower(btrim(coalesce(new.item_name, '')))
+     and lower(btrim(coalesce(i.serial_number, ''))) = lower(btrim(coalesce(new.serial_number, '')))
+   order by h.entry_at desc nulls last, coalesce(i.warranty_end, h.warranty_end) desc nulls last, i.id desc
+   limit 1;
+  if s.ws is null or coalesce(s.wm, 0) <= 0 then return new; end if;
+  new.warranty_start  := s.ws;
+  new.warranty_months := s.wm;
+  new.pm_visits       := coalesce(new.pm_visits, s.pm);
+  new.sa_number       := coalesce(nullif(btrim(coalesce(new.sa_number, '')), ''), s.sa);
+  return new;
+end $$;
+revoke execute on function public.ownership_transfer_carries_warranty() from public, anon, authenticated;
+drop trigger if exists ownership_transfer_carries_warranty on public.ownership_transfers;
+create trigger ownership_transfer_carries_warranty before insert or update on public.ownership_transfers
+  for each row execute function public.ownership_transfer_carries_warranty();
 
 -- ------------------------------------------------------------------------
 -- 0044_sla_rules.sql
@@ -72317,11 +72364,11 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------------
--- 0531_product_database_3_old_installations.sql
+-- 0533_product_database_3_old_installations.sql
 -- ------------------------------------------------------------------------
 
 -- ===========================================================================
--- 0531  PRODUCT DATABASE 3.0 READS THE OLD INSTALLATION DETAILS TOO (0530).
+-- 0533  PRODUCT DATABASE 3.0 READS THE OLD INSTALLATION DETAILS TOO (0530).
 --
 -- 0530 moved the uploaded AppSheet installation rows out of
 -- installation_warranty_starts into old_installation_details. 3.0 reads both,
@@ -72331,7 +72378,11 @@ end $$;
 --     old uploaded ones (old_installation_details) together;
 --   * an old one says so: "Old installation detail <UCN>" rather than
 --     "Installation call <UCN>";
---   * on the same day and time, RITHI's own installation outranks the old one.
+--   * on the same day and time, RITHI's own installation outranks the old one;
+--   * a transfer's warranty reads "Ownership transfer <OT>" and brings its PM
+--     Visits (0531): AppSheet's Transfer form pre-filled the machine's warranty
+--     and its workbook took the newest of sale, transfer and installation, so
+--     a transfer's warranty is usually the one carried forward, not "fresh".
 -- Everything else -- the gate, the public view, the grants -- is 0529's,
 -- re-created because dropping the stored view drops what reads it.
 -- ===========================================================================
@@ -72381,6 +72432,8 @@ xf as (
          nullif(btrim(coalesce(t.to_party, '')), '') as party_name,
          nullif(btrim(coalesce(t.sold_through, '')), '') as sold_through,
          t.warranty_start as ws, t.warranty_end as we, t.warranty_months::numeric as wm,
+         -- the transfer's PM Visits (0531), as AppSheet's Product Master read them
+         case when t.pm_visits = round(t.pm_visits) then t.pm_visits::integer end as pm,
          -- the Transfer Date; its time where the export carried one, else the
          -- time RITHI recorded it ONLY when that falls on the Transfer Date
          -- itself (an import's load time must never make a transfer "newest");
@@ -72474,8 +72527,8 @@ warr_ev as (
    where iws is not null or (choice = 'installation call solved date' and solved_date is not null)
       or choice = 'invoice date'
   union all
-  select mk, reference_no, ws, we, wm, null::integer,
-         'Ownership transfer ' || coalesce(reference_no, '') || ' (fresh warranty)', ts, day, 4
+  select mk, reference_no, ws, we, wm, pm,
+         'Ownership transfer ' || coalesce(reference_no, ''), ts, day, 4
     from xf where ws is not null),
 warr as (
   select distinct on (mk) * from warr_ev

@@ -1527,7 +1527,7 @@ const MODULES = {
             // Every heading of the Ownership Transfer export a column of its
             // own (the user, 2026-12-10); the warranty ones apart from 0383's
             // fresh warranty.
-            '0533_ownership_transfer_export_columns.sql'],
+            '0531_ownership_transfer_export_columns.sql'],
   },
   stock_transfer: {
     title: 'Stock Transfer',
@@ -1740,7 +1740,7 @@ const MODULES = {
     needs: ['contractCoverCode', 'installWarrantyStarts', 'oldInstallationDetails'],
     files: ['0529_product_database_3.sql',
             // 3.0 reads the old installation details too (0530).
-            '0531_product_database_3_old_installations.sql'],
+            '0533_product_database_3_old_installations.sql'],
   },
   feedback_checks: {
     title: 'Feedback Without a Report',

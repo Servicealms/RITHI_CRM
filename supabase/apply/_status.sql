@@ -2664,19 +2664,19 @@ with checks(sort_order, bundle, provides, present) as (
               and table_name = 'old_installation_details'
               and column_name in ('item_details_2', 'entry_timestamp', 'old_warranty_start', 'export_warranty_start',
                                   'call_allocated_to', 'report_available')) = 6),
-    (432, 'Product Database 3.0 reads the old installation details', 'product_database_v3_mv reads old_installation_details beside installation_warranty_starts, naming such a source "Old installation detail", and the table marks 3.0 stale (0531). NO means 3.0 ignores the old installations. Restore: product_database_3.sql (0531)',
+    (432, 'Product Database 3.0 reads the old installation details', 'product_database_v3_mv reads old_installation_details beside installation_warranty_starts, naming such a source "Old installation detail", and the table marks 3.0 stale (0533). NO means 3.0 ignores the old installations. Restore: product_database_3.sql (0533)',
         coalesce(position('old_installation_details' in pg_get_viewdef(to_regclass('public.product_database_v3_mv'))) > 0, false)
         and exists (select 1 from pg_trigger where tgname = 'zz_pdv3_stale'
                      and tgrelid = coalesce(to_regclass('public.old_installation_details'), 0::oid))),
     (433, 'Excluding a call also moves its old installation detail', 'exclude_call() lists old_installation_details among the tables it moves (0532). NO means an excluded installation goes on deciding its machine''s warranty. Restore: lockdown.sql (0532)',
         coalesce(position('old_installation_details' in
               (select prosrc from pg_proc where oid = to_regprocedure('public.exclude_call(text,text)'))) > 0, false)),
-    (434, 'Every heading of the Ownership Transfer export has a column', 'ownership_transfers carries the export''s 22 other headings as typed columns -- priority, item_details_long, sa_number, export_warranty_start / _end / _months / _years, export_pm_visits, sa_start_date, sa_period_years, sa_end_date, check1, check2, state, city, engineer, add_call, inst_call and more (0533, the user 2026-12-10: "I want all these fields retained as Columns"). NO means the upload keeps them in extra only. Restore: sales_contracts.sql (0533)',
+    (434, 'Every heading of the Ownership Transfer export has a column', 'ownership_transfers carries the export''s 22 other headings as typed columns -- priority, item_details_long, sa_number, export_warranty_start / _end / _months / _years, pm_visits, sa_start_date, sa_period_years, sa_end_date, check1, check2, state, city, engineer, add_call, inst_call and more (0531, the user 2026-12-10: "I want all these fields retained as Columns"). NO means the upload keeps them in extra only. Restore: sales_contracts.sql (0531)',
         (select count(*) from information_schema.columns where table_schema = 'public'
           and table_name = 'ownership_transfers'
           and column_name in ('priority', 'item_details_long', 'item_details', 'item_code', 'product_details',
                               'export_sold_through', 'sa_number', 'export_warranty_start', 'export_warranty_years',
-                              'export_warranty_end', 'export_pm_visits', 'export_warranty_months', 'source_added_by',
+                              'export_warranty_end', 'pm_visits', 'export_warranty_months', 'source_added_by',
                               'sa_start_date', 'sa_period_years', 'sa_end_date', 'check1', 'check2', 'state', 'city',
                               'engineer', 'add_call', 'inst_call')) = 23)
 )
