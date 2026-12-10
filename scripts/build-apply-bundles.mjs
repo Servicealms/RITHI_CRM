@@ -1750,7 +1750,9 @@ const MODULES = {
             '0539_product_database_take_from_v3.sql',
             '0541_machine_records.sql',
             // Group 1 takes the party of its latest record (0542).
-            '0542_party_from_latest_record.sql'],
+            '0542_party_from_latest_record.sql',
+            // ...but never from a solved installation (0543).
+            '0543_party_not_from_installations.sql'],
   },
   feedback_checks: {
     title: 'Feedback Without a Report',

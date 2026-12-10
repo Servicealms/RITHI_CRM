@@ -2716,7 +2716,11 @@ with checks(sort_order, bundle, provides, present) as (
     (441, 'Party from the latest record, machines with no sale and no transfer', 'product_database_party_from_records(batch) (0542): ran once on apply for every machine with no warranty sale and no ownership transfer whose latest contract names another party, giving it the party of its latest warranty sale, contract, transfer or solved installation (the user 2026-12-10: "sort it by latest and update it from there"); logged under batch 00000000-0000-0000-0000-000000000542, which product_database_undo_take() reverses. NO means those machines still carry the imported party. Restore: product_database_3.sql (0542)',
         to_regprocedure('public.product_database_party_from_records(uuid)') is not null
         and not has_function_privilege('authenticated', 'public.product_database_party_from_records(uuid)', 'execute')
-        and exists (select 1 from public.one_time_fixes_done where name = '0542_party_from_latest_record'))
+        and exists (select 1 from public.one_time_fixes_done where name = '0542_party_from_latest_record')),
+    (442, 'A solved call never decides the owner', 'product_database_party_from_records() (0543) reads only warranty sales, contracts and ownership transfers, never a solved installation (the user 2026-12-10: "Solved Calls is only applicable for Warranty Start Date. Not the Owner or the Warranty or Contract No"), and was re-run once under batch 00000000-0000-0000-0000-000000000543. NO means a machine may still carry an installation''s party. Restore: product_database_3.sql (0543)',
+        coalesce((select position('Installation' in prosrc) = 0 from pg_proc
+                   where oid = to_regprocedure('public.product_database_party_from_records(uuid)')), false)
+        and exists (select 1 from public.one_time_fixes_done where name = '0543_party_not_from_installations'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,
