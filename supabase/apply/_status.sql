@@ -2736,7 +2736,10 @@ with checks(sort_order, bundle, provides, present) as (
         to_regprocedure('public.ownership_transfer_sa(text,text,text)') is not null
         and coalesce((select position('ownership_transfer_sa' in prosrc) > 0 from pg_proc
                    where oid = to_regprocedure('public.ownership_transfer_warranty()')), false)
-        and exists (select 1 from public.one_time_fixes_done where name = '0547_transfer_takes_its_sa'))
+        and exists (select 1 from public.one_time_fixes_done where name = '0547_transfer_takes_its_sa')),
+    (447, 'Owner mismatches from intentional model/serial punctuation are noted for manual check', 'One-time (0548): every machine whose Product Database owner differs from 3.0 only because a sale, contract or transfer writes its model or serial with different punctuation gets "needs manual check" in its Correction Note, naming 3.0''s owner and record; the owner is not changed (the user 2026-12-10: "those punctuations are intentional.. will reconcile manually.. add a note needs manual check"). NO means the note was never written. Restore: product_database_3.sql (0548)',
+        to_regclass('public.one_time_fixes_done') is not null
+        and exists (select 1 from public.one_time_fixes_done where name = '0548_owner_needs_manual_check'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

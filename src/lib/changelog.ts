@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.388',
+    date: '2026-12-10',
+    title: 'Owner differences from model/serial spelling marked "needs manual check"',
+    changes: [
+      'Product Database: some machines show a different owner than Product Database 3.0 only because a sale, contract or transfer writes the model or serial with different punctuation (for example "M-1" and "M1"). That punctuation is intentional, so the owner is not changed. Instead, each of these machines now has a "needs manual check" line in its Correction Note column, saying which owner 3.0 shows and from which record, so it can be reconciled by hand.',
+    ],
+  },
+  {
     version: '0.10.387',
     date: '2026-12-10',
     title: 'Party Master upload can add only the parties RITHI does not have',
