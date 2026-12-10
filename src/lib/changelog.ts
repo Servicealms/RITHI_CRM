@@ -27,9 +27,10 @@ export const CHANGELOG: ChangeEntry[] = [
       'New screen: Masters → Product Database 3.0. One row per machine, arranged the way the AppSheet workbook arranges it — the newest record decides. The owner is the newest of the Warranty Sale Entry (Sale Entry Date), the Contract (Contract Entry Date) and the Ownership Transfer (Transfer Date). The warranty — number, start, end and period — is the newest of the Sale Entry, the Additional Entry, a transfer with a fresh warranty and the solved Installation Call (Visit Entry Date). On the same day the later time wins.',
       'Each row shows which record decided its owner and its warranty, and when that record is dated. The Product Database and Product Database 2.0 are not changed.',
       'Uploads now keep the dates this needs: the Ownership Transfer\'s Transfer Date with its time, the Additional Entry\'s Sale Entry Date and "Add?", and the Installation Warranty Start\'s Visit Entry Date. What earlier uploads had kept aside is copied in once.',
+      'Re-uploading Ownership Transfer, Additional Entry Details or Installation Warranty Start now REPLACES the whole record the file carries: the file\'s values replace RITHI\'s, and a cell left empty empties that field — as Sale and Contract uploads already did. A record the file does not carry, such as one made in RITHI, is never touched.',
     ],
     auditHiddenChanges: [0, 1],
-    auditTitle: 'Uploads keep the AppSheet dates',
+    auditTitle: 'Uploads keep the AppSheet dates and replace the whole record',
   },
   {
     version: '0.10.371',

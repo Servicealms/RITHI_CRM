@@ -1238,7 +1238,12 @@ export const UPLOADS: UploadDef[] = [
   // out from the choice and the solved date and writes them back.
   { key: 'installation_warranty', label: 'Installation Warranty Start (old installation calls)', group: 'Cover',
     table: 'installation_warranty_starts', extraInto: 'extra', conflict: 'ucn_key', conflictFrom: ['ucn'],
-    note: 'One row per installation call, from 2018 onwards. Warranty Start Date? says where that machine\u2019s warranty starts: "Installation Call Solved Date" makes the Product Database warranty of that product + serial start on the Call Solved Date and end one warranty period (from its Warranty Sale Entry) later; "Invoice Date" keeps the start on the PO / Warranty Sale Entry. The resulting start and end are worked out by the system and shown on the row \u2014 they are not loaded from the file. Matched on the UCN, so re-loading a corrected file updates those rows. Every other column is kept on the row.',
+    // A RE-UPLOAD REPLACES THE WHOLE ROW (the user, 2026-12-10: "For existing
+    // record - replace it.. whole row"): a heading the file carries with an
+    // empty cell EMPTIES that column. A row whose key the file does not carry
+    // is never touched, so records made in RITHI stay as they are.
+    blanksClear: true,
+    note: 'One row per installation call, from 2018 onwards. Warranty Start Date? says where that machine\u2019s warranty starts: "Installation Call Solved Date" makes the Product Database warranty of that product + serial start on the Call Solved Date and end one warranty period (from its Warranty Sale Entry) later; "Invoice Date" keeps the start on the PO / Warranty Sale Entry. The resulting start and end are worked out by the system and shown on the row \u2014 they are not loaded from the file. Matched on the UCN, so re-loading a corrected file updates those rows. Every other column is kept on the row. RE-UPLOADING REPLACES THE WHOLE ROW: for a record already here, the file\u2019s values replace RITHI\u2019s, and a cell left empty empties that field. A record the file does not carry is never touched.',
     cols: [
       { to: 'ucn', required: true, from: ['ucn', 'uc number', 'uc no', 'call no'] },
       TEXT('call_number', 'call number', 'wi number', 'installation call number'),
@@ -1739,10 +1744,15 @@ export const UPLOADS: UploadDef[] = [
   // ---- ownership & recovered cover
   { key: 'ownership_transfers', label: 'Ownership Transfer', group: 'Cover', table: 'ownership_transfers',
     requires: 'Product Database', extraInto: 'extra', conflict: 'reference_no,serial_number',
+    // A RE-UPLOAD REPLACES THE WHOLE ROW (the user, 2026-12-10: "For existing
+    // record - replace it.. whole row"): a heading the file carries with an
+    // empty cell EMPTIES that column. A row whose key the file does not carry
+    // is never touched, so records made in RITHI stay as they are.
+    blanksClear: true,
     // Asked for 2026-09-14: not wanted here. It is the AppSheet sheet's own row
     // ordering, not a fact about the hand-over.
     ignore: ['priority'],
-    note: 'One row per hand-over. Leave "From Party" blank and it is filled in from who holds the machine now — which is what makes a historical list loadable in date order. The machine follows the LATEST transfer, so a back-dated row loaded afterwards does not undo a later one. Everything else the export carries (the SA and warranty context, engineer, city) is kept on the row. MATCHED ON THE OT NUMBER AND THE MACHINE, so a corrected export \u2014 a changed warranty period, say \u2014 updates those hand-overs rather than adding them again; one OT covering several machines keeps a row per machine. A row with no OT number is not loaded: without it a re-run cannot correct the row, only add it.',
+    note: 'One row per hand-over. Leave "From Party" blank and it is filled in from who holds the machine now — which is what makes a historical list loadable in date order. The machine follows the LATEST transfer, so a back-dated row loaded afterwards does not undo a later one. Everything else the export carries (the SA and warranty context, engineer, city) is kept on the row. MATCHED ON THE OT NUMBER AND THE MACHINE, so a corrected export \u2014 a changed warranty period, say \u2014 updates those hand-overs rather than adding them again; one OT covering several machines keeps a row per machine. A row with no OT number is not loaded: without it a re-run cannot correct the row, only add it. RE-UPLOADING REPLACES THE WHOLE ROW: for a record already here, the file\u2019s values replace RITHI\u2019s, and a cell left empty empties that field. A record the file does not carry is never touched.',
     cols: [
       { to: 'serial_number', from: ['item serial number', 'serial number', 'serial no', 'serial'], required: true },
       // `Party Name (TO)` and `Party Name (FROM)` both lose their brackets under
@@ -1774,7 +1784,12 @@ export const UPLOADS: UploadDef[] = [
   { key: 'product_additional_entries', label: 'Additional Entry Details (recovered warranty)', group: 'Cover',
     table: 'product_additional_entries', conflict: 'machine_key', conflictFrom: ['item_name', 'serial_number'],
     requires: 'Product Database', extraInto: 'extra', ignore: ['priority'],
-    note: 'Takes the AppSheet “AdditionalEntryDetails” export, for machines whose Sale Entry was lost. Used only where the Sale / Contract registers are silent — load the real paperwork later and it wins automatically. MATCHED ON THE PRODUCT AND THE SERIAL, never the serial alone: serials repeat across models, and this export alone has 298 shared by more than one product. Anything the export carries beyond the fields below is kept on the row. Record where the detail came from in Source Note; a recovered date with no provenance is an assertion, not evidence.',
+    // A RE-UPLOAD REPLACES THE WHOLE ROW (the user, 2026-12-10: "For existing
+    // record - replace it.. whole row"): a heading the file carries with an
+    // empty cell EMPTIES that column. A row whose key the file does not carry
+    // is never touched, so records made in RITHI stay as they are.
+    blanksClear: true,
+    note: 'Takes the AppSheet “AdditionalEntryDetails” export, for machines whose Sale Entry was lost. Used only where the Sale / Contract registers are silent — load the real paperwork later and it wins automatically. MATCHED ON THE PRODUCT AND THE SERIAL, never the serial alone: serials repeat across models, and this export alone has 298 shared by more than one product. Anything the export carries beyond the fields below is kept on the row. Record where the detail came from in Source Note; a recovered date with no provenance is an assertion, not evidence. RE-UPLOADING REPLACES THE WHOLE ROW: for a record already here, the file\u2019s values replace RITHI\u2019s, and a cell left empty empties that field. A record the file does not carry is never touched.',
     cols: [
       // "Product Serial Number" is what the export says, and its absence held
       // back EVERY row of the real file — reported as "nothing loadable, every

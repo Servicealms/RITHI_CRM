@@ -400,8 +400,20 @@ console.log('\n-- a heading the file CARRIES, left empty, clears its column --')
   // checks the guard rather than the flag.
   eq('a register without the flag is unchanged',
     'contract_number' in (shapeUpload(def('parties'), [{ 'Party Name': 'X', 'City': '' }]).rows[0] ?? {}), false);
+  // The three cover registers below opted in 2026-12-10 (the user: "For
+  // existing record - replace it.. whole row"); Sale and Contract replace the
+  // whole row through their own shaper, which sends every column.
   eq('...and only the registers that opted in carry it',
-    UPLOADS.filter((u) => u.blanksClear).map((u) => u.key), ['products']);
+    UPLOADS.filter((u) => u.blanksClear).map((u) => u.key).sort(),
+    ['installation_warranty', 'ownership_transfers', 'product_additional_entries', 'products']);
+  eq('a re-uploaded transfer with an empty Transfer Date empties it, and its time',
+    (({ transfer_date, transfer_at, remarks }) => ({ transfer_date, transfer_at, remarks }))(
+      shapeUpload(def('ownership_transfers'), [{ 'Item Serial Number': 'S1', 'Party Name (TO)': 'H', 'OT Number': 'OT1',
+        'Transfer Date': '', 'Remarks': '' }]).rows[0] as Record<string, unknown>),
+    { transfer_date: null, transfer_at: null, remarks: '' });
+  eq('...but a heading the transfer file does not carry is left alone',
+    'reason' in (shapeUpload(def('ownership_transfers'), [{ 'Item Serial Number': 'S1', 'Party Name (TO)': 'H', 'OT Number': 'OT1' }]).rows[0] ?? {}),
+    false);
 }
 
 console.log('\n-- the Product Database keeps every column of its export --');
