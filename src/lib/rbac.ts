@@ -458,6 +458,7 @@ export const FUNCTIONAL_ACTIONS: ActionDef[] = [
   { group: 'Masters', key: 'contract.edit.delete', label: ' Delete a whole contract entry with its machines' },
   { group: 'Masters', key: 'pd2.rebuild', label: 'Rebuild Product Database 2.0' },
   { group: 'Masters', key: 'pd3.rebuild', label: 'Rebuild Product Database 3.0' },
+  { group: 'Masters', key: 'pd3.fix', label: 'Fix the Product Database from 3.0, one column at a time' },
   { group: 'Masters', key: 'ownership.transfer', label: 'Transfer a machine between customers' },
   { group: 'Documents', key: 'docs.manage', label: 'Add / edit service manuals' },
   { group: 'Documents', key: 'qms.manage', label: 'Add / edit QMS documents' },
@@ -881,7 +882,7 @@ export const PERM_TREE: PermHeader[] = [
   { title: 'Master', lists: true, pages: [
     { path: '/parties', label: 'Party Master', actions: ['masters.edit', 'masters.edit.records', 'masters.parties.add', 'masters.parties.edit', 'masters.parties.delete', 'masters.edit.kyc', 'masters.edit.swap_serviceman'] },
     { path: '/product-database-2', label: 'Product Database 2.0', actions: ['masters.view', 'pd2.rebuild'] },
-    { path: '/product-database-3', label: 'Product Database 3.0', actions: ['masters.view', 'pd3.rebuild'] },
+    { path: '/product-database-3', label: 'Product Database 3.0', actions: ['masters.view', 'pd3.rebuild', 'pd3.fix'] },
     { path: '/product-master', label: 'Product Master (product lines)', actions: ['masters.edit', 'masters.edit.records', 'masters.product_master.add', 'masters.product_master.edit', 'masters.product_master.delete'] },
     { path: '/user-master', label: 'User Master', actions: ['users.manage', 'users.manage.details', 'users.manage.create', 'users.manage.disable', 'users.manage.access', 'users.reset_password', 'users.signature.view', 'users.signature.upload'] },
     // Beside the User Master, as in the menu (0449).

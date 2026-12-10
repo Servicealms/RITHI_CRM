@@ -1745,7 +1745,8 @@ const MODULES = {
             // 3.0 reads the old installation details too (0530).
             '0533_product_database_3_old_installations.sql',
             '0537_product_database_3_stored.sql',
-            '0538_product_database_compare.sql'],
+            '0538_product_database_compare.sql',
+            '0539_product_database_take_from_v3.sql'],
   },
   feedback_checks: {
     title: 'Feedback Without a Report',
