@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.375',
+    date: '2026-12-10',
+    title: 'Older ownership transfers given the sale\'s warranty',
+    changes: [
+      'Ownership transfers saved before the "carry the sale\'s warranty" rule, with no warranty of their own, were given the machine\'s Warranty Sale Entry once — its start date, period, PM visits and SA number, the end worked out — exactly as a new transfer gets it. A machine with no sale warranty is left as it was. Done once only, so a warranty cleared later is not filled again.',
+    ],
+  },
+  {
     version: '0.10.374',
     date: '2026-12-10',
     title: 'Ownership transfers shown on Product Database 3.0 and in the full history',

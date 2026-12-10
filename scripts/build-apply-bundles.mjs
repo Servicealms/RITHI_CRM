@@ -1527,7 +1527,8 @@ const MODULES = {
             // Every heading of the Ownership Transfer export a column of its
             // own (the user, 2026-12-10); the warranty ones apart from 0383's
             // fresh warranty.
-            '0531_ownership_transfer_export_columns.sql'],
+            '0531_ownership_transfer_export_columns.sql',
+            '0534_transfer_warranty_backfill.sql'],
   },
   stock_transfer: {
     title: 'Stock Transfer',

@@ -23,6 +23,10 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.375 — Older transfers given the sale's warranty (2026-12-10)
+- 0534 (sales_contracts, once: one_time_fixes_done '0534_transfer_warranty_filled'): every ownership_transfers row with no warranty_start is touched by a no-op UPDATE, and 0531's ownership_transfer_carries_warranty() fills start / months / PM visits / SA no. from the machine's latest sale (end and years by 0383). ALL such rows, not only RITHI-made: no column says reliably where a row came from, and an uploaded row gets the same value from a fresh upload. No sale warranty → left empty. _status.sql row 435; suite transfer_warranty_backfill_test.
+- Write into: handbook Ownership Transfer section (transfers carry the sale's warranty, including older ones).
+
 ## v0.10.374 — Ownership transfers shown on PD3 and in the history (2026-12-10)
 - PD3 drawer: new "Ownership transfers" section, read live from `ownership_transfers` when the drawer opens (`listMachineTransfers`: eq serial in the DB, model matched by `machineKey`, newest first by transfer_at else transfer_date). Shows OT no., date, from → to, sold through, warranty start–end / months / PM visits ("none carried" when no start), SA no., reason, remarks.
 - PD3 "Dated" (owner, warranty): falls back to owner_day / warranty_day when the deciding record has no timestamp.

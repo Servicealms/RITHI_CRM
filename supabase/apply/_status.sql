@@ -2678,7 +2678,9 @@ with checks(sort_order, bundle, provides, present) as (
                               'export_sold_through', 'sa_number', 'export_warranty_start', 'export_warranty_years',
                               'export_warranty_end', 'pm_visits', 'export_warranty_months', 'source_added_by',
                               'sa_start_date', 'sa_period_years', 'sa_end_date', 'check1', 'check2', 'state', 'city',
-                              'engineer', 'add_call', 'inst_call')) = 23)
+                              'engineer', 'add_call', 'inst_call')) = 23),
+    (435, 'Transfers made before 0531 were given the sale''s warranty, once', 'one_time_fixes_done records 0534_transfer_warranty_filled: every transfer saved with no warranty start was touched once, and ownership_transfer_carries_warranty() (0531) gave it the machine''s Warranty Sale Entry -- start, period, PM visits, SA number (the user 2026-12-10: "yes"). NO means those transfers still carry no warranty. Restore: sales_contracts.sql (0534)',
+        exists (select 1 from public.one_time_fixes_done where name = '0534_transfer_warranty_filled'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,
