@@ -23,6 +23,12 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.388 — "Needs manual check" on punctuation-only owner mismatches (2026-12-10)
+- The user, on the 13 cause-B Party mismatches: "those punctuations are intentional.. will reconcile manually.. add a note needs manual check". PD matching stays EXACT (lower(btrim) model + serial); 3.0 keeps machine_key().
+- 0548 (product_database_3), one-time ('0548_owner_needs_manual_check'): machines with party_name_differs where 3.0 counts more sale/contract/transfer records by machine_key than PD by exact match get products.correction_note += '<DD-Mon-YYYY> needs manual check: owner differs from 3.0 (3.0: <party>, from <record>) -- a record writes this model or serial with different punctuation' (after ' | ', never twice). Owner untouched; not re-added or removed later. _status row 447; test owner_needs_manual_check_test.
+- Probe _pd_compare_breakdown.sql (counts only): per-field mismatch shapes + combinations.
+- Write up: HOW_TO_USE Product Database (Correction Note meanings).
+
 ## v0.10.387 — Party Master: only add parties not in RITHI (2026-12-10)
 - The user: "If any of the Party from this List is not present in RITHI, add them" (AppSheet PartyMaster export). The register upserts on name_key, so a plain load would OVERWRITE parties corrected in RITHI.
 - UploadDef.addOnly {column,label} (uploads.ts) -> a checkbox on that register in Bulk Uploads (off by default). Ticked: existingValues(table, column) reads every value (paged, by id); planAddOnly drops rows whose addOnlyKey (lowercase, NBSP->space, spaces collapsed, trimmed) exists, and later repeats within the file (first kept; blank names left for the write to refuse); counts shown before confirm; uploadRows(..., {ignoreDuplicates:true}) = ON CONFLICT DO NOTHING as the safety net. Only Party Master has it. check:uploads covers it.
