@@ -2580,10 +2580,10 @@ export async function listMachineTransfers(product: string, serial: string): Pro
   const c = must();
   const rows = await allRows<Record<string, unknown>>((from, to) =>
     c.from('ownership_transfers')
-      .select('id,reference_no,item_name,serial_number,from_party,to_party,sold_through,transfer_date,transfer_at,warranty_start,warranty_end,warranty_months,pm_visits,sa_number,reason,remarks')
+      .select('id,reference_no,item_name,serial_number,from_party,to_party,sold_through,transfer_date,transferred_at,warranty_start,warranty_end,warranty_months,pm_visits,sa_number,reason,remarks')
       .ilike('serial_number', serial.trim().replace(/[\\%_]/g, '\\$&')).order('id').range(from, to));
   const want = machineKey(product, serial);
-  const when = (r: Record<string, unknown>) => String(r.transfer_at ?? r.transfer_date ?? '');
+  const when = (r: Record<string, unknown>) => String(r.transferred_at ?? r.transfer_date ?? '');
   return rows.filter((r) => machineKey(r.item_name, r.serial_number) === want)
     .sort((a, b) => when(b).localeCompare(when(a)) || Number(b.id) - Number(a.id));
 }

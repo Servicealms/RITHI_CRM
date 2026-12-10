@@ -23,6 +23,11 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.376 — A transfer is timestamped by its Transfer Date and time (2026-12-10)
+- User: "Transfer Date is Date & Time; Use that as Timestamp and Also as a Separate field as Transfer Date [Date field]".
+- 0536: BEFORE trigger ownership_transfer_a_timestamp → transferred_at := transfer_at whenever transfer_at (the export's date+time, 0529) is set; transfer_date stays the day. RITHI-form transfers (no transfer_at) keep now(). Backfill re-times every uploaded row (they carried the 14-Sep-2026 load time); after-triggers re-decide the machine party — machine_current_party / machine_owner_details order transfer vs sale by transferred_at, so a 2022 transfer loaded in 2026 used to beat a 2023 sale. Adds transfer_at itself too (0529 runs later on a fresh build). _status row 436; suite transfer_timestamp_test.
+- Write into: CLAUDE.md / handbook — transferred_at is no longer "when RITHI was told" for uploaded rows; it is the Transfer Date+time.
+
 ## v0.10.375 — Older transfers given the sale's warranty; upload speed; transfer drawer (2026-12-10)
 - 0535: old_installation_to_product()'s sale-period lookup compared a concatenated product|serial string, which sale_items_machine_expr_idx cannot serve → full scan per row (9 ms/row on 20k lines; live batch of 500 hit the 8 s timeout). Now two equalities on the indexed expressions (<0.01 ms). Same rule. Upload batch size 200 for old_installation_details / installation_warranty_starts / ownership_transfers (supabase.ts upsert SIZE).
 - Ownership Transfer screen: row click opens a read-only drawer (TransferRecord): the transfer, the warranty it carries, the AppSheet export columns (0531) in their own section, files. Empty fields omitted. Write into: handbook Ownership Transfer; FRS + test for the row-click view (new action on the screen).

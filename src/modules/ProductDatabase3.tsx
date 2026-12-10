@@ -303,7 +303,8 @@ function Transfers({ product, serial }: { product: string; serial: string }) {
             {rows.map((r) => (
               <div key={s(r.id)} className="sf-grid" style={grid}>
                 <Fact label="OT number" value={s(r.reference_no)} />
-                <Fact label="Transfer date" value={r.transfer_at ? stamp(r.transfer_at) : day(r.transfer_date)} />
+                <Fact label="Transfer date" value={day(r.transfer_date)} />
+                <Fact label="Timestamp" value={stamp(r.transferred_at)} />
                 <Fact label="From" value={s(r.from_party)} />
                 <Fact label="To" value={s(r.to_party)} />
                 {s(r.sold_through) && <Fact label="Sold through" value={s(r.sold_through)} />}
