@@ -20,6 +20,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.385',
+    date: '2026-12-10',
+    title: 'The Product Database follows the latest sale, contract or transfer',
+    changes: [
+      'Product Database: a machine\'s customer is now the customer on its LATEST warranty sale, contract or ownership transfer. Until now a contract never counted, so a newer contract for another customer was ignored and the contract did not show. A solved call never decides the customer.',
+      'Where the customer changes, the address, city, state and service engineer come from that customer\'s Party Master entry, as they already did for a transfer.',
+      'Every machine in the Product Database was checked once against this rule and corrected. A corrected machine says so in the new "Correction Note" column (last column of the Product Database): the date, each value before → after, and the record that decided it — for example "10-Dec-2026 owner correction: Party … → …; City … → … (latest record: Contract MC78)". The 54 machines corrected earlier the same day carry the note too. Machines that were not corrected show it blank.',
+      'A correction cannot be undone while the rule stands: the next save would give the machine its latest record\'s customer again. To change an owner, correct its sale, contract or transfer.',
+      'The warranty is unchanged: a solved installation call already decides only the warranty start date, never the warranty number.',
+    ],
+  },
+  {
     version: '0.10.384',
     date: '2026-12-10',
     title: 'A solved call never decides who owns a machine',

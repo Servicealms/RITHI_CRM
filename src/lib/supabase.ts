@@ -258,6 +258,8 @@ export function productRowToSheet(r: Record<string, unknown>): Record<string, un
     'Warranty Years': g('warranty_years'), 'Warranty Months': g('warranty_months'),
     'Accessories Included': r.accessories_included === true ? 'Yes' : r.accessories_included === false ? 'No' : '',
     'Transfer Ref': g('transfer_ref'), 'Transfer Date': g('transfer_date'),
+    // What a one-time correction changed, when and why (0546).
+    'Correction Note': g('correction_note'),
   };
 }
 
