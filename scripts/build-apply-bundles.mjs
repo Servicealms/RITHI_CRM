@@ -1528,7 +1528,8 @@ const MODULES = {
             // own (the user, 2026-12-10); the warranty ones apart from 0383's
             // fresh warranty.
             '0531_ownership_transfer_export_columns.sql',
-            '0534_transfer_warranty_backfill.sql'],
+            '0534_transfer_warranty_backfill.sql',
+            '0535_old_installation_upload_speed.sql'],
   },
   stock_transfer: {
     title: 'Stock Transfer',
