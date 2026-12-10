@@ -2702,7 +2702,13 @@ with checks(sort_order, bundle, provides, present) as (
         and to_regclass('public.product_database_fixes') is not null
         and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.product_database_fixes')), false)
         and not has_function_privilege('anon', 'public.product_database_take_from_v3(text,uuid,integer)', 'execute')
-        and not has_function_privilege('anon', 'public.product_database_undo_take(uuid)', 'execute'))
+        and not has_function_privilege('anon', 'public.product_database_undo_take(uuid)', 'execute')),
+    (439, 'An Add? = Yes additional entry adds its machine to the Product Database', 'product_from_additional_entry() (0540), called by product_additional_entry_apply() before the machine is synced: a machine known only from an additional entry whose Add? is Yes is inserted with the entry''s party, warranty, contract and PM visits and the Party Master''s address; No and blank add nothing (the user 2026-12-10: "Only Yes gets added"). NO means such machines stay only in 3.0. Restore: sales_contracts.sql (0540)',
+        to_regprocedure('public.product_from_additional_entry(bigint)') is not null
+        and coalesce((select position('product_from_additional_entry' in prosrc) > 0 from pg_proc
+                       where oid = to_regprocedure('public.product_additional_entry_apply()')), false)
+        and not has_function_privilege('anon', 'public.product_from_additional_entry(bigint)', 'execute')
+        and not has_function_privilege('authenticated', 'public.product_from_additional_entry(bigint)', 'execute'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

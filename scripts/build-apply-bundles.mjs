@@ -1530,7 +1530,8 @@ const MODULES = {
             '0531_ownership_transfer_export_columns.sql',
             '0534_transfer_warranty_backfill.sql',
             '0535_old_installation_upload_speed.sql',
-            '0536_transfer_timestamp_from_file.sql'],
+            '0536_transfer_timestamp_from_file.sql',
+            '0540_additional_entry_adds_machine.sql'],
   },
   stock_transfer: {
     title: 'Stock Transfer',

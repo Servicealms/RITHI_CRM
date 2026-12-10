@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.381',
+    date: '2026-12-10',
+    title: 'A machine known only from an Additional Entry is added to the Product Database',
+    changes: [
+      'When an Additional Entry with Add? = Yes is saved or uploaded for a machine the Product Database does not have, the machine is added with the entry\'s party, warranty number and dates, contract number, type and dates and PM visits; the address, city, state and service engineer come from the Party Master.',
+      'Entries with Add? = No or blank add nothing. A machine the Product Database already has is filled as before, and a sale or contract for it still decides over the entry.',
+      'The Add? = Yes entries already loaded have been added once.',
+    ],
+  },
+  {
     version: '0.10.380',
     date: '2026-12-10',
     title: 'Comparison: the picked field\'s columns now always show',
