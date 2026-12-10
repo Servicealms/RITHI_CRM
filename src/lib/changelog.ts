@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.380',
+    date: '2026-12-10',
+    title: 'Comparison: the picked field\'s columns now always show',
+    changes: [
+      'Product Database 3.0 → "Compare with Product Database": after picking one field\'s chip, picking another showed no columns for it — only Product, Serial and the record columns. Each field you pick now shows its two columns, Product Database and 3.0.',
+      'Clearer wording on that tab, and the last two columns are now called "3.0 took the owner from" and "3.0 took the warranty from".',
+    ],
+  },
+  {
     version: '0.10.379',
     date: '2026-12-10',
     title: 'Fix the Product Database from 3.0, one column at a time',

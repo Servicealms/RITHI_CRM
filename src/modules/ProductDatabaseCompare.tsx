@@ -173,8 +173,10 @@ export function ProductDatabaseCompare({ onOpen }: { onOpen?: (product: string, 
       { key: `v3_${f.key}`, header: `${f.label} · 3.0`, width: f.date ? 130 : 190, render: side(f, 'v3'),
         headerTitle: `${f.label} as Product Database 3.0 works it out` },
     ]),
-    { key: 'v3_owner_from', header: '3.0 owner from (record)', width: 200 },
-    { key: 'v3_warranty_from', header: '3.0 warranty from (record)', width: 220 },
+    { key: 'v3_owner_from', header: '3.0 took the owner from', width: 200,
+      headerTitle: 'The record 3.0 used to decide the owner' },
+    { key: 'v3_warranty_from', header: '3.0 took the warranty from', width: 220,
+      headerTitle: 'The record 3.0 used to decide the warranty number and dates' },
   ];
 
   const exportCols = [
@@ -191,10 +193,9 @@ export function ProductDatabaseCompare({ onOpen }: { onOpen?: (product: string, 
   return (
     <div>
       <div className="sheet-banner sheet-banner-info" style={{ display: 'block' }}>
-        Each field has two columns side by side — what the <strong>Product Database</strong> holds and what
-        <strong>3.0</strong> works out — and a value that differs is shown inverted. Only the fields that disagree
-        are shown; pick a chip to see one field alone. Text is compared ignoring case and spaces; a blank against
-        a value is a mismatch. Only machines where the two disagree, or that only one of them lists, are listed.
+        One row per machine where the two databases disagree. Pick a chip to look at one field: its two columns
+        show <strong>what the Product Database has</strong> and <strong>what 3.0 has</strong>, and the value that
+        differs is shown dark. Capitals and spaces are ignored; a blank against a value counts as different.
       </div>
       {err && <div className="sheet-banner sheet-banner-error"><span>{err}</span></div>}
       <Toolbar>
@@ -231,7 +232,12 @@ export function ProductDatabaseCompare({ onOpen }: { onOpen?: (product: string, 
       )}
       <FacetChips options={facets} value={pick} onChange={setPick} more={false}
         total={rows.length} title="Mismatch" allLabel="All mismatches" />
+      {/* REMOUNTED when the field columns change. The table hides, for good,
+          any key it first met as a plain data field -- and the pd_ and v3_ keys are on
+          every row -- so a field column added later stayed hidden: picking
+          "Warranty no." showed no Warranty no. columns at all (2026-12-10). */}
       <DataTable<Row>
+        key={shownFields.map((f) => f.key).join('|')}
         columns={columns} rows={visible} getRowId={(r) => r.id}
         emptyText={busy ? 'Comparing…' : err ? '' : 'No mismatch: the two agree on every machine both list.'}
         onRowClick={onOpen ? (r) => onOpen(String(r.product_name ?? ''), String(r.serial_number ?? '')) : undefined}
