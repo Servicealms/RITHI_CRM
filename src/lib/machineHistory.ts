@@ -244,7 +244,7 @@ export async function machineHistory(product: string, serial: string): Promise<M
     bySerial('Feedback', 'feedback', 'id,ucn,call_number,party_name,product_name,serial,complaint,entry_at,imported_from', 'serial', 'id'),
     bySerial('Sale / warranty', 'warranty_sale_details', 'id,sa_number,product_name,serial_number,party_name,sale_entry_date,invoice_no,warranty_start,warranty_end,warranty_state,already_sold_to', 'serial_number', 'id'),
     bySerial('Contract', 'contract_details', 'id,mc_number,product_name,serial_number,party_name,contract_type,contract_start,contract_end,contract_state,prev_mc_number', 'serial_number', 'id'),
-    bySerial('Ownership', 'ownership_transfers', 'id,reference_no,item_name,serial_number,from_party,to_party,transfer_date,reason,remarks', 'serial_number', 'id'),
+    bySerial('Ownership', 'ownership_transfers', 'id,reference_no,item_name,serial_number,from_party,to_party,transfer_date,reason,remarks,warranty_start,warranty_end,pm_visits', 'serial_number', 'id'),
     bySerial('Additional entry', 'product_additional_entries', 'id,item_name,serial_number,party_name,warranty_number,contract_number,source_note,remarks,created_at', 'serial_number', 'id'),
     bySerial('Workshop', 'indoor_jobs', 'id,job_no,ucn,product_name,serial,party_name,received_at,status,activity,work_done,disposition', 'serial', 'id'),
     bySerial('Call history', 'call_history', 'id,ucn,call_no,call_at,call_type,party_name,item_name,serial,standard_complaint,complaint_reported,engineer,call_status,solved_at,source,record_year,duplicate,duplicates,extra', 'serial', 'id'),
@@ -321,6 +321,8 @@ export async function machineHistory(product: string, serial: string): Promise<M
     on: day(r.transfer_date), source: 'Ownership', what: 'Transferred',
     ref: s(r.reference_no), ucn: '', party: s(r.to_party),
     detail: [`${s(r.from_party) || '(not stated)'} → ${s(r.to_party)}`,
+             s(r.warranty_start) && `warranty ${day(r.warranty_start)} to ${day(r.warranty_end) || '—'}`,
+             s(r.pm_visits) && `${s(r.pm_visits)} PM visits`,
              s(r.reason), s(r.remarks)].filter(Boolean).join(' · '),
   });
 

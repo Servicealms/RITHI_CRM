@@ -2571,6 +2571,23 @@ export async function listProductDatabaseV3(): Promise<Record<string, unknown>[]
     c.from('product_database_v3').select('*').order('machine_key').range(from, to));
 }
 
+/** Every ownership transfer of ONE machine, newest first — the Transfers
+ *  section of Product Database 3.0's drawer (the user, 2026-12-10: "ownership
+ *  transfer is not showing here"). Narrowed by serial in the database --
+ *  case-blind, wildcards escaped, so an equality and not a substring -- and
+ *  by the MODEL here, because serials repeat across models. */
+export async function listMachineTransfers(product: string, serial: string): Promise<Record<string, unknown>[]> {
+  const c = must();
+  const rows = await allRows<Record<string, unknown>>((from, to) =>
+    c.from('ownership_transfers')
+      .select('id,reference_no,item_name,serial_number,from_party,to_party,sold_through,transfer_date,transfer_at,warranty_start,warranty_end,warranty_months,pm_visits,sa_number,reason,remarks')
+      .ilike('serial_number', serial.trim().replace(/[\\%_]/g, '\\$&')).order('id').range(from, to));
+  const want = machineKey(product, serial);
+  const when = (r: Record<string, unknown>) => String(r.transfer_at ?? r.transfer_date ?? '');
+  return rows.filter((r) => machineKey(r.item_name, r.serial_number) === want)
+    .sort((a, b) => when(b).localeCompare(when(a)) || Number(b.id) - Number(a.id));
+}
+
 export async function listProductDatabaseV2(): Promise<Record<string, unknown>[]> {
   const c = must();
   return allRows<Record<string, unknown>>((from, to) =>
