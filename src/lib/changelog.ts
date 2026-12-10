@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.373',
+    date: '2026-12-10',
+    title: 'Old Installation Details used for Warranty Start Date',
+    changes: [
+      'Bulk Uploads → Cover: the installation upload is now "Old Installation Details used for Warranty Start Date". It loads old AppSheet installation calls into a table of their own, apart from the installations reported in RITHI, so an upload can never change an installation recorded here.',
+      'The installation rows uploaded earlier are moved into it once; the installations RITHI recorded stay where they are.',
+      'The Product Database, Product Database 3.0 and the warranty a machine shows read both. The latest installation decides; on the same solved date RITHI\'s own installation counts first. In Product Database 3.0 such a warranty reads "Old installation detail <UCN>".',
+    ],
+  },
+  {
     version: '0.10.372',
     date: '2026-12-10',
     title: 'Product Database 3.0, and the AppSheet dates stored',

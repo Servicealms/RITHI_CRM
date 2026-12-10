@@ -62,6 +62,8 @@ const NEEDS = {
                       '0218_product_database_v2.sql (apply bundle: product_database_2)'],
   installWarrantyStarts: [`to_regclass('public.installation_warranty_starts')`, 'the installation_warranty_starts table',
                           '0331_install_solved_date_starts_warranty.sql (apply bundle: sales_contracts)'],
+  oldInstallationDetails: [`to_regclass('public.old_installation_details')`, 'the old_installation_details table',
+                           '0530_old_installation_details.sql (apply bundle: sales_contracts)'],
   spareLineStages: [`to_regprocedure('public.spare_line_stage(text,text,text,text,timestamptz,text)')`,
                     'per-spare approvals (spare_request_lines.dispatched_at)',
                     '0016_spare_line_approvals.sql (apply bundle: Spare_X.sql)'],
@@ -1516,7 +1518,12 @@ const MODULES = {
             // A cover is ACTIVE from its start date, not only until its end
             // (the user, 2026-11-19): the saved status (sync_product_machine,
             // from 0391) and machine_cover (0036). After 0391 and 0457.
-            '0491_cover_active_means_started.sql'],
+            '0491_cover_active_means_started.sql',
+            // Old Installation Details used for Warranty Start Date: the
+            // uploaded AppSheet installations in a table of their own, apart
+            // from RITHI's (the user, 2026-12-10); redefines 0332's
+            // machine_install_warranty_start to read both.
+            '0530_old_installation_details.sql'],
   },
   stock_transfer: {
     title: 'Stock Transfer',
@@ -1726,8 +1733,10 @@ const MODULES = {
             'which 0218 creates there. Stored like 2.0: a matview, marked stale',
             'by the registers, rebuilt every five minutes, read through a gate',
             'that answers only a login with a profile.'],
-    needs: ['contractCoverCode', 'installWarrantyStarts'],
-    files: ['0529_product_database_3.sql'],
+    needs: ['contractCoverCode', 'installWarrantyStarts', 'oldInstallationDetails'],
+    files: ['0529_product_database_3.sql',
+            // 3.0 reads the old installation details too (0530).
+            '0531_product_database_3_old_installations.sql'],
   },
   feedback_checks: {
     title: 'Feedback Without a Report',
@@ -1876,7 +1885,9 @@ const MODULES = {
             '0523_ffr_pdfs.sql',
             // A call taken out of every register into excluded_calls /
             // excluded_call_rows, by exclude_call() -- owner only (0528).
-            '0528_excluded_calls.sql'],
+            '0528_excluded_calls.sql',
+            // ...and moves the old installation details too (0530).
+            '0532_exclude_call_old_installations.sql'],
   },
 };
 

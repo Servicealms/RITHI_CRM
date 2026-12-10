@@ -23,6 +23,12 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.373 — Old Installation Details used for Warranty Start Date (2026-12-10)
+- Bulk Uploads → Cover: the installation upload renamed and pointed at a NEW table `old_installation_details` (0530); RITHI's own installations stay in `installation_warranty_starts` and an upload never writes there. No Call Status filter (user: open calls are not put in this file).
+- Earlier uploaded rows (`source = 'Upload'`) moved once (`one_time_fixes_done` 0530_old_installations_moved), machines re-synced.
+- Warranty start reads both: latest solved date wins; same date → RITHI's row first (`machine_install_warranty_start`). PD 3.0 (0531) reads both too, labelled "Old installation detail <UCN>", RITHI first on a tie. `exclude_call` moves rows of the new table (0532).
+- Handbook: Bulk Uploads / Product Database pages to name the new upload.
+
 ## v0.10.372 — Product Database 3.0; the AppSheet dates stored (2026-12-10)
 - The user shared the AppSheet workbook (Merge, Merge_Sale_OT_SIC, Sort_*, v3_ProdMaster) and asked: "Create a new table name it Product Database 3.0 and update it in this style"; "Just the logic need not match with the field"; warranty number = "Highest Timestamp, not number - Between Sale Entry, Warranty, Solved Calls"; "lets store all the data". 1.0 and 2.0 untouched.
 - 0529. Per machine (machine_key(product, serial)):

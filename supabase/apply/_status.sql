@@ -2651,7 +2651,22 @@ with checks(sort_order, bundle, provides, present) as (
         and not has_table_privilege('authenticated', 'public.product_database_v3_mv', 'select')
         and has_table_privilege('authenticated', 'public.product_database_v3', 'select')
         and (select count(*) from pg_trigger where tgname = 'zz_pdv3_stale') >= 10
-        and to_regprocedure('public.refresh_product_database_3()') is not null)
+        and to_regprocedure('public.refresh_product_database_3()') is not null),
+    (431, 'Old Installation Details used for Warranty Start Date, apart from RITHI''s', 'old_installation_details (0530, the user 2026-12-10: "i want to upload this as a Separate Data for old Calls"): row-level security on, read by a login with a profile, written with bulk.upload, keyed on the UCN; the rows earlier uploads put in installation_warranty_starts moved there once; machine_install_warranty_start() reads both tables. NO means the Bulk Upload of old installations has nowhere to go, or the Product Database warranty ignores them. Restore: sales_contracts.sql (0530)',
+        to_regclass('public.old_installation_details') is not null
+        and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.old_installation_details')), false)
+        and exists (select 1 from pg_indexes where schemaname = 'public' and indexname = 'old_installation_details_ucn_key')
+        and exists (select 1 from pg_trigger where tgname = 'zz_old_installation_to_product')
+        and coalesce(position('old_installation_details' in
+              (select prosrc from pg_proc where oid = to_regprocedure('public.machine_install_warranty_start(text,text)'))) > 0, false)
+        and exists (select 1 from public.one_time_fixes_done where name = '0530_old_installations_moved')),
+    (432, 'Product Database 3.0 reads the old installation details', 'product_database_v3_mv reads old_installation_details beside installation_warranty_starts, naming such a source "Old installation detail", and the table marks 3.0 stale (0531). NO means 3.0 ignores the old installations. Restore: product_database_3.sql (0531)',
+        coalesce(position('old_installation_details' in pg_get_viewdef(to_regclass('public.product_database_v3_mv'))) > 0, false)
+        and exists (select 1 from pg_trigger where tgname = 'zz_pdv3_stale'
+                     and tgrelid = coalesce(to_regclass('public.old_installation_details'), 0::oid))),
+    (433, 'Excluding a call also moves its old installation detail', 'exclude_call() lists old_installation_details among the tables it moves (0532). NO means an excluded installation goes on deciding its machine''s warranty. Restore: lockdown.sql (0532)',
+        coalesce(position('old_installation_details' in
+              (select prosrc from pg_proc where oid = to_regprocedure('public.exclude_call(text,text)'))) > 0, false))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,
