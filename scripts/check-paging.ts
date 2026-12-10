@@ -225,8 +225,19 @@ console.log('-- a stored list survives a failed refresh; products re-read every 
 // ---------------------------------------------------------------------------
 console.log('-- the machine register on the device --');
 {
+  // THE STATUS IS WORKED OUT FROM THE DATES FOR TODAY (0490/0492, the user,
+  // 2026-11-19), not read from 'Item Status' -- so each fixture machine carries
+  // the cover that MAKES its intended status true today, a year either side of
+  // the device's date, so no time zone and no passing day can change it.
+  const yearOff = (k: number) => { const d = new Date(); d.setFullYear(d.getFullYear() + k); return d.toISOString().slice(0, 10); };
+  const coverFor = (status: string): Record<string, string> =>
+    status === 'WGP' ? { 'Warranty Start Date': yearOff(-1), 'Warranty End Date': yearOff(1) }
+    : status === 'AMC' || status === 'CMC' ? {
+        'Warranty Start Date': yearOff(-3), 'Warranty End Date': yearOff(-2),
+        'Contract Type': status, 'Contract Start Date': yearOff(-1), 'Contract End Date': yearOff(1) }
+    : { 'Warranty Start Date': yearOff(-3), 'Warranty End Date': yearOff(-2) };   // OGP: cover on record, all ended
   const sheet = (item: string, serial: string, party: string, status = 'WGP', city = '') =>
-    ({ 'Party Name': party, 'City': city, 'State': '', 'Address': '', 'Item Name': item, 'Item Serial Number': serial, 'Item Status': status });
+    ({ 'Party Name': party, 'City': city, 'State': '', 'Address': '', 'Item Name': item, 'Item Serial Number': serial, 'Item Status': status, ...coverFor(status) });
   let n = 0;
   const m = (item: string, serial: string, party: string, created = '2026-09-01', status = 'WGP', city = '') =>
     mc.fromSheet(++n, created, sheet(item, serial, party, status, city));
