@@ -20,6 +20,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.385',
+    date: '2026-12-10',
+    title: 'The Product Database follows the latest sale, contract or transfer',
+    changes: [
+      'Product Database: a machine\'s customer is now the customer on its LATEST warranty sale, contract or ownership transfer. Until now a contract never counted, so a newer contract for another customer was ignored and the contract did not show. A solved call never decides the customer.',
+      'Where the customer changes, the address, city, state and service engineer come from that customer\'s Party Master entry, as they already did for a transfer.',
+      'Every machine in the Product Database was checked once against this rule and corrected. Each value changed is logged and can be put back.',
+      'The warranty is unchanged: a solved installation call already decides only the warranty start date, never the warranty number.',
+    ],
+  },
+  {
     version: '0.10.384',
     date: '2026-12-10',
     title: 'A solved call never decides who owns a machine',

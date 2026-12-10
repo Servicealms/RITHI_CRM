@@ -1531,7 +1531,11 @@ const MODULES = {
             '0534_transfer_warranty_backfill.sql',
             '0535_old_installation_upload_speed.sql',
             '0536_transfer_timestamp_from_file.sql',
-            '0540_additional_entry_adds_machine.sql'],
+            '0540_additional_entry_adds_machine.sql',
+            // The owner is the latest warranty sale, contract or transfer (the
+            // user, 2026-12-10); redefines 0240's machine_current_party and
+            // 0457's machine_owner_details.
+            '0544_product_database_owner_as_3.sql'],
   },
   stock_transfer: {
     title: 'Stock Transfer',
@@ -1752,7 +1756,9 @@ const MODULES = {
             // Group 1 takes the party of its latest record (0542).
             '0542_party_from_latest_record.sql',
             // ...but never from a solved installation (0543).
-            '0543_party_not_from_installations.sql'],
+            '0543_party_not_from_installations.sql',
+            // Every machine given its owner by 0544's rule, once, logged (0545).
+            '0545_product_database_owner_fix_all.sql'],
   },
   feedback_checks: {
     title: 'Feedback Without a Report',

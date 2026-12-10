@@ -2720,7 +2720,14 @@ with checks(sort_order, bundle, provides, present) as (
     (442, 'A solved call never decides the owner', 'product_database_party_from_records() (0543) reads only warranty sales, contracts and ownership transfers, never a solved installation (the user 2026-12-10: "Solved Calls is only applicable for Warranty Start Date. Not the Owner or the Warranty or Contract No"), and was re-run once under batch 00000000-0000-0000-0000-000000000543. NO means a machine may still carry an installation''s party. Restore: product_database_3.sql (0543)',
         coalesce((select position('Installation' in prosrc) = 0 from pg_proc
                    where oid = to_regprocedure('public.product_database_party_from_records(uuid)')), false)
-        and exists (select 1 from public.one_time_fixes_done where name = '0543_party_not_from_installations'))
+        and exists (select 1 from public.one_time_fixes_done where name = '0543_party_not_from_installations')),
+    (443, 'The Product Database''s owner is the latest warranty sale, contract or transfer', 'machine_current_party() (0544) reads contract lines as well as sales and transfers (the user 2026-12-10: "apply this to Product Database"), so a newer contract for another customer moves the machine, and machine_owner_details() names "Contract MC..." as the deciding record. NO means a newer contract is still ignored. Restore: sales_contracts.sql (0544)',
+        coalesce((select position('contract_items' in prosrc) > 0 from pg_proc
+                   where oid = to_regprocedure('public.machine_current_party(text,text)')), false)
+        and coalesce((select position('Contract ' in prosrc) > 0 from pg_proc
+                   where oid = to_regprocedure('public.machine_owner_details(text,text)')), false)),
+    (444, 'Every machine re-given its owner once, logged', '0545: every Product Database machine whose party differed from the latest warranty sale, contract or transfer re-written through the products trigger, each change logged under batch 00000000-0000-0000-0000-000000000545 (product_database_undo_take reverses it). NO means the existing machines were not fixed. Restore: product_database_3.sql (0545)',
+        exists (select 1 from public.one_time_fixes_done where name = '0545_product_database_owner_fix_all'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

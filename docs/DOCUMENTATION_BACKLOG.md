@@ -23,6 +23,13 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.385 — Product Database owner = latest sale, contract or transfer (2026-12-10)
+- The user: "apply this to Product Database and Fix it"; chose "Owner from latest record" + "Warranty start from solved call", "Fix all now, logged + undo".
+- 0544 (sales_contracts): machine_current_party() adds contract lines (party: line's else entry's; dated entry_at line/entry, else created_at); latest wins; tie: transfer > contract > sale (3.0's rank). Never installations. machine_owner_details(): contract owner -> Party Master details, decided_by 'Contract MC..'. All callers (products trigger 0457, upsert_product_from_sale, transfers) follow. _status row 443.
+- 0545 (product_database_3): once, every product whose party differs (case/space-insensitive) re-written through the trigger; logged batch ...000545, undo via product_database_undo_take. _status row 444.
+- Warranty NOT changed: PD already uses a solved installation for the START only (end = start + period; number = sale's). Reading 3.0's warranty was refused: 3.0 reads installation_warranty_starts.warranty_start, which PD writes (0332) -> circular; a changed "Invoice Date" answer kept the old start (install_warranty_start_test step 5). Remaining PD vs 3.0 warranty differences are about which record counts as latest, not solved calls.
+- Supersedes FRS-282.1/.3 wording (sale or transfer only). Write up: FRS-282, HOW_TO_USE Product Database, COVER_REQUIREMENTS owner rule, CLAUDE.md none.
+
 ## v0.10.384 — A solved call never decides the owner (2026-12-10)
 - The user: "Solved Calls is only applicable for Warranty Start Date. Not the Owner or the Warranty or Contract No".
 - 0543 redefines product_database_party_from_records(): only Warranty sale / Contract / Ownership transfer (tie: transfer, sale, contract). Re-run once (one_time_fixes_done '0543_party_not_from_installations', batch ...000543): machines 0542 gave an installation's party disagree with their contract again, so they are group 1 again and get corrected. _status.sql row 442.
