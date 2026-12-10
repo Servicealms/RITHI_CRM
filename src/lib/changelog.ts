@@ -26,6 +26,7 @@ export const CHANGELOG: ChangeEntry[] = [
     changes: [
       'Bulk Uploads → Cover: the installation upload is now "Old Installation Details used for Warranty Start Date". It loads old AppSheet installation calls into a table of their own, apart from the installations reported in RITHI, so an upload can never change an installation recorded here.',
       'The installation rows uploaded earlier are moved into it once; the installations RITHI recorded stay where they are.',
+      'Every column of the Ownership Transfer and the Installation Details exports is now kept as a column of its own — SA Number, State, City, Engineer, the checks, the SA dates, Call Type, Call Status, Report and the rest — instead of being stored together as text. Priority on Ownership Transfer is kept too. The exports\' own Warranty Start, Period and End are recorded as written and do not change any machine\'s warranty.',
       'The Product Database, Product Database 3.0 and the warranty a machine shows read both. The latest installation decides; on the same solved date RITHI\'s own installation counts first. In Product Database 3.0 such a warranty reads "Old installation detail <UCN>".',
     ],
   },

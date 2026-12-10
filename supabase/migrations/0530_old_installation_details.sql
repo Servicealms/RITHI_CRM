@@ -52,6 +52,34 @@ create table if not exists public.old_installation_details (
   visit_at        timestamptz,
   visit_entry_at  timestamptz,
   remarks         text not null default '',
+  -- Every other heading of the AppSheet InstallationDetails export, a column of
+  -- its own (the user, 2026-12-10: "all Fields should be Columns"). The
+  -- export's Warranty Start / Period / End are recorded AS WRITTEN in export_*
+  -- columns: warranty_start / warranty_end above are the system's result and
+  -- are never taken from the file.
+  item_details           text,
+  item_details_2         text,      -- the export repeats "Item Details"; the second one
+  entry_timestamp        timestamptz,  -- "Timestamp"
+  city                   text,
+  state                  text,
+  item_status            text,
+  sa_number              text,
+  old_warranty_start     date,      -- "Warranty Start Date (Old)"
+  old_warranty_end       date,      -- "Warranty End Date (Old)"
+  call_type              text,
+  standard_complaint     text,
+  complaint_reported     text,
+  call_allocated_to      text,
+  export_warranty_start  date,      -- "Warranty Start Date"
+  export_warranty_years  numeric,   -- "Warranty Period (in Years)"
+  export_warranty_end    date,      -- "Warranty End Date"
+  export_pm_visits       numeric,   -- "PM VISITS"
+  item_code              text,
+  product_details        text,
+  sold_through           text,
+  call_status            text,
+  report                 text,
+  report_available       text,      -- "Report Available?"
   extra           jsonb not null default '{}'::jsonb,
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now()

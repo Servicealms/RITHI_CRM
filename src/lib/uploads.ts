@@ -1265,6 +1265,33 @@ export const UPLOADS: UploadDef[] = [
       // this installation by against the sale and the transfer (0529).
       TS('visit_entry_at', 'visit entry date', 'visit entry date & time'),
       TEXT('remarks', 'remarks if any', 'remarks', 'installation/pm/field-remarks if any'),
+      // EVERY OTHER HEADING OF THE EXPORT, a column of its own (0530, the user,
+      // 2026-12-10: "all Fields should be Columns"). Its Warranty Start /
+      // Period / End go to export_* columns as written: warranty_start and
+      // warranty_end are the system's result and are never loaded. The export
+      // repeats "Item Details"; csv.ts names the second "Item Details [2]".
+      TEXT('item_details', 'item details'),
+      TEXT('item_details_2', 'item details [2]'),
+      TS('entry_timestamp', 'timestamp'),
+      TEXT('city', 'city'), TEXT('state', 'state'),
+      TEXT('item_status', 'item status'),
+      TEXT('sa_number', 'sa number', 'sa no'),
+      DATE('old_warranty_start', 'warranty start date (old)'),
+      DATE('old_warranty_end', 'warranty end date (old)'),
+      TEXT('call_type', 'call type'),
+      TEXT('standard_complaint', 'standard complaint'),
+      TEXT('complaint_reported', 'complaint reported'),
+      TEXT('call_allocated_to', 'call allocated to'),
+      DATE('export_warranty_start', 'warranty start date'),
+      NUM('export_warranty_years', 'warranty period (in years)'),
+      DATE('export_warranty_end', 'warranty end date'),
+      NUM('export_pm_visits', 'pm visits'),
+      TEXT('item_code', 'item code'),
+      TEXT('product_details', 'product details'),
+      TEXT('sold_through', 'sold through'),
+      TEXT('call_status', 'call status'),
+      TEXT('report', 'report'),
+      TEXT('report_available', 'report available?', 'report available'),
     ] },
   { key: 'feedback', label: 'Customer Feedback', group: 'Quality', table: 'feedback',
     requires: 'Field Calls', extraInto: 'answers', conflict: 'ucn_key', conflictFrom: ['ucn'],
@@ -1754,10 +1781,9 @@ export const UPLOADS: UploadDef[] = [
     // empty cell EMPTIES that column. A row whose key the file does not carry
     // is never touched, so records made in RITHI stay as they are.
     blanksClear: true,
-    // Asked for 2026-09-14: not wanted here. It is the AppSheet sheet's own row
-    // ordering, not a fact about the hand-over.
-    ignore: ['priority'],
-    note: 'One row per hand-over. Leave "From Party" blank and it is filled in from who holds the machine now — which is what makes a historical list loadable in date order. The machine follows the LATEST transfer, so a back-dated row loaded afterwards does not undo a later one. Everything else the export carries (the SA and warranty context, engineer, city) is kept on the row. MATCHED ON THE OT NUMBER AND THE MACHINE, so a corrected export \u2014 a changed warranty period, say \u2014 updates those hand-overs rather than adding them again; one OT covering several machines keeps a row per machine. A row with no OT number is not loaded: without it a re-run cannot correct the row, only add it. RE-UPLOADING REPLACES THE WHOLE ROW: for a record already here, the file\u2019s values replace RITHI\u2019s, and a cell left empty empties that field. A record the file does not carry is never touched.',
+    // Priority was dropped (2026-09-14) and is kept since 0533: "all these
+    // fields retained as Columns".
+    note: 'One row per hand-over. Leave "From Party" blank and it is filled in from who holds the machine now — which is what makes a historical list loadable in date order. The machine follows the LATEST transfer, so a back-dated row loaded afterwards does not undo a later one. Every other heading of the export has a column of its own \u2014 the SA and warranty context, engineer, city, checks; its Warranty Start / Period / End are recorded as written and do not change the machine\u2019s warranty. MATCHED ON THE OT NUMBER AND THE MACHINE, so a corrected export \u2014 a changed warranty period, say \u2014 updates those hand-overs rather than adding them again; one OT covering several machines keeps a row per machine. A row with no OT number is not loaded: without it a re-run cannot correct the row, only add it. RE-UPLOADING REPLACES THE WHOLE ROW: for a record already here, the file\u2019s values replace RITHI\u2019s, and a cell left empty empties that field. A record the file does not carry is never touched.',
     cols: [
       { to: 'serial_number', from: ['item serial number', 'serial number', 'serial no', 'serial'], required: true },
       // `Party Name (TO)` and `Party Name (FROM)` both lose their brackets under
@@ -1778,6 +1804,30 @@ export const UPLOADS: UploadDef[] = [
         from: ['ot number', 'reference_no', 'reference no', 'reference', 'document no'] },
       TEXT('reason'), TEXT('remarks'),
       TEXT('document_url', 'file upload', 'document', 'document link'),
+      // EVERY OTHER HEADING OF THE EXPORT, a column of its own (0533, the user,
+      // 2026-12-10: "I want all these fields retained as Columns"). The
+      // warranty headings land in export_* columns and NOT in the fresh
+      // warranty (0383), which would change the machine's warranty; Sold
+      // Through apart from sold_through, which the database works out.
+      NUM('priority', 'priority'),
+      TEXT('item_details_long', 'item details long'),
+      TEXT('item_details', 'item details'),
+      TEXT('item_code', 'item code'),
+      TEXT('product_details', 'product details'),
+      TEXT('export_sold_through', 'sold through'),
+      TEXT('sa_number', 'sa number', 'sa no'),
+      DATE('export_warranty_start', 'warranty start date'),
+      NUM('export_warranty_years', 'warranty period (in years)'),
+      DATE('export_warranty_end', 'warranty end date'),
+      NUM('export_pm_visits', 'pm visits'),
+      NUM('export_warranty_months', 'warranty period (in months)'),
+      TEXT('source_added_by', 'added by'),
+      DATE('sa_start_date', 'startdate(sa)', 'start date (sa)'),
+      NUM('sa_period_years', 'period(sa)', 'period (sa)'),
+      DATE('sa_end_date', 'enddate(sa)', 'end date (sa)'),
+      TEXT('check1', 'check1'), TEXT('check2', 'check2'),
+      TEXT('state', 'state'), TEXT('city', 'city'), TEXT('engineer', 'engineer'),
+      TEXT('add_call', 'add call'), TEXT('inst_call', 'inst call'),
     ],
     // NO reject for "from equals to". It was tried and it was wrong: the real
     // export resolves its own "Party Name (FROM)" to whoever holds the machine

@@ -414,6 +414,43 @@ console.log('\n-- a heading the file CARRIES, left empty, clears its column --')
   eq('...but a heading the transfer file does not carry is left alone',
     'reason' in (shapeUpload(def('ownership_transfers'), [{ 'Item Serial Number': 'S1', 'Party Name (TO)': 'H', 'OT Number': 'OT1' }]).rows[0] ?? {}),
     false);
+
+  // EVERY HEADING OF THE TWO APPSHEET EXPORTS A COLUMN (0530, 0533, the user,
+  // 2026-12-10: "I want all these fields retained as Columns"). The headings
+  // are the real exports', in their order -- "Item Details" twice in the
+  // installation one -- with made-up values, so nothing is left in `extra`.
+  const fromHeadings = (line: string, values: Record<string, string>) => {
+    const hs = parseCSV(line + '\n' + line.split(',').map(() => 'x').join(','))[0];
+    return { ...Object.fromEntries(Object.keys(hs).map((h) => [h, 'x'])), ...values };
+  };
+  const OT = 'Priority,Item Details Long,Item Details,OT Number,Transfer Date,Party Name (FROM),Product Details,Item Code,Item Name,Item Serial Number,Party Name (TO),Sold Through,SA Number,Warranty Start Date,Warranty Period (in Years),Warranty End Date,PM Visits,Warranty Period (in Months),Remarks,File Upload,Added By,StartDate(SA),Period(SA),EndDate(SA),Check1,Check2,STATE,CITY,ENGINEER,Add Call,INST Call';
+  const ot = shapeUpload(def('ownership_transfers'), [fromHeadings(OT, {
+    'Priority': '7', 'Transfer Date': '10/07/2022 18:53:16', 'Warranty Start Date': '01-July-2022',
+    'Warranty Period (in Years)': '1', 'Warranty End Date': '30-June-2023', 'PM Visits': '2',
+    'Warranty Period (in Months)': '12', 'StartDate(SA)': '05-April-2021', 'Period(SA)': '#N/A',
+    'EndDate(SA)': '04-April-2022', 'Sold Through': 'DEALER X' })]).rows[0] as Record<string, unknown>;
+  // An unreadable number is not lost: it is kept in extra as written.
+  eq('every Ownership Transfer heading has a column: only an unreadable number is left in extra',
+    ot.extra ?? {}, { 'Period(SA)': '#N/A' });
+  eq('...the item name AND the product details both kept', [typeof ot.item_name, typeof ot.product_details], ['string', 'string']);
+  eq('...the export\'s warranty lands in export_* and NOT in the fresh warranty',
+    [ot.export_warranty_start, ot.export_warranty_end, ot.export_warranty_months, 'warranty_start' in ot, 'warranty_months' in ot],
+    ['2022-07-01', '2023-06-30', 12, false, false]);
+  eq('...Sold Through apart from the worked-out sold_through; #N/A is no number; Priority kept',
+    [ot.export_sold_through, 'sold_through' in ot, ot.sa_start_date, ot.sa_period_years, ot.priority],
+    ['DEALER X', false, '2021-04-05', null, 7]);
+  const INST = 'Item Details,UC Number,Call Number,Timestamp,Complaint Date,Party Name (FROM),City,State,Item Name,Item Serial Number,Item Status,SA Number,Warranty Start Date (Old),Warranty End Date (Old),Call Type,Standard Complaint,Complaint Reported,Call Allocated To,Call Solved Date,Visit Entry Date,Warranty Start Date?,Warranty Start Date,Warranty Period (in Years),Warranty End Date,PM VISITS,Item Details,Item Code,Product Details,Sold Through,Call Status,Report,Report Available?';
+  const inst = shapeUpload(def('installation_warranty'), [fromHeadings(INST, {
+    'Item Details': 'FIRST', 'Item Details [2]': 'SECOND', 'Timestamp': '10-Jul-2022 13:23:16',
+    'Complaint Date': '01-July-2022', 'Warranty Start Date (Old)': '05-April-2021', 'Warranty End Date (Old)': '04-April-2022',
+    'Call Solved Date': '09-July-2022', 'Visit Entry Date': '10-Jul-2022 13:23',
+    'Warranty Start Date?': 'Installation Call Solved Date', 'Warranty Start Date': '09-July-2022',
+    'Warranty Period (in Years)': '2', 'Warranty End Date': '08-July-2024', 'PM VISITS': '4' })]).rows[0] as Record<string, unknown>;
+  eq('every Old Installation Details heading has a column: nothing left in extra', inst.extra ?? {}, {});
+  eq('...both "Item Details" kept, the choice and the three warranty dates each in their own column',
+    [inst.item_details, inst.item_details_2, inst.warranty_choice, inst.old_warranty_start, inst.export_warranty_start,
+     inst.export_warranty_end, inst.export_warranty_years, inst.export_pm_visits, 'warranty_start' in inst],
+    ['FIRST', 'SECOND', 'Installation Call Solved Date', '2021-04-05', '2022-07-09', '2024-07-08', 2, 4, false]);
 }
 
 console.log('\n-- the Product Database keeps every column of its export --');
@@ -553,7 +590,7 @@ eq('the FROM party is the origin', ot2.rows[0].from_party, 'HOSP ONE');
 eq('serial and machine read', [ot2.rows[0].serial_number, ot2.rows[0].item_name], ['2354', 'ORION-G']);
 eq('the OT number is the reference', ot2.rows[0].reference_no, 'OT-118');
 eq('the upload is the document', ot2.rows[0].document_url, 'https://drive/x');
-eq('the rest is kept, not dropped', ot2.rows[0].extra, { 'SA Number': 'SA9765', 'ENGINEER': 'A Kumar' });
+eq('the rest has columns of its own (0533)', [ot2.rows[0].sa_number, ot2.rows[0].engineer, ot2.rows[0].extra], ['SA9765', 'A Kumar', {}]);
 eq('a row with no destination is held back',
    shapeUpload(def('ownership_transfers'), [{ 'Item Serial Number': 'X' }]).skipped[0].why, 'no party name (to), ot number');
 
@@ -593,11 +630,13 @@ console.log('\n-- a column the register was told it does not want --');
 {
   // Asked for 2026-09-14: Priority is not wanted on these registers. It is the
   // AppSheet sheet's own row ordering, not a fact about the record.
-  for (const k of ['ownership_transfers', 'product_additional_entries']) {
-    eq(`${k} drops Priority`, (def(k).ignore ?? []).includes('priority'), true);
-  }
-  const ot = shapeUpload(def('ownership_transfers'), [{
-    'Serial Number': 'SN-1', 'To Party': 'HOSP', 'OT Number': 'OT-1', 'Priority': '3', 'Keep Me': 'x',
+  // Ownership Transfer keeps it as a column since 0533 (the user, 2026-12-10:
+  // "I want all these fields retained as Columns").
+  eq('product_additional_entries drops Priority', (def('product_additional_entries').ignore ?? []).includes('priority'), true);
+  eq('ownership_transfers keeps it as a column',
+    shapeUpload(def('ownership_transfers'), [{ 'Serial Number': 'SN-1', 'To Party': 'HOSP', 'OT Number': 'OT-1', 'Priority': '3' }]).rows[0].priority, 3);
+  const ot = shapeUpload(def('product_additional_entries'), [{
+    'Serial Number': 'SN-1', 'Product Name': 'VENT', 'Priority': '3', 'Keep Me': 'x',
   }]);
   eq('it is reported as dropped on purpose', ot.ignored, ['Priority']);
   eq('...and NOT as unrecognised', ot.unmatched, ['Keep Me']);

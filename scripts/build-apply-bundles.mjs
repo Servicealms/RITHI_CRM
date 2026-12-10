@@ -1523,7 +1523,11 @@ const MODULES = {
             // uploaded AppSheet installations in a table of their own, apart
             // from RITHI's (the user, 2026-12-10); redefines 0332's
             // machine_install_warranty_start to read both.
-            '0530_old_installation_details.sql'],
+            '0530_old_installation_details.sql',
+            // Every heading of the Ownership Transfer export a column of its
+            // own (the user, 2026-12-10); the warranty ones apart from 0383's
+            // fresh warranty.
+            '0533_ownership_transfer_export_columns.sql'],
   },
   stock_transfer: {
     title: 'Stock Transfer',

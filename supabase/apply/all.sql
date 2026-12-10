@@ -400,6 +400,7 @@
 --   0447_pm_due_next_call_seq.sql
 --   0491_cover_active_means_started.sql
 --   0530_old_installation_details.sql
+--   0533_ownership_transfer_export_columns.sql
 --   0044_sla_rules.sql
 --   0427_sla_rule_named.sql
 --   0042_knowledge_base.sql
@@ -52282,6 +52283,34 @@ create table if not exists public.old_installation_details (
   visit_at        timestamptz,
   visit_entry_at  timestamptz,
   remarks         text not null default '',
+  -- Every other heading of the AppSheet InstallationDetails export, a column of
+  -- its own (the user, 2026-12-10: "all Fields should be Columns"). The
+  -- export's Warranty Start / Period / End are recorded AS WRITTEN in export_*
+  -- columns: warranty_start / warranty_end above are the system's result and
+  -- are never taken from the file.
+  item_details           text,
+  item_details_2         text,      -- the export repeats "Item Details"; the second one
+  entry_timestamp        timestamptz,  -- "Timestamp"
+  city                   text,
+  state                  text,
+  item_status            text,
+  sa_number              text,
+  old_warranty_start     date,      -- "Warranty Start Date (Old)"
+  old_warranty_end       date,      -- "Warranty End Date (Old)"
+  call_type              text,
+  standard_complaint     text,
+  complaint_reported     text,
+  call_allocated_to      text,
+  export_warranty_start  date,      -- "Warranty Start Date"
+  export_warranty_years  numeric,   -- "Warranty Period (in Years)"
+  export_warranty_end    date,      -- "Warranty End Date"
+  export_pm_visits       numeric,   -- "PM VISITS"
+  item_code              text,
+  product_details        text,
+  sold_through           text,
+  call_status            text,
+  report                 text,
+  report_available       text,      -- "Report Available?"
   extra           jsonb not null default '{}'::jsonb,
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now()
@@ -52418,6 +52447,62 @@ begin
           format('%s uploaded installation row(s) moved to old_installation_details; %s machine(s) re-synced', n, m));
   raise notice '0530: % uploaded installation row(s) moved; % machine(s) re-synced', n, m;
 end $$;
+
+-- ------------------------------------------------------------------------
+-- 0533_ownership_transfer_export_columns.sql
+-- ------------------------------------------------------------------------
+
+-- ===========================================================================
+-- 0533  EVERY COLUMN OF THE OWNERSHIP TRANSFER EXPORT HAS A COLUMN OF ITS OWN
+-- (the user, 2026-12-10: "I want all these fields retained as Columns").
+--
+-- The AppSheet OwnershipTransfer export carries 31 headings. Nine already had a
+-- column (OT Number, Transfer Date, Party Name FROM / TO, Item Name, Item
+-- Serial Number, Remarks, File Upload); the other 22 went into `extra` as text,
+-- where nothing can sort, filter or use them. They get columns here, typed.
+--
+-- WHAT THESE COLUMNS DO NOT DO. They record what the export says. The
+-- export's Warranty Start / Period / End are NOT written into warranty_start /
+-- warranty_months / warranty_end -- those are the transfer's FRESH warranty
+-- (0383), which changes the machine's warranty and is still the user's
+-- decision. Likewise the export's Sold Through is kept apart from
+-- sold_through, which the database works out from the From party (0328).
+--
+-- Filled by the next upload of the export; rows already loaded keep their
+-- values in `extra` until then.
+-- ===========================================================================
+
+alter table public.ownership_transfers
+  add column if not exists priority                numeric,
+  add column if not exists item_details_long       text,
+  add column if not exists item_details            text,
+  add column if not exists item_code               text,
+  add column if not exists product_details         text,
+  add column if not exists export_sold_through     text,
+  add column if not exists sa_number               text,
+  add column if not exists export_warranty_start   date,
+  add column if not exists export_warranty_years   numeric,
+  add column if not exists export_warranty_end     date,
+  add column if not exists export_pm_visits        numeric,
+  add column if not exists export_warranty_months  numeric,
+  add column if not exists source_added_by         text,
+  add column if not exists sa_start_date           date,
+  add column if not exists sa_period_years         numeric,
+  add column if not exists sa_end_date             date,
+  add column if not exists check1                  text,
+  add column if not exists check2                  text,
+  add column if not exists state                   text,
+  add column if not exists city                    text,
+  add column if not exists engineer                text,
+  add column if not exists add_call                text,
+  add column if not exists inst_call               text;
+
+comment on column public.ownership_transfers.export_warranty_start is
+  'The export''s "Warranty Start Date", as written (0533). Not the fresh warranty (warranty_start, 0383): it changes no machine''s warranty.';
+comment on column public.ownership_transfers.export_sold_through is
+  'The export''s "Sold Through", as written (0533). sold_through is worked out from the From party (0328).';
+comment on column public.ownership_transfers.sa_start_date is
+  'The export''s "StartDate(SA)": the sale''s warranty start as the export showed it (0533).';
 
 -- ------------------------------------------------------------------------
 -- 0044_sla_rules.sql
