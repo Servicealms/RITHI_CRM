@@ -258,6 +258,8 @@ export function OwnershipTransfer() {
     { key: 'reason', header: 'Reason', width: 160 },
     { key: 'document_url', header: 'Document', width: 110, render: (r) => (r.document_url ? <a href={safeUrl(r.document_url)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>open</a> : <span className="muted">—</span>) },
     { key: 'recorded_by_name', header: 'Recorded By', width: 150 },
+    // What a one-time correction changed (0547), blank where none did.
+    { key: 'correction_note', header: 'Correction Note', width: 320, render: (r) => (r.correction_note ? String(r.correction_note) : <span className="muted">—</span>) },
     ...(mayInstall ? [{ key: '_inst', header: 'Installation call', width: 170, sortable: false, wrap: false,
       render: (r: OT & Record<string, unknown>) => (
         <button className="btn btn-sm" disabled={raising !== null} onClick={(e) => { e.stopPropagation(); void raiseInstall(r); }}

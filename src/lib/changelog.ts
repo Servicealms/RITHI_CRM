@@ -20,6 +20,27 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.387',
+    date: '2026-12-10',
+    title: 'Party Master upload can add only the parties RITHI does not have',
+    changes: [
+      'Bulk Uploads → Party Master has a new tick box: "Only add parties not already in RITHI". With it ticked, a party whose name is already in RITHI is left exactly as it is, and only the new ones are added. Names are compared ignoring capitals and extra spaces, so "APOLLO  HOSPITAL" is not added beside "Apollo Hospital".',
+      'Before anything is written you are told how many rows are in the file, how many are already in RITHI, how many repeat a name earlier in the same file (added once), and how many will be added.',
+      'Left unticked, the upload works as before: it updates the parties it finds and adds the rest.',
+      'Fixed before release: with the transfer rule below, saving an ownership transfer was refused with "permission denied". A transfer now saves normally, and still takes its SA\'s warranty, even for someone who can record transfers but cannot open the sales register.',
+    ],
+  },
+  {
+    version: '0.10.386',
+    date: '2026-12-10',
+    title: 'A transfer with no new warranty date carries its own SA\'s warranty',
+    changes: [
+      'Ownership Transfer: when a transfer does not give a new warranty date — the Warranty Start Date is blank, or the same as its SA\'s — it now takes the warranty start, period, end and PM visits from the SA Number recorded on the transfer itself. Only a transfer with no SA Number falls back to the machine\'s latest sale. The machine\'s warranty is still numbered with the OT number.',
+      'A different Warranty Start Date still counts as a fresh warranty and is kept as entered.',
+      'Every existing transfer was checked once against this rule. A transfer that changed says so in the new "Correction Note" column of the Ownership Transfer register: the date, the SA and each value before → after.',
+    ],
+  },
+  {
     version: '0.10.385',
     date: '2026-12-10',
     title: 'The Product Database follows the latest sale, contract or transfer',
