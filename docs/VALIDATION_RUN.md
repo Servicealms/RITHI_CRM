@@ -4,9 +4,9 @@
 (`npm run validate -- "<psql args>"`). Each run REPLACES this file; the
 defect register in `src/lib/validation.ts` is what accumulates.
 
-- **Run at** 2026-12-10T18:23:00.569Z
-- **Took** 178s
-- **Commit** `61cea11` on `claude/jolly-bell-nq82yi`
+- **Run at** 2026-12-10T18:29:30.025Z
+- **Took** 179s
+- **Commit** `0a00ca9` on `claude/jolly-bell-nq82yi`
 - **Version** 0.10.385
 
 ## Result
@@ -29,18 +29,18 @@ stopped working produces a suite that runs clean.
 
 | | Result | |
 | --- | --- | --- |
-| `550 migrations applied to a fresh database` | ✅ pass |  |
+| `551 migrations applied to a fresh database` | ✅ pass |  |
 
 ## Automated checks
 
 | | Result | |
 | --- | --- | --- |
-| `check:bundles` | ✅ pass | no NEW object is split across modules (765 checked, 37 known and listed) |
+| `check:bundles` | ✅ pass | no NEW object is split across modules (767 checked, 37 known and listed) |
 | `check:columns` | ✅ pass | every column of all 39 registers exists |
 | `check:cover-party` | ✅ pass | all passed |
 | `check:dberror` | ✅ pass | all passed |
 | `check:ffr-pdf` | ✅ pass | all passed |
-| `check:generated` | ✅ pass | every generated bundle matches its migrations (166 checked) |
+| `check:generated` | ✅ pass | every generated bundle matches its migrations (167 checked) |
 | `check:kyc` | ✅ pass | all passed |
 | `check:machine` | ✅ pass | all passed |
 | `check:mapping` | ✅ pass | all passed |
@@ -52,9 +52,9 @@ stopped working produces a suite that runs clean.
 | `check:replay` | ✅ pass | every bundle (32) replays with no change to the schema |
 | `check:reportcrop` | ✅ pass | all passed |
 | `check:reports` | ✅ pass | all passed |
-| `check:safe-updates` | ✅ pass | no WHERE-less update or delete in any of the 460 functions |
+| `check:safe-updates` | ✅ pass | no WHERE-less update or delete in any of the 462 functions |
 | `check:scheduled-export` | ✅ pass | all passed |
-| `check:status` | ✅ pass | every one of the 442 _status.sql rows reads yes on a fully-applied database (1 skipped) |
+| `check:status` | ✅ pass | every one of the 443 _status.sql rows reads yes on a fully-applied database (1 skipped) |
 | `check:ui` | ✅ pass | all passed |
 | `check:uploads` | ✅ pass | all passed |
 | `check:upserts` | ✅ pass | every upsert target is inferable, and its table accepts the update |
