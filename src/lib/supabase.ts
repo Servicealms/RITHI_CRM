@@ -5639,6 +5639,8 @@ export interface OwnershipTransfer {
   invoice_no?: string; invoice_date?: string | null;
   /** Files kept with the transfer (0391), the Party Master KYC records' shape. */
   attachments?: { name: string; url: string; at?: string; by?: string }[];
+  /** What a one-time correction changed, when and why (0547). */
+  correction_note?: string;
 }
 export async function listOwnershipTransfers(serial = ''): Promise<OwnershipTransfer[]> {
   const c = getSupabase(); if (!c) return [];

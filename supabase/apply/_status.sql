@@ -2731,7 +2731,12 @@ with checks(sort_order, bundle, provides, present) as (
         and to_regprocedure('public.product_correction_note_from_log(uuid,text)') is not null),
     (445, 'A correction note on each corrected machine, shown in the Product Database', 'products.correction_note and the Product Database view''s last column (0546): what a one-time correction changed, when, before -> after, and the record that decided it (the user 2026-12-10: "Retain the Details of Correction in one Column so that i can check in the UI"). NO means the Correction Note column is missing or blank on screen. Restore: product_database_2.sql (0546)',
         exists (select 1 from information_schema.columns
-                 where table_schema = 'public' and table_name = 'product_database' and column_name = 'correction_note'))
+                 where table_schema = 'public' and table_name = 'product_database' and column_name = 'correction_note')),
+    (446, 'A transfer with no new warranty date carries its own SA''s warranty', 'ownership_transfer_sa() and the transfer triggers (0547): a transfer whose Warranty Start Date is blank or equal to its SA''s takes that SA''s start, period, end and PM visits -- its own SA Number first, else the latest sale -- still numbered with the OT number; changed transfers carry a Correction Note (the user 2026-12-10: "Use the Same details from its SA Number"). NO means transfers still copy the latest sale and only when blank. Restore: sales_contracts.sql (0547)',
+        to_regprocedure('public.ownership_transfer_sa(text,text,text)') is not null
+        and coalesce((select position('ownership_transfer_sa' in prosrc) > 0 from pg_proc
+                   where oid = to_regprocedure('public.ownership_transfer_warranty()')), false)
+        and exists (select 1 from public.one_time_fixes_done where name = '0547_transfer_takes_its_sa'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

@@ -23,6 +23,12 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.386 — Transfer with no new warranty date = its own SA's warranty (2026-12-10)
+- The user: "in the Ownership Transfer - Where it doesnt get a new Warranty Date - Use the Same details from its SA Number". Chosen: keep OT number; not new = start blank OR equal to its SA's start; SA = transfer.sa_number, else latest sale.
+- 0547 (sales_contracts): ownership_transfer_sa(item, serial, sa) (own SA's line for the machine, else that SA's entry; else latest sale, 0531 order). carries_warranty: blank/equal start -> SA start, months, PM visits (SA's overwrite typed), sa_number filled. ownership_transfer_warranty (0383): same, plus END = SA's recorded end when start+months match the SA. Fresh (different start) untouched. Warranty number on PD/3.0 still OT (0383/0533 unchanged).
+- Once: candidate transfers re-saved one by one (refused rows skipped + counted); ownership_transfers.correction_note '<date> warranty taken from SA.. (no new warranty date): Warranty Start a -> b; Period..; Warranty End..; PM Visits..; SA Number..'. UI: Ownership Transfer register 'Correction Note' column. _status row 446; test transfer_takes_its_sa_test.
+- Write up: HOW_TO_USE Ownership Transfer (fresh warranty tick), COVER_REQUIREMENTS transfer warranty rule.
+
 ## v0.10.385 — Product Database owner = latest sale, contract or transfer (2026-12-10)
 - The user: "apply this to Product Database and Fix it"; chose "Owner from latest record" + "Warranty start from solved call", "Fix all now, logged + undo".
 - 0544 (sales_contracts): machine_current_party() adds contract lines (party: line's else entry's; dated entry_at line/entry, else created_at); latest wins; tie: transfer > contract > sale (3.0's rank). Never installations. machine_owner_details(): contract owner -> Party Master details, decided_by 'Contract MC..'. All callers (products trigger 0457, upsert_product_from_sale, transfers) follow. _status row 443.

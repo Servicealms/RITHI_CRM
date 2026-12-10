@@ -1535,7 +1535,10 @@ const MODULES = {
             // The owner is the latest warranty sale, contract or transfer (the
             // user, 2026-12-10); redefines 0240's machine_current_party and
             // 0457's machine_owner_details.
-            '0544_product_database_owner_as_3.sql'],
+            '0544_product_database_owner_as_3.sql',
+            // A transfer with no new warranty date carries its own SA's warranty,
+            // noted (the user, 2026-12-10); redefines 0531's and 0383's triggers.
+            '0547_transfer_takes_its_sa.sql'],
   },
   stock_transfer: {
     title: 'Stock Transfer',

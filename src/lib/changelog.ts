@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.386',
+    date: '2026-12-10',
+    title: 'A transfer with no new warranty date carries its own SA\'s warranty',
+    changes: [
+      'Ownership Transfer: when a transfer does not give a new warranty date — the Warranty Start Date is blank, or the same as its SA\'s — it now takes the warranty start, period, end and PM visits from the SA Number recorded on the transfer itself. Only a transfer with no SA Number falls back to the machine\'s latest sale. The machine\'s warranty is still numbered with the OT number.',
+      'A different Warranty Start Date still counts as a fresh warranty and is kept as entered.',
+      'Every existing transfer was checked once against this rule. A transfer that changed says so in the new "Correction Note" column of the Ownership Transfer register: the date, the SA and each value before → after.',
+    ],
+  },
+  {
     version: '0.10.385',
     date: '2026-12-10',
     title: 'The Product Database follows the latest sale, contract or transfer',
