@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DataTable, type Column } from '../components/table/DataTable';
-import { FacetChips, SearchBox, Toolbar } from '../components/ui/ui';
+import { Drawer, FacetChips, SearchBox, Toolbar } from '../components/ui/ui';
+import { MachineSideBySide } from './MachineSideBySide';
 import { csvExport } from '../lib/format';
 import { formatDay, todayLocal } from '../lib/dates';
 import { listProductDatabaseCompare, takeProductDatabaseFromV3, undoProductDatabaseTake } from '../lib/supabase';
@@ -58,6 +59,7 @@ export function ProductDatabaseCompare({ onOpen }: { onOpen?: (product: string, 
   const [q, setQ] = useState('');
   const [pick, setPick] = useState('');
   const { can } = useAuth();
+  const [sideRow, setSideRow] = useState<Row | null>(null);
   const [fixing, setFixing] = useState<string | null>(null);
   const [lastFix, setLastFix] = useState<{ batch: string; label: string; updated: number; blank: number } | null>(null);
   const [fixMsg, setFixMsg] = useState<string | null>(null);
@@ -240,7 +242,7 @@ export function ProductDatabaseCompare({ onOpen }: { onOpen?: (product: string, 
         key={shownFields.map((f) => f.key).join('|')}
         columns={columns} rows={visible} getRowId={(r) => r.id}
         emptyText={busy ? 'Comparing…' : err ? '' : 'No mismatch: the two agree on every machine both list.'}
-        onRowClick={onOpen ? (r) => onOpen(String(r.product_name ?? ''), String(r.serial_number ?? '')) : undefined}
+        onRowClick={(r) => setSideRow(r)}
         toolbar={(
           <button className="btn btn-ghost btn-sm" onClick={() => csvExport(
             `product-database-vs-3-${todayLocal()}.csv`, exportCols,
@@ -249,6 +251,23 @@ export function ProductDatabaseCompare({ onOpen }: { onOpen?: (product: string, 
             ⭳ Export CSV
           </button>
         )} />
+      {/* One machine, the two databases side by side (the user, 2026-12-10). */}
+      <Drawer open={!!sideRow} onClose={() => setSideRow(null)} width={1100} storeKey="pd-compare-side"
+        title={sideRow ? `${String(sideRow.product_name ?? '')} · ${String(sideRow.serial_number ?? '')}` : ''}>
+        {sideRow && (
+          <>
+            {onOpen && sideRow.in_pd3 === true && (
+              <div style={{ marginBottom: 10 }}>
+                <button className="btn btn-ghost btn-sm"
+                  onClick={() => { const r = sideRow; setSideRow(null); onOpen(String(r.product_name ?? ''), String(r.serial_number ?? '')); }}>
+                  Open this machine in Product Database 3.0
+                </button>
+              </div>
+            )}
+            <MachineSideBySide row={sideRow} />
+          </>
+        )}
+      </Drawer>
     </div>
   );
 }

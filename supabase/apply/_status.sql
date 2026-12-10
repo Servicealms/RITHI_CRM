@@ -2708,7 +2708,11 @@ with checks(sort_order, bundle, provides, present) as (
         and coalesce((select position('product_from_additional_entry' in prosrc) > 0 from pg_proc
                        where oid = to_regprocedure('public.product_additional_entry_apply()')), false)
         and not has_function_privilege('anon', 'public.product_from_additional_entry(bigint)', 'execute')
-        and not has_function_privilege('authenticated', 'public.product_from_additional_entry(bigint)', 'execute'))
+        and not has_function_privilege('authenticated', 'public.product_from_additional_entry(bigint)', 'execute')),
+    (440, 'Every record of one machine, oldest first', 'product_machine_records(product, serial) (0541): the warranty sale lines, contracts, ownership transfers, additional entries and solved installations of one machine, dated as 3.0 dates them, read as the caller; the Compare tab''s side-by-side drawer lists them (the user 2026-12-10: "arrange them in Chronological order"). NO means that drawer fails to load its records. Restore: product_database_3.sql (0541)',
+        to_regprocedure('public.product_machine_records(text,text)') is not null
+        and not has_function_privilege('anon', 'public.product_machine_records(text,text)', 'execute')
+        and has_function_privilege('authenticated', 'public.product_machine_records(text,text)', 'execute'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

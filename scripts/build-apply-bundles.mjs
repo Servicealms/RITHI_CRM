@@ -1747,7 +1747,8 @@ const MODULES = {
             '0533_product_database_3_old_installations.sql',
             '0537_product_database_3_stored.sql',
             '0538_product_database_compare.sql',
-            '0539_product_database_take_from_v3.sql'],
+            '0539_product_database_take_from_v3.sql',
+            '0541_machine_records.sql'],
   },
   feedback_checks: {
     title: 'Feedback Without a Report',
