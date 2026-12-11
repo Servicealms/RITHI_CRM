@@ -20,6 +20,24 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.390',
+    date: '2026-12-11',
+    title: 'SO-2612-0066: KY641700 issued as refurbished RKY641700',
+    changes: [
+      'Stock Out SO-2612-0066: the KY641700 line now reads RKY641700, with the RKY641700 description from the Part Master, and is marked Refurb, as if Stores had ticked Refurb when dispatching it.',
+      'The engineer\'s hand stock moves with it: one RKY641700 instead of one KY641700. The spare request (OR-2611-0353) still shows KY641700, because a request records what was asked for and the Stock Out records what was sent. The other two lines on the Stock Out are unchanged.',
+    ],
+  },
+  {
+    version: '0.10.389',
+    date: '2026-12-11',
+    title: 'Product Database 3.0 shows the OT number for a transferred machine',
+    changes: [
+      'Product Database 3.0: when a machine\'s owner comes from an ownership transfer, its Warranty Number is now that transfer\'s OT number, not the SA number. This matches how the Product Database already numbers a transferred machine.',
+      'The warranty dates and PM visits are unchanged: they still come from the record named in "Warranty from (record)". A transfer recorded without an OT number keeps the SA number rather than showing a blank.',
+    ],
+  },
+  {
     version: '0.10.388',
     date: '2026-12-10',
     title: 'Owner differences from model/serial spelling marked "needs manual check"',
