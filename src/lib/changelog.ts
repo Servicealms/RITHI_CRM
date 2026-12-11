@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.390',
+    date: '2026-12-11',
+    title: 'SO-2612-0066: KY641700 issued as refurbished RKY641700',
+    changes: [
+      'Stock Out SO-2612-0066: the KY641700 line now reads RKY641700, with the RKY641700 description from the Part Master, and is marked Refurb, as if Stores had ticked Refurb when dispatching it.',
+      'The engineer\'s hand stock moves with it: one RKY641700 instead of one KY641700. The spare request (OR-2611-0353) still shows KY641700, because a request records what was asked for and the Stock Out records what was sent. The other two lines on the Stock Out are unchanged.',
+    ],
+  },
+  {
     version: '0.10.389',
     date: '2026-12-11',
     title: 'Product Database 3.0 shows the OT number for a transferred machine',

@@ -23,6 +23,12 @@ hide boxes) are already documented.
 - Where it must be written: handbook section, FRS to add/amend, module guide, etc.
 -->
 
+## v0.10.390 — SO-2612-0066 KY641700 -> RKY641700 refurb (2026-12-11)
+- The user: "so-2612-0066 - KY641700 - Change it to RKY641700 and fetch the Part Description as per RKY641700 - Mark it as Refurb".
+- 0550 (handstock, one-time data fix): spare_dispatch_lines 2866 (SO-2612-0066, OR-2611-0353, request line 11348, qty 1) part := 'RKY641700|' || Part Master description, refurbished := true. Request line unchanged (0064 rule). Matched on id + content; skips with a notice if RKY641700 is missing from the Part Master or Audit Mode is on. Live before: engineer KY641700 1 (this line), RKY641700 0. Probe _so_2612_0066_ky641700.sql; test so_2612_0066_rky641700_test.
+- Found: engineer_stock_available() matches the whole part TEXT ("CODE|Description"), so a bare code reads 0 -- use handstock_balance by part_code.
+- Write up: nothing beyond the changelog (one-off data fix).
+
 ## v0.10.389 — 3.0: owner from a transfer -> Warranty Number = OT number (2026-12-11)
 - The user: "In Product Database 3.0 - change logic to Show the OT Number if the owner is from OT and not the SA number".
 - 0549 (product_database_3): pd3_compute() = 0537 text + owner_ev carries ot_number (transfer arm: reference_no); warranty_number = coalesce(case when owner rnk = 3 then nullif(btrim(ot_number),'') end, warranty record's num). Dates/months/PM/warranty_from unchanged (warranty record). Blank OT -> warranty record's number. pd3_rebuild_all() once. _status row 448; test pd3_ot_number_test.

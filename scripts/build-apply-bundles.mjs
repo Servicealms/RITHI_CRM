@@ -1357,6 +1357,9 @@ const MODULES = {
             // A one-time data fix (0448): the test request OR-2610-0356 and its
             // stock out SO-2610-0135 deleted at the user's request; images kept.
             '0448_delete_test_or_2610_0356.sql',
+            // A one-time data fix (0550): SO-2612-0066's KY641700 line issued as
+            // its refurbished RKY641700, at the user's request.
+            '0550_so_2612_0066_rky641700_refurb.sql',
             // Hand stock reconciliation (0468): a physical count per engineer +
             // part; movements entered before it stop counting. Wraps 0413's
             // view and 0102's balance, redefines 0310's rename_part_records and
