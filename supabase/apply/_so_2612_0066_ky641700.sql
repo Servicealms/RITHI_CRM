@@ -37,7 +37,11 @@ select row, what, val from (
   union all select 32, '...of which on this request''s call', (select count(*)::text from public.spare_consumption c, k where c.engineer = k.engineer and c.ucn = k.ucn and upper(public.part_code(c.part)) = 'KY641700')
   union all select 33, 'consumption by that engineer: RKY641700 rows (qty)',
          (select count(*) || ' (' || coalesce(sum(qty), 0) || ')' from public.spare_consumption c, e where c.engineer = e.engineer and upper(public.part_code(c.part)) = 'RKY641700')
-  union all select 34, 'hand stock now: KY641700', (select string_agg(public.engineer_stock_available(engineer, 'KY641700')::text, ',') from e)
-  union all select 35, 'hand stock now: RKY641700', (select string_agg(public.engineer_stock_available(engineer, 'RKY641700')::text, ',') from e)
+  -- by CODE: engineer_stock_available() matches the whole part text, so a
+  -- bare code reads 0 whatever is held (this probe's first run did exactly that)
+  union all select 34, 'hand stock now (by code): KY641700', (select coalesce(string_agg(b.on_hand::text, ','), 'no row') from public.handstock_balance b, e where b.engineer_key = public.handstock_key(e.engineer) and upper(b.part_code) = 'KY641700')
+  union all select 35, 'hand stock now (by code): RKY641700', (select coalesce(string_agg(b.on_hand::text, ','), 'no row') from public.handstock_balance b, e where b.engineer_key = public.handstock_key(e.engineer) and upper(b.part_code) = 'RKY641700')
+  union all select 36, '...KY641700: stock out / consumed / transfers in / out / returned', (select string_agg(b.stock_out || ' / ' || b.consumed || ' / ' || b.transferred_in || ' / ' || b.transferred_out || ' / ' || b.returned, ',') from public.handstock_balance b, e where b.engineer_key = public.handstock_key(e.engineer) and upper(b.part_code) = 'KY641700')
+  union all select 37, '...RKY641700: stock out / consumed / transfers in / out / returned', (select string_agg(b.stock_out || ' / ' || b.consumed || ' / ' || b.transferred_in || ' / ' || b.transferred_out || ' / ' || b.returned, ',') from public.handstock_balance b, e where b.engineer_key = public.handstock_key(e.engineer) and upper(b.part_code) = 'RKY641700')
   union all select 40, 'Audit Mode on', coalesce(public.audit_mode(), false)::text
 ) x order by row;
