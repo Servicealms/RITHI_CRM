@@ -2739,7 +2739,10 @@ with checks(sort_order, bundle, provides, present) as (
         and exists (select 1 from public.one_time_fixes_done where name = '0547_transfer_takes_its_sa')),
     (447, 'Owner mismatches from intentional model/serial punctuation are noted for manual check', 'One-time (0548): every machine whose Product Database owner differs from 3.0 only because a sale, contract or transfer writes its model or serial with different punctuation gets "needs manual check" in its Correction Note, naming 3.0''s owner and record; the owner is not changed (the user 2026-12-10: "those punctuations are intentional.. will reconcile manually.. add a note needs manual check"). NO means the note was never written. Restore: product_database_3.sql (0548)',
         to_regclass('public.one_time_fixes_done') is not null
-        and exists (select 1 from public.one_time_fixes_done where name = '0548_owner_needs_manual_check'))
+        and exists (select 1 from public.one_time_fixes_done where name = '0548_owner_needs_manual_check')),
+    (448, 'Product Database 3.0 shows the OT number when the owner is from a transfer', 'pd3_compute() (0549): where the owner is from an ownership transfer, the Warranty Number is that transfer''s OT number, not the SA number of the record that decided the warranty dates (the user 2026-12-11: "Show the OT Number if the owner is from OT and not the SA number"). NO means 3.0 still shows the SA number on transferred machines. Restore: product_database_3.sql (0549)',
+        coalesce((select position('ot_number' in prosrc) > 0 from pg_proc
+                   where oid = to_regprocedure('public.pd3_compute(text[])')), false))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

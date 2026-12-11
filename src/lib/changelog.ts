@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.389',
+    date: '2026-12-11',
+    title: 'Product Database 3.0 shows the OT number for a transferred machine',
+    changes: [
+      'Product Database 3.0: when a machine\'s owner comes from an ownership transfer, its Warranty Number is now that transfer\'s OT number, not the SA number. This matches how the Product Database already numbers a transferred machine.',
+      'The warranty dates and PM visits are unchanged: they still come from the record named in "Warranty from (record)". A transfer recorded without an OT number keeps the SA number rather than showing a blank.',
+    ],
+  },
+  {
     version: '0.10.388',
     date: '2026-12-10',
     title: 'Owner differences from model/serial spelling marked "needs manual check"',

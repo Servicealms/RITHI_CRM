@@ -1765,7 +1765,8 @@ const MODULES = {
             '0543_party_not_from_installations.sql',
             // Every machine given its owner by 0544's rule, once, logged (0545).
             '0545_product_database_owner_fix_all.sql',
-            '0548_owner_needs_manual_check.sql'],
+            '0548_owner_needs_manual_check.sql',
+            '0549_pd3_ot_number_when_owner_is_transfer.sql'],
   },
   feedback_checks: {
     title: 'Feedback Without a Report',
