@@ -3,17 +3,18 @@ import { PageHeader, SectionCard } from '../components/ui/ui';
 import { DriveReportLinks } from './DriveReportLinks';
 import { SelectPicker } from '../components/ui/SelectPicker';
 import { useAuth } from '../lib/auth';
-import { parseCSV } from '../lib/dataImport';
+import { parseCSV } from '../lib/csv';
 import { uploadRows, existingValues, prepareUpload, countTable, listMasterLists, supabaseConfigured, type MasterList } from '../lib/supabase';
 import { UPLOADS, masterUpload, shapeUpload, planAddOnly, uploadGroups, askedFields, missingAsk, withAsked, type UploadDef, type ShapeResult } from '../lib/uploads';
 import { formatDayTime } from '../lib/dates';
+import { finishCoverImport } from '../lib/cover';
 import './fieldcalls.css';
 
 // ===========================================================================
 // BULK UPLOADS — one uploader per register.
 //
-// Data Import guesses the target from a file's headers. For a cutover that is
-// the wrong shape: a Call Type sheet and a Pending Reason sheet are BOTH
+// The retired Data Import panel guessed the target from a file's headers. For a
+// cutover that is the wrong shape: a Call Type sheet and a Pending Reason sheet are BOTH
 // `masters` and no header distinguishes them, so guessing puts every value in
 // one list. Here you pick the register, and the register stamps what the file
 // cannot say — the list name, the call type.
@@ -136,9 +137,25 @@ export function Register({ def, count, onDone }: { def: UploadDef; count: number
       addNote ? { ignoreDuplicates: true } : undefined);
     setBusy('');
     if (!res.ok) { setMsg({ tone: 'error', text: `${res.error} (${res.written} written before it stopped.)` }); onDone(); return; }
-    setMsg({ tone: 'ok', text: `${res.written} rows ${addNote ? 'added' : 'written'} to ${def.label}.${addNote ? ` ${addNote}` : ''}${batch ? ` Upload batch ${batch}.` : ''}${note ? ` ${note}` : ''}` });
+    const done = `${res.written} rows ${addNote ? 'added' : 'written'} to ${def.label}.${addNote ? ` ${addNote}` : ''}${batch ? ` Upload batch ${batch}.` : ''}${note ? ` ${note}` : ''}`;
+    setMsg({ tone: 'ok', text: done });
     setPending(null);
+    if (def.after === 'normalise-cover') await normalise(done);
     onDone();
+  };
+
+  // UploadDef.after -- the step the retired Data Import panel ran after the
+  // four cover exports: values an item merely repeats from its entry go back to
+  // following the entry, and every machine's cover is refreshed. Idempotent, so
+  // it is also offered as a button of its own.
+  const normalise = async (before = '') => {
+    setBusy('Normalising cover…');
+    try {
+      const r = await finishCoverImport();
+      setMsg({ tone: 'ok', text: `${before ? `${before} ` : ''}Cover normalised: ${r.unpinned} item rows that repeated their entry now follow it, and cover was refreshed on ${r.machines} machines.` });
+    } catch (e) {
+      setMsg({ tone: 'error', text: `${before ? `${before} But n` : 'N'}ormalising the cover failed: ${e instanceof Error ? e.message : String(e)}. Run “Normalise cover” on this row again.` });
+    } finally { setBusy(''); }
   };
 
   const s = pending?.shaped;
@@ -166,6 +183,13 @@ export function Register({ def, count, onDone }: { def: UploadDef; count: number
               ⤵ Upload {s.rows.length}
             </button>
           </>
+        )}
+        {def.after === 'normalise-cover' && (
+          <button className="btn btn-sm" disabled={!!busy}
+            title="Fold values an item repeats from its entry back into inheritance, and refresh every machine's cover. Safe to run again."
+            onClick={() => void normalise()}>
+            Normalise cover
+          </button>
         )}
         {busy && <span className="muted">{busy}</span>}
       </div>

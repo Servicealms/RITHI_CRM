@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // INDIVIDUAL REGISTER UPLOADS.
 //
-// Data Import guesses which table a file belongs to from its headers. That is
+// The retired Data Import panel guessed a file's table from its headers. That is
 // fine for a handful of files and wrong for a cutover: a Call Type sheet and a
 // Pending Reason sheet are BOTH `masters`, and no header tells them apart — the
 // list name is not in the file, it is in the operator's head. Guessing there
@@ -16,6 +16,7 @@
 // ---------------------------------------------------------------------------
 
 import { shapeCoverRows, type CoverTable } from './coverImport';
+import { shapeDirectoryRows } from './directoryImport';
 import { coverCode } from './fieldcall';
 import { approvalWord } from './spareflow';
 import { toIsoDate, toIsoTimestamp, parseAnyDate, isMonthFirst, type DateOpts } from './dates';
@@ -244,6 +245,12 @@ export interface UploadDef {
    *  sorts the header values a child repeats from the ones it overrides.
    *  Re-declaring that as columns would have been a worse copy of it. */
   shape?: (raw: Record<string, unknown>[]) => Record<string, unknown>[];
+  /** A step run AFTER a successful write, and offered as its own button.
+   *  `normalise-cover` folds the values the four AppSheet cover exports copy
+   *  down from their entry back into inheritance, and refreshes the machines'
+   *  cover (finishCoverImport) -- what the retired Data Import panel did after
+   *  loading them (the user, 2026-12-19: "Move both to Bulk Uploads"). */
+  after?: 'normalise-cover';
   note?: string;
 }
 
@@ -1584,6 +1591,13 @@ export const UPLOADS: UploadDef[] = [
       DATE('review3_at', 'date of review 3', 'review 3 date'), TEXT('review3_by', 'review 3 by'),
     ] },
 
+  // ---- the User Master, from the retired Data Import panel (2026-12-19)
+  { key: 'user_directory', label: 'User Master (directory)', group: 'Masters', table: 'user_directory',
+    addOnly: { column: 'name', label: 'people' },
+    note: 'The User Master sheet as exported (User Name, Email ID, RM, RGM, Designation, Region, Validity …) or the clean file (name, email, reporting_manager …). A heading with no column of its own is kept in `extra`; a row with no name is not a person and is left out. The directory has no natural key, so tick “Only add people not already in RITHI” to add the new names and leave everyone else as they are — unticked, every row is added again. Correcting one person is done on User Master.',
+    shape: (raw) => shapeDirectoryRows(raw),
+    cols: [] },
+
   // ---- registers with their own screens
   { key: 'parties', label: 'Party Master', group: 'Masters', table: 'parties', extraInto: 'extra',
     conflict: 'name_key', conflictFrom: ['party_name'],
@@ -1926,20 +1940,20 @@ export const UPLOADS: UploadDef[] = [
     ] },
 
   // ---- cover
-  { key: 'sale_entries', label: 'Sale Entry', group: 'Cover', table: 'sale_entries', conflict: 'sa_number',
+  { key: 'sale_entries', after: 'normalise-cover', label: 'Sale Entry', group: 'Cover', table: 'sale_entries', conflict: 'sa_number',
     note: 'The AppSheet export loads as exported — every column into the table\u2019s own column where there is one, and into `extra` otherwise. Any order works: a machine whose entry has not been loaded yet gets a stub entry, which the entry file then fills in.',
     shape: (raw) => shapeCoverRows('sale_entries' as CoverTable, raw as Record<string, string>[]),
     cols: [] },
-  { key: 'sale_items', label: 'Sale Details', group: 'Cover', table: 'sale_items', conflict: 'uid',
+  { key: 'sale_items', after: 'normalise-cover', label: 'Sale Details', group: 'Cover', table: 'sale_items', conflict: 'uid',
     requires: 'Sale Entry',
     note: 'The AppSheet export loads as exported — every column into the table\u2019s own column where there is one, and into `extra` otherwise. Any order works: a machine whose entry has not been loaded yet gets a stub entry, which the entry file then fills in.',
     shape: (raw) => shapeCoverRows('sale_items' as CoverTable, raw as Record<string, string>[]),
     cols: [] },
-  { key: 'contract_entries', label: 'Contract Entry', group: 'Cover', table: 'contract_entries', conflict: 'mc_number',
+  { key: 'contract_entries', after: 'normalise-cover', label: 'Contract Entry', group: 'Cover', table: 'contract_entries', conflict: 'mc_number',
     note: 'The AppSheet export loads as exported — every column into the table\u2019s own column where there is one, and into `extra` otherwise. Any order works: a machine whose entry has not been loaded yet gets a stub entry, which the entry file then fills in.',
     shape: (raw) => shapeCoverRows('contract_entries' as CoverTable, raw as Record<string, string>[]),
     cols: [] },
-  { key: 'contract_items', label: 'Contract Details', group: 'Cover', table: 'contract_items', conflict: 'uid',
+  { key: 'contract_items', after: 'normalise-cover', label: 'Contract Details', group: 'Cover', table: 'contract_items', conflict: 'uid',
     requires: 'Contract Entry',
     note: 'The AppSheet export loads as exported — every column into the table\u2019s own column where there is one, and into `extra` otherwise. Any order works: a machine whose entry has not been loaded yet gets a stub entry, which the entry file then fills in.',
     shape: (raw) => shapeCoverRows('contract_items' as CoverTable, raw as Record<string, string>[]),

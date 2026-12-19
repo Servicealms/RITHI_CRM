@@ -359,3 +359,17 @@
 .cohort-table .cohort-freeze { position: sticky; left: 0; background: var(--surface); z-index: 1; box-shadow: 1px 0 0 var(--border); }
 .cohort-table thead .cohort-freeze { z-index: 3; }
 .cohort-table .cohort-roll { font-weight: 700; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+
+/* Admin Config: the pages down the left, their cards under the open one. */
+.admin-config-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: start; }
+.admin-config-nav { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 2px;
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px; background: var(--surface); }
+.admin-config-nav-item, .admin-config-nav-part { display: block; width: 100%; text-align: left; border: 0;
+  background: none; color: var(--text-muted, var(--text)); cursor: pointer; border-radius: 6px; font: inherit; }
+.admin-config-nav-item { padding: 6px 8px; font-size: 13px; font-weight: 600; }
+.admin-config-nav-part { padding: 3px 8px 3px 28px; font-size: 12px; }
+.admin-config-nav-item:hover, .admin-config-nav-part:hover { background: var(--surface-alt); color: var(--text); }
+.admin-config-nav-item.is-active { background: var(--text); color: var(--surface); }
+.admin-config-part { scroll-margin-top: 8px; }
+.admin-config-part + .admin-config-part { margin-top: 16px; }
+@media (max-width: 760px) { .admin-config-layout { grid-template-columns: 1fr; } .admin-config-nav { position: static; } }
