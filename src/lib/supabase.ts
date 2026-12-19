@@ -319,6 +319,23 @@ export async function listCalls(callType = '', limit = 20000, openOnly = false):
   return out;
 }
 
+/** THE RECENT CALLS, AND EVERY OPEN CALL HOWEVER OLD (the user, 2026-12-19:
+ *  "In Installation Call Register, Field Call Register, Show all Open Calls
+ *  even if they dont belong to the Current Year"). The register opens on the
+ *  `limit` most recent calls; an open call older than that used to be missing
+ *  until Load more, a search or Open only found it. When the recent set is
+ *  capped, the open calls beyond it are read as well and appended, so the
+ *  list is: the recent calls, then the older OPEN ones. Older closed calls are
+ *  still Load more's. The 2025 DCCR import stays out (HISTORICAL_MARK). */
+export async function listCallsWithAllOpen(callType = '', limit = 20000): Promise<{ rows: Record<string, unknown>[]; olderOpen: number }> {
+  const recent = await listCalls(callType, limit, false);
+  if (recent.length < limit) return { rows: recent, olderOpen: 0 };
+  const seen = new Set(recent.map((r) => String(r.ucn ?? '')));
+  const open = await listCalls(callType, 100000, true);
+  const older = open.filter((r) => !seen.has(String(r.ucn ?? '')));
+  return { rows: [...recent, ...older], olderOpen: older.length };
+}
+
 // Server-side register search. Field-specific terms AND together (each an
 // ilike on its column); the global term ORs across the common columns. RLS
 // already scopes the result to what the user may see.
@@ -3892,6 +3909,27 @@ export async function setPmHideRule(key: PmHideRuleKey, on: boolean): Promise<{ 
   // nothing written, and that must not read as saved (finding 48).
   const { data, error } = await must().from('app_settings')
     .upsert([{ key, value: on ? 'on' : 'off', updated_at: new Date().toISOString() }], { onConflict: 'key' })
+    .select('key');
+  if (error) return { ok: false, error: errMsg(error) };
+  return (data ?? []).length ? { ok: true } : { ok: false, error: 'Nothing was saved -- changing this needs the Admin config permission.' };
+}
+
+/** BOOKING A SPARE BEYOND THE HAND STOCK (0551, the user, 2026-12-19): an
+ *  Admin Config switch. ON -- the 0401 behaviour, and what a project that has
+ *  never set it reads -- books the line and tells the Spare Coordinator; OFF
+ *  restricts a visit to what the engineer holds, and the database refuses the
+ *  rest (consumption_reconcile_guard). */
+export const CONSUMPTION_BEYOND_HANDSTOCK_KEY = 'consumption.allow_beyond_handstock';
+export async function getConsumptionBeyondHandstock(): Promise<boolean> {
+  const { data, error } = await must().from('app_settings').select('value')
+    .eq('key', CONSUMPTION_BEYOND_HANDSTOCK_KEY).maybeSingle();
+  if (error) throw new Error(errMsg(error));
+  return String((data as { value?: string } | null)?.value ?? 'on').trim().toLowerCase() !== 'off';
+}
+export async function setConsumptionBeyondHandstock(on: boolean): Promise<{ ok: boolean; error?: string }> {
+  // ASKS FOR THE ROW BACK (finding 48): a refused write must not read as saved.
+  const { data, error } = await must().from('app_settings')
+    .upsert([{ key: CONSUMPTION_BEYOND_HANDSTOCK_KEY, value: on ? 'on' : 'off', updated_at: new Date().toISOString() }], { onConflict: 'key' })
     .select('key');
   if (error) return { ok: false, error: errMsg(error) };
   return (data ?? []).length ? { ok: true } : { ok: false, error: 'Nothing was saved -- changing this needs the Admin config permission.' };

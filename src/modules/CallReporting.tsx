@@ -3,7 +3,7 @@ import { isMissingTable } from '../lib/dberror';
 import { useEffect, useMemo, useState } from 'react';
 import { SelectPicker } from '../components/ui/SelectPicker';
 import { Drawer } from '../components/ui/ui';
-import { reportsByCall, saveReport, updateCall, addConsumptionRows, addFeedback, sbListPartyItems, handstockForEngineer, supabaseConfigured, sbWarrantyPreview, type WarrantyPreview } from '../lib/supabase';
+import { reportsByCall, saveReport, updateCall, addConsumptionRows, addFeedback, sbListPartyItems, handstockForEngineer, getConsumptionBeyondHandstock, supabaseConfigured, sbWarrantyPreview, type WarrantyPreview } from '../lib/supabase';
 import { num, stockOptionLabel, type HandstockBalance } from '../lib/handstock';
 import { useLabourParts } from '../lib/useLabourParts';
 import { LABOUR_QTY, labourOptionLabel } from '../lib/labour';
@@ -419,6 +419,18 @@ export function CallReportDrawer({
   // no stock — they are tracked on the consumption, not held.
   const labour = useLabourParts(open);
   const labourOptions = labour.parts.map((p) => ({ value: p.part, label: labourOptionLabel(p) }));
+  // MAY A SPARE BE BOOKED BEYOND THE HAND STOCK? (0551, an Admin Config switch,
+  // the user 2026-12-19). ON -- what a project that never set it reads -- is
+  // 0401: booked, warned, the coordinator told. OFF limits the visit to what is
+  // in hand; the database refuses the rest, so an unread setting stays ON here
+  // rather than refusing what the database would accept.
+  const [allowBeyond, setAllowBeyond] = useState(true);
+  useEffect(() => {
+    if (!open || !supabaseConfigured()) return;
+    let alive = true;
+    getConsumptionBeyondHandstock().then((v) => { if (alive) setAllowBeyond(v); }).catch(() => { /* unread: the database decides */ });
+    return () => { alive = false; };
+  }, [open]);
 
   // Reports are a HISTORY (one row per visit). Each Visit Entry starts a fresh
   // visit; prior visits are context (and the last manual report).
@@ -541,7 +553,9 @@ export function CallReportDrawer({
   const callProduct = String(spareCall?.productName ?? spareCall?.['product_name'] ?? '').trim();
   const fitsCall = spareParts.fits(callProduct);
   const stockNarrowed = !!callProduct && !showAllStock;
-  const stockShown = stockNarrowed ? stock.filter((r) => fitsCall(r.part, r.part_code)) : stock;
+  // Switched OFF (0551), a part with nothing left in hand is not offered at all.
+  const stockHeld = allowBeyond ? stock : stock.filter((r) => num(r.on_hand) > 0);
+  const stockShown = stockNarrowed ? stockHeld.filter((r) => fitsCall(r.part, r.part_code)) : stockHeld;
   const stockAccessories = callProduct ? spareParts.accessories(callProduct) : [];
 
   // What is left of a spare once the lines already added to this visit are
@@ -564,11 +578,19 @@ export function CallReportDrawer({
     if (!part) return null;
     const n = labour.isLabour(part) ? LABOUR_QTY : Math.floor(Number(spareDraft.qty) || 0);
     if (n < 1) return { error: 'Quantity must be at least 1.' };
-    // NO hand-stock limit (0401, the user, 2026-10-08: "Allow even if it's
-    // negative but notify the Spare Coordinator"): a line beyond the balance
-    // is booked and the coordinator told; the form warns, it does not refuse.
+    // Beyond the hand stock: allowed and warned while the Admin Config switch
+    // is ON (0401); refused while it is OFF (0551), with what is left in hand.
+    if (!allowBeyond && !labour.isLabour(part)) {
+      const left = remainingOf(part);
+      if (n > left) return { error: overStockMessage(part, left) };
+    }
     return { line: { part, qty: String(n), grir: spareDraft.grir.trim(), ...(bulkCalls ? { ucn: spareFor } : {}) } };
   };
+
+  // The words of the refusal, the same on Add, on an edited line and on Save.
+  const overStockMessage = (part: string, left: number) =>
+    `${engineer || 'The engineer'} has ${Math.max(0, left)} of ${part.split('|')[0]} left in hand stock` +
+    ' — booking beyond the hand stock is switched off in Admin Config.';
 
   const addSpare = () => {
     if (!spareDraft.part.trim()) { setErr('Pick a spare before adding.'); return; }
@@ -665,6 +687,16 @@ export function CallReportDrawer({
       if (bulkCalls && spares.some((sp) => !bulkCalls.some((c) => ucnOf(c) === sp.ucn)))
         return 'Every spare must be booked against one of the selected calls.';
       if (consProblem) return consProblem;
+      // Switched OFF (0551): every line together within what is in hand.
+      // Checked BEFORE anything is written, because the visit is saved first
+      // and a refusal arriving with the spares would leave its parts unbooked.
+      if (wantsConsumption && !allowBeyond) {
+        for (const part of new Set(spares.map((sp) => sp.part))) {
+          if (labour.isLabour(part)) continue;
+          const left = remainingOf(part);
+          if (left < 0) return overStockMessage(part, left + spares.filter((sp) => sp.part === part).reduce((n, sp) => n + (Number(sp.qty) || 0), 0));
+        }
+      }
       // SPARES ON A VISIT ARE THEIR OWN TICK (finding 67, 0289). Said BEFORE
       // anything is written: the visit is saved first, so a refusal arriving
       // with the spares would leave a visit whose parts were never booked.
@@ -881,6 +913,132 @@ export function CallReportDrawer({
     );
   };
 
+  // THE SPARE CONSUMPTION SECTION. On a Solved - Report Completed visit it is
+  // asked FIRST, straight after the Call Status, with its Add Consumption?
+  // question inside it (the user, 2026-12-19: "If the Status is choosen as
+  // Solved - REport Completed, Then immediately ask for Add Consumption Field,
+  // if Yes - then list the Consumption Section and then move on other
+  // Reporting Sections"). On any other status it stays where it was, after
+  // the Service Report, opened by the question there.
+  const consumptionFirst = solved;
+  const consumptionField = workFields.find((f) => f.key === 'Add Consumption?');
+  const renderConsumption = (asked: boolean) => (asked || wantsConsumption) && (
+            <section className="rep-sec">
+              <div className="rep-sec-title">Spare consumption <span className="muted">→ spare_consumption</span></div>
+              {asked && consumptionField && (
+                <div className="rep-grid">{renderWorkField(consumptionField)}</div>
+              )}
+              {wantsConsumption && (<>
+              {callProduct && stockHeld.length > 0 && (
+                <div className="muted" style={{ fontSize: 12.5, margin: '0 0 6px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <span>
+                    {showAllStock
+                      ? 'Showing everything in hand stock.'
+                      : <>Hand stock for <b>{callProduct}</b>{stockAccessories.length ? <> and its accessories ({stockAccessories.join(', ')})</> : ''}, plus the common parts — {stockShown.length} of {stockHeld.length}.</>}
+                  </span>
+                  <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                    <input type="checkbox" checked={showAllStock} onChange={(e) => setShowAllStock(e.target.checked)} />
+                    Show all parts
+                  </label>
+                </div>
+              )}
+              {spares.length > 0 && (
+                <ul className="rep-spare-list">
+                  {spares.map((s, i) => (
+                    <li key={i} className="rep-spare-row">
+                      {bulkCalls && <span className="muted" style={{ fontSize: 12, minWidth: 96 }} title="The call this spare is booked against">{s.ucn}</span>}
+                      <SelectPicker
+                        className="spare-part" value={s.part}
+                        onChange={(v) => editSpare(i, { part: v })}
+                        emptyHint="Only parts on this engineer's hand stock are listed."
+                        options={[
+                          ...(!stockHeld.some((r) => r.part === s.part) && !labourOptions.some((o) => o.value === s.part)
+                            ? [{ value: s.part, label: s.part }] : []),
+                          ...stockHeld.map((r) => ({ value: r.part, label: stockOptionLabel(r) })),
+                          ...labourOptions,
+                        ]} />
+                      <input
+                        className="input spare-qty" type="number" min={1}
+                        value={s.qty} onChange={(e) => editSpare(i, { qty: e.target.value })}
+                        onBlur={() => editSpare(i, { qty: s.qty || '1' })}
+                        disabled={labour.isLabour(s.part)}
+                        title={labour.isLabour(s.part) ? 'A labour charge is always 1' : undefined}
+                      />
+                      <input className="input spare-grir" placeholder="GRIR / traceability"
+                        title="Which part was actually fitted — batch, goods-receipt or serial number"
+                        value={s.grir} onChange={(e) => editSpare(i, { grir: e.target.value })} />
+                      <button className="btn btn-ghost btn-sm" title="Remove this spare" onClick={() => removeSpare(i)}>🗑</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {bulkCalls && (
+                <label className="rep-field" style={{ maxWidth: 360, marginBottom: 6 }}>
+                  <span className="field-label">Book the next spare against</span>
+                  <SelectPicker value={spareFor} onChange={setSpareFor}
+                    options={bulkCalls.map((c) => ({ value: ucnOf(c), label: `${ucnOf(c)} · ${String(c.productName ?? c['product_name'] ?? '')} ${String(c.serial ?? '')}`.trim() }))} />
+                </label>
+              )}
+              <div className="spare-row">
+                <SelectPicker
+                  className="spare-part" value={spareDraft.part}
+                  onChange={(v) => setSpareDraft((d) => ({ ...d, part: v, qty: '1' }))}
+                  disabled={stockBusy || (stockShown.length === 0 && labourOptions.length === 0)}
+                  placeholder={stockBusy ? 'Loading hand stock…' : stockShown.length ? 'Pick a spare in hand…'
+                    : stockHeld.length ? `Nothing in hand for ${callProduct} — tick Show all parts`
+                    : labourOptions.length ? 'Nothing in hand stock — a labour charge can still be added' : 'Nothing in hand stock'}
+                  emptyHint="Only parts on this engineer's hand stock, and the labour charges, are listed."
+                  options={[...stockShown.map((r) => ({ value: r.part, label: stockOptionLabel(r) })), ...labourOptions]} />
+                <input
+                  className="input spare-qty" type="number" min={1}
+                  value={labour.isLabour(spareDraft.part) ? String(LABOUR_QTY) : spareDraft.qty}
+                  onChange={(e) => setSpareDraft((d) => ({ ...d, qty: e.target.value }))}
+                  disabled={!spareDraft.part || labour.isLabour(spareDraft.part)}
+                  title={labour.isLabour(spareDraft.part) ? 'A labour charge is always 1' : undefined}
+                />
+                <input className="input spare-grir" placeholder="GRIR / traceability"
+                  title="Which part was actually fitted — batch, goods-receipt or serial number"
+                  value={spareDraft.grir}
+                  onChange={(e) => setSpareDraft((d) => ({ ...d, grir: e.target.value }))}
+                  disabled={!spareDraft.part} />
+                <button className="btn btn-sm" onClick={addSpare} disabled={!spareDraft.part}>＋ Add</button>
+              </div>
+              {/* BEYOND THE HAND STOCK (0401): allowed, said out loud before the
+                  save, and the Spare Coordinator is told when it is saved. */}
+              {(() => {
+                const parts = [...new Set([...spares.map((s) => s.part), spareDraft.part.trim()].filter(Boolean))];
+                const short = parts
+                  .map((p) => ({ p, left: remainingOf(p) - (p === spareDraft.part.trim() ? Math.floor(Number(spareDraft.qty) || 0) : 0) }))
+                  .filter((x) => x.left < 0);
+                if (!short.length) return null;
+                // Switched OFF (0551) the same arithmetic is a refusal, said
+                // before Save rather than after it.
+                return (
+                  <div className={`sheet-banner sheet-banner-${allowBeyond ? 'warn' : 'error'}`} style={{ margin: '6px 0', display: 'block' }}>
+                    {short.map((x) => (
+                      <div key={x.p}><b>{x.p.split('|')[0]}</b> goes below zero in {engineer || 'the engineer'}&rsquo;s hand stock ({x.left}).</div>
+                    ))}
+                    {allowBeyond
+                      ? 'It will still be saved, and the Spare Coordinator is notified to correct the hand stock.'
+                      : 'Booking beyond the hand stock is switched off in Admin Config — lower the quantity to what is in hand.'}
+                  </div>
+                );
+              })()}
+              {stockErr
+                ? <span className="muted rep-hint">{stockErr}</span>
+                : <span className="muted rep-hint">
+                    The list is {engineer || 'the engineer'}&rsquo;s hand stock — issued by Stores on a DC,
+                    less what has already been used or transferred. {allowBeyond
+                      ? 'A spare can be booked beyond it: the stock goes below zero and the Spare Coordinator is notified.'
+                      : 'Only what is in hand can be booked, up to the quantity held (set in Admin Config).'} A labour charge (service, transport,
+                    installation) is always listed, is always quantity 1 and is not hand stock.
+                    Lines above stay editable until you save the report, and the spare in the
+                    picker is saved with them &mdash; &#65291; Add is only needed to start another line.
+                  </span>}
+              </>)}
+            </section>
+  );
+
   const inline = !!indoor?.inline;
   const body = (
     <>
@@ -1067,123 +1225,22 @@ export function CallReportDrawer({
             )}
           </section>}
 
+          {/* Spare consumption, FIRST on a completed report (see renderConsumption) */}
+          {status && workOpen && consumptionFirst && renderConsumption(true)}
+
           {/* Service Report */}
           {status && workOpen && (
             <section className="rep-sec">
               <div className="rep-sec-title">Service Report</div>
               <div className="rep-grid">
-                {(inline ? workFields.filter((f) => f.kind !== 'manual') : workFields).map(renderWorkField)}
+                {(inline ? workFields.filter((f) => f.kind !== 'manual') : workFields)
+                  .filter((f) => !(consumptionFirst && f.key === 'Add Consumption?')).map(renderWorkField)}
               </div>
             </section>
           )}
 
-          {/* Spare consumption — opened by Add Consumption? = Yes */}
-          {status && workOpen && wantsConsumption && (
-            <section className="rep-sec">
-              <div className="rep-sec-title">Spare consumption <span className="muted">→ spare_consumption</span></div>
-              {callProduct && stock.length > 0 && (
-                <div className="muted" style={{ fontSize: 12.5, margin: '0 0 6px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <span>
-                    {showAllStock
-                      ? 'Showing everything in hand stock.'
-                      : <>Hand stock for <b>{callProduct}</b>{stockAccessories.length ? <> and its accessories ({stockAccessories.join(', ')})</> : ''}, plus the common parts — {stockShown.length} of {stock.length}.</>}
-                  </span>
-                  <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                    <input type="checkbox" checked={showAllStock} onChange={(e) => setShowAllStock(e.target.checked)} />
-                    Show all parts
-                  </label>
-                </div>
-              )}
-              {spares.length > 0 && (
-                <ul className="rep-spare-list">
-                  {spares.map((s, i) => (
-                    <li key={i} className="rep-spare-row">
-                      {bulkCalls && <span className="muted" style={{ fontSize: 12, minWidth: 96 }} title="The call this spare is booked against">{s.ucn}</span>}
-                      <SelectPicker
-                        className="spare-part" value={s.part}
-                        onChange={(v) => editSpare(i, { part: v })}
-                        emptyHint="Only parts on this engineer's hand stock are listed."
-                        options={[
-                          ...(!stock.some((r) => r.part === s.part) && !labourOptions.some((o) => o.value === s.part)
-                            ? [{ value: s.part, label: s.part }] : []),
-                          ...stock.map((r) => ({ value: r.part, label: stockOptionLabel(r) })),
-                          ...labourOptions,
-                        ]} />
-                      <input
-                        className="input spare-qty" type="number" min={1}
-                        value={s.qty} onChange={(e) => editSpare(i, { qty: e.target.value })}
-                        onBlur={() => editSpare(i, { qty: s.qty || '1' })}
-                        disabled={labour.isLabour(s.part)}
-                        title={labour.isLabour(s.part) ? 'A labour charge is always 1' : undefined}
-                      />
-                      <input className="input spare-grir" placeholder="GRIR / traceability"
-                        title="Which part was actually fitted — batch, goods-receipt or serial number"
-                        value={s.grir} onChange={(e) => editSpare(i, { grir: e.target.value })} />
-                      <button className="btn btn-ghost btn-sm" title="Remove this spare" onClick={() => removeSpare(i)}>🗑</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {bulkCalls && (
-                <label className="rep-field" style={{ maxWidth: 360, marginBottom: 6 }}>
-                  <span className="field-label">Book the next spare against</span>
-                  <SelectPicker value={spareFor} onChange={setSpareFor}
-                    options={bulkCalls.map((c) => ({ value: ucnOf(c), label: `${ucnOf(c)} · ${String(c.productName ?? c['product_name'] ?? '')} ${String(c.serial ?? '')}`.trim() }))} />
-                </label>
-              )}
-              <div className="spare-row">
-                <SelectPicker
-                  className="spare-part" value={spareDraft.part}
-                  onChange={(v) => setSpareDraft((d) => ({ ...d, part: v, qty: '1' }))}
-                  disabled={stockBusy || (stockShown.length === 0 && labourOptions.length === 0)}
-                  placeholder={stockBusy ? 'Loading hand stock…' : stockShown.length ? 'Pick a spare in hand…'
-                    : stock.length ? `Nothing in hand for ${callProduct} — tick Show all parts`
-                    : labourOptions.length ? 'Nothing in hand stock — a labour charge can still be added' : 'Nothing in hand stock'}
-                  emptyHint="Only parts on this engineer's hand stock, and the labour charges, are listed."
-                  options={[...stockShown.map((r) => ({ value: r.part, label: stockOptionLabel(r) })), ...labourOptions]} />
-                <input
-                  className="input spare-qty" type="number" min={1}
-                  value={labour.isLabour(spareDraft.part) ? String(LABOUR_QTY) : spareDraft.qty}
-                  onChange={(e) => setSpareDraft((d) => ({ ...d, qty: e.target.value }))}
-                  disabled={!spareDraft.part || labour.isLabour(spareDraft.part)}
-                  title={labour.isLabour(spareDraft.part) ? 'A labour charge is always 1' : undefined}
-                />
-                <input className="input spare-grir" placeholder="GRIR / traceability"
-                  title="Which part was actually fitted — batch, goods-receipt or serial number"
-                  value={spareDraft.grir}
-                  onChange={(e) => setSpareDraft((d) => ({ ...d, grir: e.target.value }))}
-                  disabled={!spareDraft.part} />
-                <button className="btn btn-sm" onClick={addSpare} disabled={!spareDraft.part}>＋ Add</button>
-              </div>
-              {/* BEYOND THE HAND STOCK (0401): allowed, said out loud before the
-                  save, and the Spare Coordinator is told when it is saved. */}
-              {(() => {
-                const parts = [...new Set([...spares.map((s) => s.part), spareDraft.part.trim()].filter(Boolean))];
-                const short = parts
-                  .map((p) => ({ p, left: remainingOf(p) - (p === spareDraft.part.trim() ? Math.floor(Number(spareDraft.qty) || 0) : 0) }))
-                  .filter((x) => x.left < 0);
-                if (!short.length) return null;
-                return (
-                  <div className="sheet-banner sheet-banner-warn" style={{ margin: '6px 0', display: 'block' }}>
-                    {short.map((x) => (
-                      <div key={x.p}><b>{x.p.split('|')[0]}</b> goes below zero in {engineer || 'the engineer'}&rsquo;s hand stock ({x.left}).</div>
-                    ))}
-                    It will still be saved, and the Spare Coordinator is notified to correct the hand stock.
-                  </div>
-                );
-              })()}
-              {stockErr
-                ? <span className="muted rep-hint">{stockErr}</span>
-                : <span className="muted rep-hint">
-                    The list is {engineer || 'the engineer'}&rsquo;s hand stock — issued by Stores on a DC,
-                    less what has already been used or transferred. A spare can be booked beyond it: the stock
-                    goes below zero and the Spare Coordinator is notified. A labour charge (service, transport,
-                    installation) is always listed, is always quantity 1 and is not hand stock.
-                    Lines above stay editable until you save the report, and the spare in the
-                    picker is saved with them &mdash; &#65291; Add is only needed to start another line.
-                  </span>}
-            </section>
-          )}
+          {/* Spare consumption, after the Service Report on any other status */}
+          {status && workOpen && !consumptionFirst && renderConsumption(false)}
 
           {/* Customer sign-off (completed report) */}
           {solved && (

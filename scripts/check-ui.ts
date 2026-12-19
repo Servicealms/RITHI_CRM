@@ -4565,9 +4565,15 @@ console.log('\n-- the Standard Complaint is picked, never typed --');
     /consumptionProblem\(String\(work\['Add Consumption\?'\]/.test(cr), true);
 
   // None Consumed must hide the section, not merely grey it.
+  // Since v0.10.391 the section is rendered by renderConsumption(asked), in
+  // one of two places (first on Solved - Report Completed, FRS-298): it holds
+  // the question when asked first, and the picker only on Yes -- so the rule is
+  // the picker's gate, and the section's own gate where it is not asked first.
   eq('None Consumed hides the spare section',
     /wantsConsumption = \(work\['Add Consumption\?'\] \?\? ''\) === 'Yes'/.test(cr)
-      && /\{status && workOpen && wantsConsumption && \(/.test(cr), true);
+      && /const renderConsumption = \(asked: boolean\) => \(asked \|\| wantsConsumption\) &&/.test(cr)
+      && /\{wantsConsumption && \(<>/.test(cr)
+      && /\{status && workOpen && !consumptionFirst && renderConsumption\(false\)\}/.test(cr), true);
 }
 
 // ---------------------------------------------------------------------------

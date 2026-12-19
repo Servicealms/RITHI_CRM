@@ -22,6 +22,7 @@ import { C } from './collections';
 import {
   addFieldCall,
   listFieldCalls,
+  listFieldCallsWithAllOpen,
   listParties,
   listPartyItems,
   listPartyProducts,
@@ -828,6 +829,21 @@ function CallSheetModule({ config }: { config: CallSheetConfig }) {
   const pendingCount = cached.filter((r) => r._pending).length;
   const location = useLocation();
 
+  // EVERY OPEN CALL, HOWEVER OLD, on the Field and Installation registers (the
+  // user, 2026-12-19: "Show all Open Calls even if they dont belong to the
+  // Current Year"). The browse set is the most recent `limit` calls PLUS every
+  // open call older than them; with Open only on it is every open call
+  // already. PM is unchanged -- the user named the other two.
+  const allOpenToo = onDb && config.callType !== 'P M VISIT';
+  const browse = async (limit: number): Promise<{ rows: Rec[]; olderOpen: number }> => {
+    if (allOpenToo && !openOnly) {
+      const r = await listFieldCallsWithAllOpen(limit, config.tab);
+      return { rows: r.rows as unknown as Rec[], olderOpen: r.olderOpen };
+    }
+    return { rows: (await listFieldCalls('', limit, config.tab, openOnly)) as unknown as Rec[], olderOpen: 0 };
+  };
+  const olderOpenNote = (n: number) => (n ? ` Every open call is listed too: ${n} older than those.` : '');
+
   // Pull the register tab on first mount (and on manual refresh). Capped to the
   // most recent `limit` rows — the sheet holds thousands.
   const refresh = async (limit = loadLimit) => {
@@ -846,7 +862,7 @@ function CallSheetModule({ config }: { config: CallSheetConfig }) {
     if (!onDb) setBanner({ tone: 'info', text: 'Loading calls from the Google Sheet…' });
     try {
       // Open only is asked of the SERVER (the user, 2026-11-28).
-      const rows = await listFieldCalls('', limit, config.tab, openOnly);
+      const { rows, olderOpen } = await browse(limit);
       // Replace the synced cache; keep locally-pending rows.
       db.removeWhere(config.collection, (r) => !!(r as Rec)._synced);
       // Insert oldest-first so the newest sit on top after the reverse in
@@ -865,7 +881,7 @@ function CallSheetModule({ config }: { config: CallSheetConfig }) {
         tone: 'ok',
         text: onDb
           ? (capped
-            ? `Loaded the most recent ${rows.length} ${config.singular.toLowerCase()}s — use “Load more” for older; search covers the full register.`
+            ? `Loaded the most recent ${rows.length - olderOpen} ${config.singular.toLowerCase()}s — use “Load more” for older; search covers the full register.${olderOpenNote(olderOpen)}`
             : `Loaded all ${rows.length} ${config.singular.toLowerCase()}s — search covers the full register.`)
           : `Synced ${rows.length} ${config.singular.toLowerCase()}s${capped ? ` — most recent ${limit}; use “Load more” for older` : ''}.`,
       });
@@ -929,9 +945,10 @@ function CallSheetModule({ config }: { config: CallSheetConfig }) {
     const t = window.setTimeout(async () => {
       setBusy(true);
       try {
-        const rows = active
-          ? (await searchCalls(config.callType, { ...srch, openOnly }, SEARCH_CAP)) as unknown as Rec[]
-          : (await listFieldCalls('', loadLimit, config.tab, openOnly)) as unknown as Rec[];
+        const got = active
+          ? { rows: (await searchCalls(config.callType, { ...srch, openOnly }, SEARCH_CAP)) as unknown as Rec[], olderOpen: 0 }
+          : await browse(loadLimit);
+        const rows = got.rows;
         const capped = active && rows.length >= SEARCH_CAP;
         setSearchCapped(capped);
         applyRows(rows);
@@ -942,7 +959,7 @@ function CallSheetModule({ config }: { config: CallSheetConfig }) {
           ? (capped
             ? `${SEARCH_CAP.toLocaleString()}+ matches — the search stopped at ${SEARCH_CAP.toLocaleString()}. Narrow it to see the rest.`
             : `${rows.length} match${rows.length === 1 ? '' : 'es'} for your search (server-side).`)
-          : `Showing ${rows.length}${openOnly ? ' open' : ''} ${config.singular.toLowerCase()}s${rows.length >= loadLimit ? ' — Load more for older' : ''}; search finds any call.` });
+          : `Showing ${rows.length}${openOnly ? ' open' : ''} ${config.singular.toLowerCase()}s${rows.length >= loadLimit ? ' — Load more for older' : ''}; search finds any call.${olderOpenNote(got.olderOpen)}` });
       } catch (e) {
         // NO SIGNAL: THE OPEN CALLS KEPT ON THIS DEVICE (the user, 2026-11-27).
         // Open calls only -- solved and cancelled ones need the server -- and a
