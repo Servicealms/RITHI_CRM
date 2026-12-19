@@ -119,11 +119,11 @@ export const MODULES: ModuleDef[] = [
   { path: '/contracts', label: 'Contract Register' },
   { path: '/ownership-transfer', label: 'Ownership Transfer' },
   { path: '/request-registration', label: 'Request Registration' },
-  // REQUEST REGISTRATION v2 (0475, the user 2026-11-13: "Add this only for
-  // Admin"). `admin: true` keeps it out of every role's code defaults, and no
-  // migration writes it into app_roles, so only an administrator opens it --
-  // until somebody ticks it on Roles & Permissions.
-  { path: '/request-registration-v2', label: 'Request Registration v2', admin: true },
+  // REQUEST REGISTRATION v2 (0475) was administrators only; since 0554 (the
+  // user 2026-12-19: "move all users to v2") it is where EVERY request is
+  // raised: 0554 merges the key into every role holding Request Registration,
+  // and saving on it needs "Raise call requests" as well.
+  { path: '/request-registration-v2', label: 'Request Registration v2' },
   { path: '/pending-registrations', label: 'Pending Registrations' },
   { path: '/field-calls', label: 'Field Call Register' },
   { path: '/installations', label: 'Installation Calls' },

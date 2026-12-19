@@ -2401,6 +2401,8 @@ export async function pendingInstallRequests(): Promise<PendingInstall[]> {
       // use (0001, 0040), so "INSTALLATION" and "INSTALLATION CALL" are one thing
       // here as they are everywhere else.
       .ilike('call_type', 'INSTALL%')
+      // v2 requests only, as Pending Registrations (0554).
+      .not('true_key', 'is', null).neq('true_key', '')
       .order('submitted_at', { ascending: true, nullsFirst: false })
       .order('id', { ascending: true })
       .range(a, b));
@@ -2745,8 +2747,12 @@ export async function listFeedbackWithoutReport(): Promise<Record<string, unknow
 export async function listCallRequestsAsPending(): Promise<Record<string, unknown>[]> {
   const c = must();
   const data = await allRows<Record<string, unknown>>((from, to) =>
+    // v2 REQUESTS ONLY (0554, the user 2026-12-19: "Pending Registrations ...
+    // should come only from v2"; "Stop Mapping from v1"). A v1 request has no
+    // True Key and the database refuses to register or map it.
     c.from('call_requests').select('*')
       .or('ucn.is.null,ucn.eq.').neq('status', 'Cancelled')
+      .not('true_key', 'is', null).neq('true_key', '')
       .order('submitted_at', { ascending: false }).order('id', { ascending: false })
       .range(from, to));
   return (data ?? []).map((r) => ({
@@ -3105,6 +3111,7 @@ export async function globalSearchKind(kind: HitKind, raw: string): Promise<Sear
       // cancelled one is on no screen to open.
       return (await rows(c.from('call_requests').select('id,reqid,party_name,product,serial_no,call_type')
         .or('ucn.is.null,ucn.eq.').neq('status', 'Cancelled')
+        .not('true_key', 'is', null).neq('true_key', '')
         .or(like(['reqid', 'party_name', 'serial_no', 'product']))
         .order('submitted_at', { ascending: false }).order('id', { ascending: false }).limit(n))).map(hitFor.request);
     case 'spare': {

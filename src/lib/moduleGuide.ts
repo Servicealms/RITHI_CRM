@@ -461,7 +461,7 @@ export const MODULE_GUIDE: ModuleGuideEntry[] = [
   // ───────────────────────────── Service Calls ────────────────────────────
   {
     route: '/request-registration',
-    purpose: 'Raise a request for 1 to 5 calls, and see every call registration request and what became of it.',
+    purpose: 'Every call registration request and what became of it. Since v0.10.394 new requests are raised on Request Registration v2 (the New Request button goes there), and a request without a True Key is not registered or mapped; every existing request carries one.',
     does: [
       'Search the machine by any part of its serial; the customer and site follow',
       'Pick the Standard Complaint from that product’s list and type the reported problem',
@@ -478,7 +478,7 @@ export const MODULE_GUIDE: ModuleGuideEntry[] = [
   },
   {
     route: '/request-registration-v2',
-    purpose: 'Request Registration with its own key, the True Key (RQ2-yymm-nnnn), and — when the call was attended — the visit, recorded in Req_VisitTable. Administrators only.',
+    purpose: 'Request Registration with its own key, the True Key (RQ2-yymm-nnnn), and — when the call was attended — the visit, recorded in Req_VisitTable. Every request is raised here (since v0.10.394); Request Registration keeps the history.',
     does: [
       'Raise a request exactly as on Request Registration; it goes on to Pending Registrations the same way',
       'When Call Attended? = Yes, choose the Call Status (Unsolved or Solved - Report Pending) and the Call Pending Reason from the Visit Report’s list (mandatory; Solved - Report Pending sets it to REPORT PENDING, locked)',

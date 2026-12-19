@@ -233,7 +233,7 @@ export const FLOWS: Flow[] = [
     title: 'A field call — registration, spares, closure, consumption, feedback',
     purpose: 'What happens from the moment a customer reports a fault to the moment their feedback is on file: the call and its UCN, the visit that decides its status, the spare that is requested, approved, sent and fitted, the consumption that takes it off the engineer’s stock, and the feedback that follows closure.',
     steps: [
-      { id: 'req', label: 'Call request raised', route: '/request-registration', area: 'call',
+      { id: 'req', label: 'Call request raised', route: '/request-registration-v2', area: 'call',
         detail: 'Anyone who may raise a request picks the machine by serial; the customer is read off the machine, never typed. A request can still be corrected while it is Pending.',
         records: ['call_requests'], reqs: ['URS-066', 'URS-075', 'FRS-087', 'CR-005', 'CR-010'] },
       { id: 'pend', label: 'Registered from the queue', route: '/pending-registrations', area: 'call',
@@ -436,7 +436,7 @@ export const FLOWS: Flow[] = [
     title: 'An installation — from the sale or the request to the machine record',
     purpose: 'How a sold machine is installed: the installation call is raised from the sale for each machine, or from an installation request once Commercial has it, only somebody holding install.create can create it, and the Warranty Start Date given on the installation visit is where the machine’s warranty begins.',
     steps: [
-      { id: 'req', label: 'Installation request raised', route: '/request-registration', area: 'call',
+      { id: 'req', label: 'Installation request raised', route: '/request-registration-v2', area: 'call',
         detail: 'An installation asks for the customer, because the machine is not on the register yet. It is the only request that accepts a customer not on the Party Master.',
         records: ['call_requests'], reqs: ['CR-017', 'CR-018', 'URS-066'] },
       { id: 'comm', label: 'Awaiting Commercial', route: '/workload', area: 'call',

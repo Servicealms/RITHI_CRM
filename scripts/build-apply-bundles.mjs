@@ -448,6 +448,11 @@ const MODULES = {
       // ...and every v1 request COPIED to v2, attended + pending ones Unsolved /
       // Work in Progress (0552). A data step; idempotent through extra.v1_unique_key.
       '0552_request_v1_to_v2.sql',
+      // ...folded into the ORIGINALS, which keep their Request No, Unique ID, UCN
+      // and status and take the True Key; the copies go (0553).
+      '0553_request_v2_is_the_original.sql',
+      // ...and everybody raises on v2; a v1 request is not registered or mapped (0554).
+      '0554_requests_on_v2_only.sql',
       '0164_cr_read_initplan.sql',
     ],
   },

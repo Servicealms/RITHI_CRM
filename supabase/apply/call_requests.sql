@@ -57,6 +57,8 @@
 --   0480_mapped_request_carries_visit.sql
 --   0482_request_v2_visit_per_call.sql
 --   0552_request_v1_to_v2.sql
+--   0553_request_v2_is_the_original.sql
+--   0554_requests_on_v2_only.sql
 --   0164_cr_read_initplan.sql
 --
 -- Paste into the Supabase SQL Editor and Run. Safe to run more than once.
@@ -5306,6 +5308,224 @@ begin
   raise notice '0552: % v1 requests (% machines) copied to v2; % attended pending machines recorded as Unsolved / %; % attended machines already answered copied without a request visit.',
     v_reqs, v_rows, v_visits, v_reason, v_skipped;
 end $$;
+
+-- ------------------------------------------------------------------------
+-- 0553_request_v2_is_the_original.sql
+-- ------------------------------------------------------------------------
+
+-- ===========================================================================
+-- 0553 -- THE v2 REQUEST IS THE ORIGINAL, KEEPING ITS UNIQUE ID, UCN AND STATE
+-- (the user, 2026-12-19, of the copies 0552 made: "Oh why is it Pending? It
+-- should have retained the Unique identifier and Mapped if the Request is
+-- registered or not").
+--
+-- 0552 COPIED every v1 request into a new row. v1 and v2 share one table and
+-- the Unique ID (Request No-Product-Serial) is unique, so a copy could not keep
+-- its original's Request No or Unique ID -- each got a new one, and a pending
+-- request was then pending twice. What was wanted is the original itself, as
+-- a v2 request. So, per copy (extra.v1_unique_key names its original):
+--
+--   1. Its Req_VisitTable rows move to the ORIGINAL (same visit key, same True
+--      Key, so the Unsolved / Work in Progress visit is unchanged).
+--   2. If the COPY was answered since (registered, mapped or cancelled) and the
+--      original is still pending, that answer moves to the original -- UCN,
+--      status, who and when, cancellation -- so nothing done on a copy is lost.
+--      The visit filing trigger then files any visit not yet filed, exactly as
+--      for a v2 request registered from the screen; one already filed is not
+--      filed twice (it carries its report_uid).
+--   3. The original takes the copy's TRUE KEY. Nothing else of the original is
+--      touched: it keeps its Request No, Unique ID (which becomes the call's
+--      Call Number, so it is kept byte for byte -- see below), UCN and status. Request
+--      Registration still lists it (that screen lists every request); v2 lists
+--      it because it now has a True Key.
+--   4. The copy is removed.
+--
+-- A CONFLICT IS KEPT, NOT GUESSED: where the copy and the original were BOTH
+-- answered and differ (say, registered as two different calls), neither is
+-- changed and the copy stays; the notice counts them. A copy whose original
+-- has meanwhile been given a True Key of its own is kept the same way.
+--
+-- IDEMPOTENT: it acts only on rows that are still copies. Counts only in the
+-- notice -- the migration log is public.
+-- ===========================================================================
+
+do $$
+declare
+  v_pairs     integer;
+  v_visits    integer := 0;
+  v_answered  integer := 0;
+  v_keyed     integer := 0;
+  v_removed   integer := 0;
+  v_conflicts integer := 0;
+begin
+  create temp table _pair on commit drop as
+    select c.id as c_id, c.unique_key as c_uk, c.true_key,
+           c.ucn as c_ucn, c.status as c_status, c.actioned_by as c_by, c.actioned_at as c_at,
+           c.cancel_reason as c_cancel, c.cancelled_at as c_cancelled_at,
+           o.id as o_id, o.unique_key as o_uk,
+           lower(btrim(coalesce(c.status, ''))) in ('', 'pending') and btrim(coalesce(c.ucn, '')) = '' as c_pending,
+           lower(btrim(coalesce(o.status, ''))) in ('', 'pending') and btrim(coalesce(o.ucn, '')) = '' as o_pending,
+           btrim(coalesce(o.true_key, '')) <> '' as o_keyed,
+           (lower(btrim(coalesce(c.status, ''))), btrim(coalesce(c.ucn, '')))
+             is not distinct from (lower(btrim(coalesce(o.status, ''))), btrim(coalesce(o.ucn, ''))) as same_answer
+      from public.call_requests c
+      join public.call_requests o on o.unique_key = c.extra->>'v1_unique_key' and o.id <> c.id
+     where c.extra ? 'v1_unique_key';
+  select count(*) into v_pairs from _pair;
+
+  -- Kept as they are: both answered differently, or the original keyed already.
+  create temp table _keep on commit drop as
+    select * from _pair
+     where o_keyed or (not c_pending and not o_pending and not same_answer);
+  select count(*) into v_conflicts from _keep;
+  delete from _pair p using _keep k where k.c_id = p.c_id;
+
+  -- THE UNIQUE ID IS KEPT BYTE FOR BYTE (the user: "R23704-EXTEND-XT-XT 2907
+  -- -- this becomes the Call Number in UCN so it is important to retain that as
+  -- is"). call_requests_biu() REBUILDS unique_key as Request No-Product-Serial
+  -- on every UPDATE, so an imported key stored any other way would be rewritten
+  -- by an update that only adds the True Key. It is held off for these updates
+  -- only, switched back on below, and every original's key is then compared
+  -- with what it was: one differing stops the migration and nothing is kept.
+  alter table public.call_requests disable trigger call_requests_biu;
+
+  -- 1. The visits move to the original.
+  update public.req_visit_table t set request_unique_key = p.o_uk
+    from _pair p where t.request_unique_key = p.c_uk;
+  get diagnostics v_visits = row_count;
+
+  -- 3. (before 2, so the filing trigger sees a v2 request) the True Key.
+  update public.call_requests o set true_key = p.true_key
+    from _pair p where o.id = p.o_id;
+  get diagnostics v_keyed = row_count;
+
+  -- 2. An answer given on the copy moves to the still-pending original.
+  update public.call_requests o
+     set ucn = p.c_ucn, status = p.c_status, actioned_by = p.c_by, actioned_at = p.c_at,
+         cancel_reason = p.c_cancel, cancelled_at = p.c_cancelled_at
+    from _pair p
+   where o.id = p.o_id and not p.c_pending and p.o_pending;
+  get diagnostics v_answered = row_count;
+
+  alter table public.call_requests enable trigger call_requests_biu;
+  if exists (select 1 from _pair p join public.call_requests o on o.id = p.o_id where o.unique_key is distinct from p.o_uk) then
+    raise exception '0553: an original''s Unique ID would have changed, so nothing was folded.';
+  end if;
+
+  -- 4. The copies go.
+  delete from public.call_requests c using _pair p where c.id = p.c_id;
+  get diagnostics v_removed = row_count;
+
+  raise notice '0553: % copies; % originals now carry their True Key; % visit rows moved to the original; % answers given on a copy moved to its original; % copies removed; % kept for a person to settle (both answered differently, or the original already keyed).',
+    v_pairs, v_keyed, v_visits, v_answered, v_removed, v_conflicts;
+end $$;
+
+-- ------------------------------------------------------------------------
+-- 0554_requests_on_v2_only.sql
+-- ------------------------------------------------------------------------
+
+-- ===========================================================================
+-- 0554 -- EVERYBODY RAISES REQUESTS ON REQUEST REGISTRATION v2, AND A v1
+-- REQUEST IS NO LONGER REGISTERED OR MAPPED (the user, 2026-12-19: asked what
+-- should happen to requests raised on v1 now that Pending Registrations lists
+-- only v2, "Move engineers to v2"; then "Stop Mapping from v1, and move all
+-- users to v2.").
+--
+--   1. EVERY ROLE THAT OPENS REQUEST REGISTRATION ALSO OPENS v2:
+--      `mod:/request-registration-v2` is MERGED into every configured app_roles
+--      row holding `mod:/request-registration` (never overwritten; a role with
+--      no permissions at all is left alone, its code defaults carry the key).
+--   2. SAVING ON v2 NEEDS "RAISE CALL REQUESTS" TOO. The page alone used to be
+--      enough, which was right while only administrators had it; now Commercial
+--      and others open it to verify KYC, and opening a page must not be the
+--      right to raise a request on it. submit_call_request_v2() and
+--      next_rq2_key() are rewritten from their CURRENT bodies in the database,
+--      changing only the permission test and its message (replace() on
+--      pg_get_functiondef, so nothing else in either can drift).
+--   3. A NEW REQUEST WITHOUT A TRUE KEY (a v1 request) IS REFUSED from a
+--      signed-in user, so it cannot be raised through the API either. The
+--      importer (`bulk.upload`) still loads historical requests, and a
+--      migration or definer function writing as the owner is not affected.
+--   4. A v1 REQUEST IS NOT REGISTERED OR MAPPED from a signed-in user any more
+--      -- given a UCN, or the status Registered / Mapped. Its v2 copy is the one
+--      Pending Registrations lists and the one to register or map. Cancelling
+--      and unmapping a v1 request still work, so the old list can be tidied.
+--      The automatic registration of installation requests when their
+--      installation call is created (install_call_registers_requests, owner
+--      rights) is unaffected and still closes both, which is the truth.
+--
+-- Tests 3 and 4 run only for the API roles (`current_user` authenticated or
+-- anon), which is what tells a person's own write from an owner-rights one.
+-- ===========================================================================
+
+-- 1. v2 for every role that opens Request Registration.
+do $$
+declare n int;
+begin
+  update public.app_roles ar
+     set permissions = ar.permissions || '["mod:/request-registration-v2"]'::jsonb,
+         updated_at = now()
+   where jsonb_array_length(ar.permissions) > 0
+     and ar.permissions ? 'mod:/request-registration'
+     and not ar.permissions ? 'mod:/request-registration-v2';
+  get diagnostics n = row_count;
+  raise notice '0554: % role(s) given Request Registration v2', n;
+end $$;
+
+-- 2. Saving on v2 needs the page AND "Raise call requests".
+do $$
+declare
+  f   regprocedure;
+  src text;
+begin
+  foreach f in array array[
+      'public.submit_call_request_v2(jsonb,jsonb,text,text)'::regprocedure,
+      'public.next_rq2_key()'::regprocedure] loop
+    src := pg_get_functiondef(f);
+    if position('has_perm(''request.create'')' in src) > 0 then continue; end if;  -- re-run
+    if position('if not public.has_perm(''mod:/request-registration-v2'') then' in src) = 0 then
+      raise exception '0554: % no longer has the permission test this migration rewrites; read it and update 0554.', f;
+    end if;
+    src := replace(src,
+      'if not public.has_perm(''mod:/request-registration-v2'') then',
+      'if not (public.has_perm(''mod:/request-registration-v2'') and public.has_perm(''request.create'')) then');
+    src := replace(src,
+      'Request Registration v2 is open to administrators only.',
+      'Raising a request needs the Request Registration v2 page and "Raise call requests" on Roles & Permissions.');
+    execute src;
+  end loop;
+end $$;
+
+-- 3 + 4. v1: no new request, no registering or mapping, from a person.
+create or replace function public.call_requests_v2_only()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if public.has_perm('bulk.upload') then return new; end if;
+  if tg_op = 'INSERT' then
+    if btrim(coalesce(new.true_key, '')) = '' then
+      raise exception 'New requests are raised on Request Registration v2.' using errcode = '42501';
+    end if;
+    return new;
+  end if;
+  if btrim(coalesce(old.true_key, '')) = ''
+     and ((btrim(coalesce(new.ucn, '')) <> '' and btrim(coalesce(new.ucn, '')) is distinct from btrim(coalesce(old.ucn, '')))
+          or (lower(btrim(coalesce(new.status, ''))) in ('registered', 'mapped')
+              and lower(btrim(coalesce(new.status, ''))) is distinct from lower(btrim(coalesce(old.status, ''))))) then
+    raise exception 'Request % was raised on Request Registration (v1). Register or map its v2 copy on Pending Registrations instead.', old.unique_key
+      using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.call_requests_v2_only() from public, anon, authenticated;
+
+drop trigger if exists a1_call_requests_v2_only on public.call_requests;
+create trigger a1_call_requests_v2_only
+  before insert or update on public.call_requests
+  for each row execute function public.call_requests_v2_only();
 
 -- ------------------------------------------------------------------------
 -- 0164_cr_read_initplan.sql

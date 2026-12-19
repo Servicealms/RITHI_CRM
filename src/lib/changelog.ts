@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.394',
+    date: '2026-12-19',
+    title: 'One row per request on v2, keeping its own Unique ID; everybody raises on v2',
+    changes: [
+      'The v2 copies made earlier today are folded back into the original requests. Each request is one row again and keeps its own Request No and Unique ID, the number that becomes the call\'s Call Number. It now also carries a True Key. Anything done on a copy since (registered, mapped or cancelled) has moved to its original.',
+      'Everybody raises requests on Request Registration v2 now. Every role that could open Request Registration can open v2, and raising a request there needs "Raise call requests". Request Registration still lists every request, and its New Request button takes you to v2.',
+      'A request raised on the old Request Registration can no longer be registered or mapped. Pending Registrations, the Commercial installation cards and the search list v2 requests only, so each pending request appears once.',
+    ],
+  },
+  {
     version: '0.10.393',
     date: '2026-12-19',
     title: 'Every Request Registration request copied to Request Registration v2',
