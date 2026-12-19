@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.395',
+    date: '2026-12-19',
+    title: 'Calls still Unattended get the visit their request recorded',
+    changes: [
+      'A one-time update. Some requests were marked attended with an Attended Date and already registered or mapped to a call, but the call had no visit at all, so it read Unattended. Each of these calls now has that visit: Unsolved, Call Pending Reason Work in Progress, visit date = the Attended Date, engineer = the request\'s engineer. The call now reads Unsolved.',
+      'The visit is added to the request\'s visit record (Req_VisitTable) and to the call\'s visit history. Its Visit Entry Date is the date and time the update ran, not the date the request was raised. Calls that already had a visit, and requests not marked attended, are left as they were.',
+    ],
+  },
+  {
     version: '0.10.394',
     date: '2026-12-19',
     title: 'One row per request on v2, keeping its own Unique ID; everybody raises on v2',

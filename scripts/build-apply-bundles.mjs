@@ -453,6 +453,7 @@ const MODULES = {
       '0553_request_v2_is_the_original.sql',
       // ...and everybody raises on v2; a v1 request is not registered or mapped (0554).
       '0554_requests_on_v2_only.sql',
+      '0555_unattended_call_gets_request_visit.sql',
       '0164_cr_read_initplan.sql',
     ],
   },
