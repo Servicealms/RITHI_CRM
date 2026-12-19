@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.393',
+    date: '2026-12-19',
+    title: 'Every Request Registration request copied to Request Registration v2',
+    changes: [
+      'Every request raised on Request Registration has been copied to Request Registration v2. The originals stay exactly where they were. Each copy gets its own True Key (RQ2-yymm-nnnn) in the month the request was raised, and a new request number.',
+      'A copied request that is still pending and was attended with a date carries its visit as Unsolved, with the Call Pending Reason Work in Progress (the Pending Reason list\'s own entry). When it is registered, that visit is filed on the call.',
+      'Until the originals are retired, a pending request is listed twice in Pending Registrations: once as the original and once as the v2 copy. Register one and cancel the other.',
+    ],
+  },
+  {
     version: '0.10.392',
     date: '2026-12-19',
     title: 'Data Import retired; Admin Config pages listed down the left',

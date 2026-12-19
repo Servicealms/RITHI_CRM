@@ -445,6 +445,9 @@ const MODULES = {
       // ...and Call Attended? answered per call, or once for all (0482):
       // replaces the 0478 save function.
       '0482_request_v2_visit_per_call.sql',
+      // ...and every v1 request COPIED to v2, attended + pending ones Unsolved /
+      // Work in Progress (0552). A data step; idempotent through extra.v1_unique_key.
+      '0552_request_v1_to_v2.sql',
       '0164_cr_read_initplan.sql',
     ],
   },

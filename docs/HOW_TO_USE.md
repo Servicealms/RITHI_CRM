@@ -159,6 +159,15 @@ Nothing is taken away: switch Audit Mode off and they are back.
   > Each request gets its own **True Key**, `RQ2-yymm-nnnn` (numbered from 0001
   > each month), issued by the database. The list shows only v2 requests, True
   > Key first.
+  > **Every Request Registration request was COPIED here on 19-Dec-2026**
+  > (v0.10.393): each keeps its original on Request Registration, untouched,
+  > and the copy has a new request number and a True Key in the month it was
+  > raised. A copy still **pending** that was attended with a date carries its
+  > visit as **Unsolved, Work in Progress**, filed on the call when the copy is
+  > registered. **A pending request is therefore listed twice in Pending
+  > Registrations** (original and copy) until one is registered and the other
+  > cancelled. `supabase/apply/_did_the_v2_copy_work.sql` confirms the copy,
+  > in counts only.
   > **The visit is asked inside each Call card.** Call 1's card has a **Use
   > these answers for all calls** switch, **off to begin with**: on, Call 1's answers are used for
   > every call and the other cards say "Same as Call 1"; off, each card is
