@@ -265,12 +265,12 @@ export async function commercialInstallSection(): Promise<WorkloadSection> {
   const blocked = rows.filter((r) => r.onMaster && !isKycVerified(r.kyc_status));
   const unknown = rows.filter((r) => !r.onMaster);
   const open = (kyc: string, opens: string) =>
-    ({ path: '/request-registration', state: { status: 'Pending', callType: 'INSTALL', kyc }, opens });
+    ({ path: '/request-registration-v2', state: { status: 'Pending', callType: 'INSTALL', kyc }, opens });
   return {
     key: 'commercial-install',
     title: 'Installations waiting on Commercial',
-    path: '/request-registration',
-    needs: 'mod:/request-registration',
+    path: '/request-registration-v2',
+    needs: 'mod:/request-registration-v2',
     // Every one of these is counted over the WHOLE queue rather than a page of
     // it, so none is a lower bound.
     more: false,

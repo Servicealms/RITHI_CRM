@@ -152,22 +152,27 @@ Nothing is taken away: switch Audit Mode off and they are back.
   > request's details) show **📎 Open**, which opens the stored file in a new tab.
   > **Mapped to the wrong call?** Open the request and press **↩ Unmap** — the UCN is
   > cleared and it goes back on the Pending list. The call itself is not changed.
-- **Request Registration v2** `/request-registration-v2` — **administrators only**
-  (until it is ticked for another role on Roles & Permissions). The same form
+- **Request Registration v2** `/request-registration-v2` — **where every request
+  is raised** (since v0.10.394; administrators only before that). The same form
   and the same journey as Request Registration — the request goes on to Pending
   Registrations — with two differences:
   > Each request gets its own **True Key**, `RQ2-yymm-nnnn` (numbered from 0001
   > each month), issued by the database. The list shows only v2 requests, True
   > Key first.
-  > **Every Request Registration request was COPIED here on 19-Dec-2026**
-  > (v0.10.393): each keeps its original on Request Registration, untouched,
-  > and the copy has a new request number and a True Key in the month it was
-  > raised. A copy still **pending** that was attended with a date carries its
-  > visit as **Unsolved, Work in Progress**, filed on the call when the copy is
-  > registered. **A pending request is therefore listed twice in Pending
-  > Registrations** (original and copy) until one is registered and the other
-  > cancelled. `supabase/apply/_did_the_v2_copy_work.sql` confirms the copy,
-  > in counts only.
+  > **Every request is a v2 request since v0.10.394, and keeps its own
+  > Request No and Unique ID** — the Unique ID is what becomes the call's
+  > **Call Number** when it is registered, so it is never renumbered. Each
+  > existing request was given a True Key in the month it was raised. A request
+  > still **pending** that was attended with a date carries its visit as
+  > **Unsolved, Work in Progress**, filed on the call when it is registered.
+  > (v0.10.393 first COPIED every request with a new number; v0.10.394 folded
+  > each copy back into its original, so each request is one row again.)
+  > `supabase/apply/_did_the_fold_work.sql` confirms it, in counts only.
+  > **Everybody raises requests here now.** Every role that opens Request
+  > Registration opens v2, and saving a request needs *Raise call requests*.
+  > Request Registration keeps the list of every request; its New Request
+  > button comes here, and a request without a True Key cannot be registered
+  > or mapped. Pending Registrations lists v2 requests only.
   > **The visit is asked inside each Call card.** Call 1's card has a **Use
   > these answers for all calls** switch, **off to begin with**: on, Call 1's answers are used for
   > every call and the other cards say "Same as Call 1"; off, each card is

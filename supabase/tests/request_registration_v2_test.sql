@@ -138,8 +138,13 @@ rollback;
 \echo 'expect: 0 (nothing of the refused saves is left behind)'
 select count(*) as left_behind from public.call_requests where serial_no = 'V2S9';
 
-\echo '--- 5. an engineer may not use v2 ---'
-\echo 'expect ERROR: administrators only'
+\echo '--- 5. a role without v2 may not use it ---'
+-- Since 0554 every role that opens Request Registration opens v2 (the
+-- Engineer included), so the refusal is proved with a role holding neither.
+insert into public.app_roles (role, label, permissions) values ('v2_none', 'N', '["calls.view"]')
+on conflict (role) do update set permissions = excluded.permissions;
+update public.profiles set role = 'v2_none' where email = 'v2_eng@x.com';
+\echo 'expect ERROR: Raising a request needs the Request Registration v2 page'
 call public.be('v2_eng@x.com');
 begin; set local role authenticated;
   select public.submit_call_request_v2('{"call_type":"FIELD","call_attended":"No"}'::jsonb, '[{"product":"V2PROD","serial_no":"V2S8"}]'::jsonb, '');

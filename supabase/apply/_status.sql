@@ -2746,7 +2746,10 @@ with checks(sort_order, bundle, provides, present) as (
     (449, 'Booking a spare beyond the hand stock follows the Admin Config switch', 'consumption_beyond_handstock_allowed() (0551) reads app_settings consumption.allow_beyond_handstock, never set reading on; consumption_reconcile_guard() refuses a visit line larger than the balance while it is off (the user 2026-12-19: "if Disabled then it is restricted to what is present in their Handstock with Qty"), reconciliations and labour charges excepted. NO means the switch in Admin Config changes nothing in the database. Restore: HandStock_X.sql (0551)',
         to_regprocedure('public.consumption_beyond_handstock_allowed()') is not null
         and coalesce((select position('consumption_beyond_handstock_allowed' in prosrc) > 0 from pg_proc
-                   where oid = to_regprocedure('public.consumption_reconcile_guard()')), false))
+                   where oid = to_regprocedure('public.consumption_reconcile_guard()')), false)),
+    (450, 'Requests are raised on Request Registration v2 only; a v1 request is not registered or mapped', 'call_requests_v2_only() and its trigger a1_call_requests_v2_only on call_requests, and submit_call_request_v2() asking request.create as well as the v2 page (0554). NO means a request without a True Key can still be raised or mapped by a signed-in user, or the v2 page alone lets someone raise. Restore: call_requests.sql (0554)',
+        exists (select 1 from pg_trigger where tgrelid = coalesce(to_regclass('public.call_requests'), 0::regclass) and tgname = 'a1_call_requests_v2_only' and tgenabled <> 'D')
+        and position('has_perm(''request.create'')' in coalesce(pg_get_functiondef(to_regprocedure('public.submit_call_request_v2(jsonb,jsonb,text,text)')), '')) > 0)
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

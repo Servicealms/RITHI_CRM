@@ -1,5 +1,6 @@
 import { useComplaints } from '../lib/useComplaints';
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { SelectPicker } from '../components/ui/SelectPicker';
 import { PageHeader, Drawer, Toolbar, SearchBox, Modal } from '../components/ui/ui';
 import { DataTable, type Column } from '../components/table/DataTable';
@@ -299,8 +300,8 @@ export function RequestCallRegistration({ v2 = false }: { v2?: boolean } = {}) {
         refreshing={busy}
         title={v2 ? 'Request Registration v2' : 'Request Call Registration'}
         subtitle={v2
-          ? 'v2 requests, keyed by their True Key (RQ2-yymm-nnnn). An attended request records its visit in Req_VisitTable, filed on the call when the request is registered. Administrators only.'
-          : 'Every call registration request raised, and what became of it. REQID is assigned automatically.'}
+          ? 'Every request, keyed by its True Key (RQ2-yymm-nnnn). New requests are raised here. An attended request records its visit in Req_VisitTable, filed on the call when the request is registered.'
+          : 'Every call registration request raised, and what became of it. New requests are raised on Request Registration v2.'}
         icon="📝"
         count={visible.length}
         // A FILTERED COUNT OVER A PARTIAL LOAD IS A LOWER BOUND TOO (finding 32).
@@ -308,7 +309,12 @@ export function RequestCallRegistration({ v2 = false }: { v2?: boolean } = {}) {
         // request older than the newest 2,000 was counted on the card and simply
         // absent here, under a number with no "+".
         countMore={moreAvailable}
-        actions={(v2 || can('request.create')) ? <button className="btn btn-primary" onClick={() => setNewOpen(true)}>＋ New Request</button> : undefined}
+        // EVERYBODY RAISES ON v2 (0554, the user 2026-12-19: "Stop Mapping from
+        // v1, and move all users to v2"): the button is v2's, for whoever may
+        // raise a request; v1 points there, and the database refuses a v1 insert.
+        actions={!can('request.create') ? undefined : v2
+          ? <button className="btn btn-primary" onClick={() => setNewOpen(true)}>＋ New Request</button>
+          : <Link className="btn btn-primary" to="/request-registration-v2">＋ New Request on v2</Link>}
       />
 
       {msg && (

@@ -1,5 +1,5 @@
 -- ===========================================================================
--- 0553 -- EVERYBODY RAISES REQUESTS ON REQUEST REGISTRATION v2, AND A v1
+-- 0554 -- EVERYBODY RAISES REQUESTS ON REQUEST REGISTRATION v2, AND A v1
 -- REQUEST IS NO LONGER REGISTERED OR MAPPED (the user, 2026-12-19: asked what
 -- should happen to requests raised on v1 now that Pending Registrations lists
 -- only v2, "Move engineers to v2"; then "Stop Mapping from v1, and move all
@@ -43,7 +43,7 @@ begin
      and ar.permissions ? 'mod:/request-registration'
      and not ar.permissions ? 'mod:/request-registration-v2';
   get diagnostics n = row_count;
-  raise notice '0553: % role(s) given Request Registration v2', n;
+  raise notice '0554: % role(s) given Request Registration v2', n;
 end $$;
 
 -- 2. Saving on v2 needs the page AND "Raise call requests".
@@ -58,7 +58,7 @@ begin
     src := pg_get_functiondef(f);
     if position('has_perm(''request.create'')' in src) > 0 then continue; end if;  -- re-run
     if position('if not public.has_perm(''mod:/request-registration-v2'') then' in src) = 0 then
-      raise exception '0553: % no longer has the permission test this migration rewrites; read it and update 0553.', f;
+      raise exception '0554: % no longer has the permission test this migration rewrites; read it and update 0554.', f;
     end if;
     src := replace(src,
       'if not public.has_perm(''mod:/request-registration-v2'') then',
