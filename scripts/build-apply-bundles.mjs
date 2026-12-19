@@ -1375,6 +1375,9 @@ const MODULES = {
             // The movements before a count, on request (0485): 0468's arms
             // without the count filter, so after it.
             '0485_handstock_history_before_count.sql',
+            // Booking beyond the hand stock becomes an Admin Config switch
+            // (0551). Redefines 0401's insert guard, so after it.
+            '0551_consumption_within_handstock_switch.sql',
             // LAST: the whole balance in one request (0384). A SQL-language
             // body resolves the view at creation, so it follows every file
             // that defines handstock_balance.

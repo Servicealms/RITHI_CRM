@@ -15,3 +15,6 @@ migration-data/*.csv
 
 # The on-device text reader, copied from node_modules by scripts/copy-ocr.mjs
 public/ocr/
+
+# graphify knowledge-graph output (generated locally, ~10 MB)
+graphify-out/

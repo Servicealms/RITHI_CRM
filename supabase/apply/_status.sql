@@ -2742,7 +2742,11 @@ with checks(sort_order, bundle, provides, present) as (
         and exists (select 1 from public.one_time_fixes_done where name = '0548_owner_needs_manual_check')),
     (448, 'Product Database 3.0 shows the OT number when the owner is from a transfer', 'pd3_compute() (0549): where the owner is from an ownership transfer, the Warranty Number is that transfer''s OT number, not the SA number of the record that decided the warranty dates (the user 2026-12-11: "Show the OT Number if the owner is from OT and not the SA number"). NO means 3.0 still shows the SA number on transferred machines. Restore: product_database_3.sql (0549)',
         coalesce((select position('ot_number' in prosrc) > 0 from pg_proc
-                   where oid = to_regprocedure('public.pd3_compute(text[])')), false))
+                   where oid = to_regprocedure('public.pd3_compute(text[])')), false)),
+    (449, 'Booking a spare beyond the hand stock follows the Admin Config switch', 'consumption_beyond_handstock_allowed() (0551) reads app_settings consumption.allow_beyond_handstock, never set reading on; consumption_reconcile_guard() refuses a visit line larger than the balance while it is off (the user 2026-12-19: "if Disabled then it is restricted to what is present in their Handstock with Qty"), reconciliations and labour charges excepted. NO means the switch in Admin Config changes nothing in the database. Restore: HandStock_X.sql (0551)',
+        to_regprocedure('public.consumption_beyond_handstock_allowed()') is not null
+        and coalesce((select position('consumption_beyond_handstock_allowed' in prosrc) > 0 from pg_proc
+                   where oid = to_regprocedure('public.consumption_reconcile_guard()')), false))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

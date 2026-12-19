@@ -161,6 +161,14 @@ export async function pingSheet(): Promise<PingResult> {
   }
 }
 
+/** listFieldCalls, plus every open call older than the most recent `limit`
+ *  (sb.listCallsWithAllOpen; the Field and Installation registers). On the
+ *  sheet path it is listFieldCalls unchanged. */
+export async function listFieldCallsWithAllOpen(limit: number, tab: string): Promise<{ rows: Record<string, unknown>[]; olderOpen: number }> {
+  if (sb.supabaseConfigured()) return sb.listCallsWithAllOpen(sb.callTypeForTab(tab), limit);
+  return { rows: await listFieldCalls('', limit, tab, false), olderOpen: 0 };
+}
+
 // List calls from a tab. Returns records keyed by app keys.
 export async function listFieldCalls(type = '', limit = 0, tab = '', openOnly = false): Promise<Record<string, unknown>[]> {
   if (sb.supabaseConfigured()) return sb.listCalls(sb.callTypeForTab(tab), limit || 100000, openOnly);

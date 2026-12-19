@@ -228,6 +228,18 @@ Nothing is taken away: switch Audit Mode off and they are back.
   User Master does not know shows no region.
 - **Field Call Register** `/field-calls` — breakdown calls.
 - **Installation Calls** `/installations` — new machines going in.
+  > **Every open call is listed, however old** (Field and Installation, since
+  > v0.10.391). The register opens on the most recent calls and adds every
+  > **open** call older than those (Solved - Report Pending counts as open), so a
+  > call registered last year that is still open is there without Load more; the
+  > banner says how many were added. Older **solved** calls still need Load more
+  > or a search. A call that is only in **Call History** (the yearly sheets) is
+  > not a register call and is never listed: if a 2025 call is missing,
+  > `supabase/apply/_where_is_this_call.sql` says where it is.
+  > **Report Call on Solved - Report Completed** asks **Add Consumption?** first,
+  > straight under the Call Status, and lists the spares there on Yes, before
+  > the Service Report. On any other status the question stays in the Service
+  > Report.
   > Under the choice the report shows the machine's warranty **now** and where it
   > will **start and end after this report**. Every installation's choice, solved
   > date and resulting warranty are kept in the **installation warranty record**.
@@ -627,7 +639,13 @@ against the call it was fitted to.
   > stock outs − imported consumption, the share of the line that came from the
   > old system. A line's drawer says so, and its Movements table ends on the
   > stock level (Balance after), with a warning if it ever does not.
-  > **A spare can be booked beyond the balance.** If the engineer fitted more
+  > **A spare can be booked beyond the balance — unless Admin Config says not.**
+  > **Admin Config → Spare Consumption** has one tick box, *Allow engineers to
+  > book spares that are not in their hand stock*. **Unticked**, the visit form
+  > lists only what the engineer holds and will not take more than the quantity
+  > held (it says what is left before saving), and the database refuses the rest;
+  > reconciliations and labour charges are not affected. **Ticked** (the
+  > default): if the engineer fitted more
   > than the hand stock shows, the visit saves the spare anyway: the visit form
   > warns first which part will go **below zero**, the balance then reads
   > negative here, and **every Spare Coordinator gets a notification** on the bell
@@ -2348,8 +2366,12 @@ typed into a form that reads it.
   and how long they took. It records all the time, whatever Audit Mode says. The
   history of Audit Mode being turned on and off, each with its reason, is on
   Admin Config.
-- **Admin Config** `/admin-config` — the settings the rules read: the Call
-  Registration desk and audit mode. (The SLA targets and the frequent-failure
+- **Admin Config** `/admin-config` — the settings the rules read, **one sub
+  page per setting** (since v0.10.391): Data Import, Call Registration, Audit
+  Mode, Spare Consumption, PM Calls, FFR CAPA Wording, FFR PDFs, Product
+  Database Mirror, Drive Folders, Export Templates, Report Reader Trial. The one
+  last opened is remembered, and a link can name one
+  (`#/admin-config?section=spare-consumption`). (The SLA targets and the frequent-failure
   rule are on SLA / Objective Configuration; the objective cut-offs and their
   lock are on the Objective screen.) The desk is open to anybody given
   *Admin config*;

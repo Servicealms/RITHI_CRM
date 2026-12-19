@@ -20,6 +20,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.391',
+    date: '2026-12-19',
+    title: 'Spares limited to hand stock (an Admin switch), spares asked first on a completed report, every open call listed, Admin Config in sub pages',
+    changes: [
+      'Admin Config → Spare Consumption has a new switch: "Allow engineers to book spares that are not in their hand stock". Ticked (as today), an engineer can book a spare they do not hold and the Spare Coordinator is told. Unticked, Report Call lists only the spares in the engineer\'s hand stock and will not accept more than they hold; it says so before saving. Reconciliations by the Spare Coordinator and labour charges are not affected.',
+      'Report Call: when the Call Status is Solved - Report Completed, "Add Consumption?" is now asked straight after the Call Status, and on Yes the spares are listed there, before the Service Report and the other sections. On any other status the order is as before.',
+      'Field Calls and Installation Calls registers now list every open call, however old (including Solved - Report Pending calls registered in an earlier year), as well as the most recent calls. The banner says how many older open calls were added. Older solved calls are still reached with Load more or a search. PM Calls is unchanged.',
+      'Admin Config is tidied into sub pages: one tab per setting (Data Import, Call Registration, Audit Mode, Spare Consumption, PM Calls, FFR CAPA Wording, FFR PDFs, Product Database Mirror, Drive Folders, Export Templates, Report Reader Trial). The last one opened is remembered, and a link can open a particular one.',
+    ],
+  },
+  {
     version: '0.10.390',
     date: '2026-12-11',
     title: 'SO-2612-0066: KY641700 issued as refurbished RKY641700',
