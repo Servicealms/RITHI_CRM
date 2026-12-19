@@ -706,8 +706,8 @@ against the call it was fitted to.
   > them — the earlier count, or the movements. Same permission as Reconcile;
   > every deletion is on the audit trail.
   > **The cap applies on every route.** Marking a booking, transfer or return
-  > as "imported" no longer lets it past the limit — only Bulk Uploads and the
-  > Data Import panel load history. Stores cannot lower an issued quantity or
+  > as "imported" no longer lets it past the limit — only Bulk Uploads loads
+  > history. Stores cannot lower an issued quantity or
   > remove an opening balance below what the engineer has already used; a
   > correction is a **± Adjust stock**, which is checked and kept.
 - **Material Returns (MRN)** `/mrn` — parts back to Stores; the return takes the
@@ -2347,7 +2347,7 @@ typed into a form that reads it.
   > is an Engineer until somebody with *Assign roles & grant permissions* changes it.
   > **Only the Admin column is greyed** — Admin holds everything and cannot be
   > narrowed. The things that used to be "Admin only" (bulk uploads, PM bulk upload,
-  > the Data Import panel, exporting tables and export schedules, Audit Mode,
+  > exporting tables and export schedules, Audit Mode,
   > resetting a password, changing a spare request's engineer, correcting a review
   > date, locking the objective cut-off) are ordinary ticks now: nobody but Admin
   > holds them until you tick them for a role. **Reset a password** is never part
@@ -2367,16 +2367,22 @@ typed into a form that reads it.
   history of Audit Mode being turned on and off, each with its reason, is on
   Admin Config.
 - **Admin Config** `/admin-config` — the settings the rules read, **one sub
-  page per setting** (since v0.10.391): Data Import, Call Registration, Audit
-  Mode, Spare Consumption, PM Calls, FFR CAPA Wording, FFR PDFs, Product
-  Database Mirror, Drive Folders, Export Templates, Report Reader Trial. The one
-  last opened is remembered, and a link can name one
-  (`#/admin-config?section=spare-consumption`). (The SLA targets and the frequent-failure
+  page per setting, listed down the left** (since v0.10.391): Call
+  Registration, Audit Mode (with the PM Calls rule under it), Spare
+  Consumption, FFR (CAPA Wording and PDFs), Product Database Mirror, Drive
+  Folders, Export Templates, Report Reader Trial. A page holding two settings
+  lists both under its name on the left; click one to jump to it. The one last
+  opened is remembered, and a link can name one
+  (`#/admin-config?section=spare-consumption`; an old link to `pm-calls` or
+  `ffr-pdfs` still opens the right page). **The Data Import page is retired
+  (v0.10.392)**: the User Master is loaded on Bulk Uploads → Masters → *User
+  Master (directory)*, and the four sale / contract exports on Bulk Uploads →
+  Cover, which now runs **Normalise cover** after each upload and offers it as
+  a button on those rows (it needs *Edit cover*). (The SLA targets and the frequent-failure
   rule are on SLA / Objective Configuration; the objective cut-offs and their
   lock are on the Objective screen.) The desk is open to anybody given
   *Admin config*;
-  switching Audit Mode and the Data Import panel each have their own tick on
-  Roles & Permissions (*audit.mode*, *import.panel*). **While Audit Mode is
+  switching Audit Mode has its own tick on Roles & Permissions (*audit.mode*). **While Audit Mode is
   ON** a call's Update Party Details and Update Product Details are hidden (and
   refused).
   **Report reader trial (Phase A)** — for whoever holds *Admin config*: takes

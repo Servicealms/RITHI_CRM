@@ -3,7 +3,7 @@ import { PageHeader, SectionCard, Toolbar } from '../components/ui/ui';
 import { DataTable, type Column } from '../components/table/DataTable';
 import { ConvertLoadedReports } from '../components/report/ConvertLoadedReports';
 import { useAuth } from '../lib/auth';
-import { parseCSV } from '../lib/dataImport';
+import { parseCSV } from '../lib/csv';
 import { fmtLongSmart } from '../lib/format';
 import { resolveDriveLinks, sheetsConfigured } from '../lib/sheets';
 import { callKeysFor, upsertRecoveredReports, attachReportsToVisits, visitsForCalls, supabaseConfigured } from '../lib/supabase';

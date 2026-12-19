@@ -1264,10 +1264,13 @@ on testing the old shape. **When a migration replaces a definition, move the
   master export carries all 32 headings), wrong where a partial file's tool
   emits every heading whether or not it means to fill it. A **stamped** column
   is never blanked, nor a **required** one (that row is held back instead).
-- **Bulk Uploads is the importer.** The legacy Data Import panel keeps only what
-  Bulk Uploads does not do: the four AppSheet cover exports (+ Normalise), the
-  User Master directory, and the MRN two-tab flattening. Do not add a table to
-  both — two importers for one table is how a good file came back as "0 rows".
+- **Bulk Uploads is the ONLY importer.** The legacy Data Import panel was
+  retired (v0.10.392, 2026-12-19); its User Master load is the `user_directory`
+  register (shaped by `directoryImport.ts`) and its Normalise cover is
+  `UploadDef.after: 'normalise-cover'` on the four cover registers, run after
+  each upload and offered as a button. The `import.panel` key survives only
+  because `stock_import_allowed()` still honours it. Do not build a second
+  importer — two for one table is how a good file came back as "0 rows".
 - **Verify an upsert target against a database, not by reading the SQL.**
   `npm run check:upserts -- "<psql args>"` rejects partial indexes, expression
   indexes and views. That class shipped six times by inspection alone.

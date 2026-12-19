@@ -1950,20 +1950,11 @@ Purpose: one uploader per register. You pick the register and a CSV file, previe
 | 49 | Standard Complaint list upload: matched by Key (from Export CSV) and NEVER renamed; the Products column sets the product mapping; a file without Products leaves mappings alone | uploads.ts:1510-1519; supabase.ts:4451-4463 | table RLS | GAP | Medium |
 | 50 | Dismiss a result message | BulkUploads.tsx:128-133 | none | GAP | Low |
 | 51 | (On Hand Stock since v0.10.245, not listed here) Hand Stock Reconciliation — physical count: Engineer, Part, Physical Qty, Remarks; inserted (never upserted), `source = Upload` stamped; only ACTIVE User Master names kept and the dropped names listed | uploads.ts (handstock_reconciliation) | `bulk.upload` + `handstock.reconcile` (insert policy) | URS-191, FRS-287.7 | |
+| 52 | User Master (directory) register: the User Master sheet or the clean file, shaped as the retired panel did (aliases, Validity, the rest into `extra`); no natural key, so "Only add people not already in RITHI" is offered | uploads.ts `user_directory`; directoryImport.ts | `bulk.upload`; DB `ud_insert` = `users.manage.details` or `users.manage.create` | FRS-301 | |
+| 53 | Normalise cover runs after a Sale Entry / Sale Details / Contract Entry / Contract Details upload, and is a button on those rows | BulkUploads.tsx `normalise`; uploads.ts `after` | `bulk.upload`; the RPCs refuse a caller without `cover.edit` | FRS-302 | |
 
-### Legacy Data Import panel ("Cover normalisation (legacy importer)", on `/admin-config`) — `src/modules/DataImport.tsx` (+ `src/lib/dataImport.ts`)
-Purpose: the older importer, kept for the four AppSheet sale/contract exports and the "Normalise cover" step. It also still loads the User Master directory and the MRN tabs.
-
-| # | Capability (plain words a user would use) | Where (file:line) | Guard (permission key / admin / none / DB policy if known) | Covered by | Note |
-|---|---|---|---|---|---|
-| 1 | Panel shows only to administrators | DataImport.tsx:48 | `mod:/admin-config` + `isAdmin` | GAP | |
-| 2 | A banner points to Bulk Uploads for loading registers | DataImport.tsx:112-120 | none | GAP | Low |
-| 3 | Row counts for user_directory, material_returns and the 4 cover tables, with a ↻ Counts button. A failed count says "—" means an error, not empty | DataImport.tsx:39-46, 129-135 | none | GAP | Low |
-| 4 | Pick several CSVs. The target table is AUTO-DETECTED from the headers; unrecognised files are marked. The MRN form-data tab is explained | DataImport.tsx:50-74, 137; dataImport.ts:22-37 | none | GAP | No preview of shaped rows and no confirmation dialog |
-| 5 | Import all ready files through the admin's session, with per-file progress. Cover tables are upserted on their numbers; user_directory and material_returns are plain INSERTS (re-import duplicates) | DataImport.tsx:76-101, 162-164; dataImport.ts:144-147, 157-179 | table RLS | partial: URS-062 — every loadable register should have a natural key; user_directory and MRN here have none | High: duplicate people change the visibility tree (visible_engineer_names); duplicate MRN changes stock |
-| 6 | After any cover import, "Normalise cover" runs automatically: item values repeating their entry are handed back to inheritance and machine cover is refreshed | DataImport.tsx:87-98; cover.ts `finishCoverImport` | table RLS | partial: URS-072 / FRS-084 — return to parent terms is stated, but "state what such a return will discard before it discards it" is not done here (no confirmation) | |
-| 7 | "Normalise cover" button, run on demand | DataImport.tsx:165-170 | `isAdmin` | partial: URS-072 | |
-| 8 | No audit-log entry for any of this | DataImport.tsx (no `logAudit`) | — | partial: URS-016 | |
+### Legacy Data Import panel — RETIRED (v0.10.392, 2026-12-19)
+The panel and `src/lib/dataImport.ts` are gone (the user: *"Retire the Following Page 1. Data Import"*). Its two jobs moved to Bulk Uploads, rows 52-53 above: the User Master load (FRS-301) and Normalise cover (FRS-302). Its auto-detection, which is what the gap list below flagged High, is retired with it — Bulk Uploads asks for the register and previews before writing. The MRN register tab loads through Bulk Uploads → MRN Register. The `import.panel` key remains only because `stock_import_allowed()` (0339) still honours it.
 
 ### Data Export (`/data-export`) — `src/modules/DataExport.tsx`
 Purpose: pick tables and download them as a ZIP of CSV files, or schedule a daily/weekly e-mailed export of the ticked tables.
@@ -2060,8 +2051,8 @@ Purpose: read the client-written `audit_log` of actions, logins, errors and dura
 | 9 | Column layout remembered | AuditLog.tsx:141 | none | GAP | Low |
 | 10 | The database-enforced trail (`record_audit`) is NOT viewable on this screen | AuditLog.tsx (reads `audit_log` only) | — | partial: FRS-021 — says record_audit exists; how it is read is not stated | |
 
-### Admin Config (`/admin-config`) — `src/modules/AdminConfig.tsx` (+ `SlaRulesCard`, `CallRegistrationCard`, `FrequentFailureCard`, `AuditModeCard`, `DataImport`)
-Purpose: holds the legacy importer (see its own section above), SLA targets, the Hotline desk default, the frequent-failure rule and Audit Mode.
+### Admin Config (`/admin-config`) — `src/modules/AdminConfig.tsx` (+ `CallRegistrationCard`, `AuditModeCard`, `PmHideRuleCard`, `FfrCapaLabelCard`, `FfrPdfsCard` …)
+Purpose: (since v0.10.392 one page per setting listed down the left, Data Import retired — FRS-300) holds SLA targets, the Hotline desk default, the frequent-failure rule and Audit Mode.
 
 | # | Capability (plain words a user would use) | Where (file:line) | Guard (permission key / admin / none / DB policy if known) | Covered by | Note |
 |---|---|---|---|---|---|
@@ -2266,14 +2257,7 @@ Format: `<screen> — <capability> — <what a requirement would need to say> �
 - Bulk Uploads — dismiss message (#50) — none — Low
 
 ### Legacy Data Import panel
-- Legacy Data Import — admin-only panel (#1) — who may use the legacy importer — Medium
-- Legacy Data Import — banner to Bulk Uploads (#2) — none — Low
-- Legacy Data Import — table counts and refresh (#3) — none — Low
-- Legacy Data Import — auto-detected target, no preview, no confirmation (#4) — a legacy import is detected, previewed and confirmed before writing, or is retired — High
-- Legacy Data Import — user_directory and MRN plain inserts, duplicate on re-run (#5) — URS-062 applies here too — High
-- Legacy Data Import — automatic Normalise cover after cover import (#6) — the normalisation states what it changes before it changes it (URS-072 clause) — Medium
-- Legacy Data Import — Normalise cover button (#7) — as #6 — Medium
-- Legacy Data Import — no audit entry (#8) — legacy imports are recorded in the audit trail — High
+- Retired in v0.10.392; every gap here closed by retirement (FRS-301, FRS-302).
 
 ### Data Export
 - Data Export — screen gate (#1) — who may export whole tables — High

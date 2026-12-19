@@ -1393,8 +1393,8 @@ export const MODULE_GUIDE: ModuleGuideEntry[] = [
       'The engineer is the Product Database’s; a machine without one is created unallocated',
     ],
   },
-  // Audit Mode and the Data Import panel are gated on their own permissions
-  // (`audit.mode`, `import.panel`); the handbook was corrected to match (2026-10-02).
+  // Audit Mode is gated on its own permission (`audit.mode`); the Data Import
+  // panel was retired on 2026-12-19 (its two jobs moved to Bulk Uploads).
   {
     route: '/admin-config',
     purpose: 'The settings the rules read: the Call Registration desk and Audit Mode. The SLA targets and the frequent-failure rule are on SLA / Objective Configuration.',

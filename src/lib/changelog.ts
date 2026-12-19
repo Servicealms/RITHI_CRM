@@ -20,6 +20,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.392',
+    date: '2026-12-19',
+    title: 'Data Import retired; Admin Config pages listed down the left',
+    changes: [
+      'The Data Import page in Admin Config is retired. Everything it did is now on Bulk Uploads.',
+      'Bulk Uploads → Masters has a new register, User Master (directory). It loads the User Master sheet as exported, or the clean file. Tick "Only add people not already in RITHI" to add just the new names and leave everyone else as they are.',
+      'Bulk Uploads → Cover: after a Sale Entry, Sale Details, Contract Entry or Contract Details upload, the cover is now normalised automatically. Values a machine only repeats from its entry go back to following the entry, and every machine\'s cover is refreshed. A "Normalise cover" button on those rows runs it again whenever you need to.',
+      'Admin Config now lists its pages down the left. PM Calls is part of the Audit Mode page. FFR CAPA Wording and FFR PDFs share one FFR page. A page with two settings lists both under its name on the left, and a click jumps to the one you want. Old links to PM Calls or FFR PDFs still open the right place.',
+    ],
+  },
+  {
     version: '0.10.391',
     date: '2026-12-19',
     title: 'Spares limited to hand stock (an Admin switch), spares asked first on a completed report, every open call listed, Admin Config in sub pages',

@@ -1163,7 +1163,7 @@ export function CoverRegister({ kind }: { kind: CoverKind }) {
         ? { tone: countErr ? 'info' : 'ok',
             text: `${r.length}${r.length >= OPEN_PAGES * PAGE[t] ? '+' : ''} ${t === 'entries' ? 'entries' : 'machines'}${filtered ? ' matched' : ''}.`
               + (countErr ? ` The three totals did not load — ${countErr}` : '') }
-        : { tone: 'info', text: filtered ? 'Nothing matched.' : 'Nothing here yet — import the exports in Settings → Bulk Data Import, or add an entry.' });
+        : { tone: 'info', text: filtered ? 'Nothing matched.' : 'Nothing here yet — load the exports on Bulk Uploads → Cover, or add an entry.' });
     } catch (e) { setMsg({ tone: 'error', text: e instanceof Error ? e.message : String(e) }); }
     finally { setBusy(false); }
   };

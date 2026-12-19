@@ -653,7 +653,23 @@ console.log('\n-- a column the register was told it does not want --');
 // 32 since the Product Master (the catalogue of product LINES) joined the
 // Product Database (the machines) — the two are different registers and this
 // number is what catches one being added without a test beside it.
-eq('registers defined', UPLOADS.length, 38);  // + Hand Stock Reconciliation (0468)  // + Call History, calls before RITHI (0429)  // + DCCR Register -- historical, with its calls (0395)  // + Installation Warranty Start (0332)  // + QMS Master List (0265), Technical / Service Notes (0272)
+eq('registers defined', UPLOADS.length, 39);  // + User Master (directory), from the retired Data Import (v0.10.392)
+
+console.log('\n-- the User Master loads on Bulk Uploads (Data Import retired, v0.10.392) --');
+{
+  const ud = shapeUpload(def('user_directory'), [
+    { 'User Name': ' ASHA K ', 'Email ID': 'a@example.com', 'RM': 'RAVI', 'Validity': 'Inactive', 'Employee No': 'E-9' },
+    { 'User Name': '', 'Email ID': 'nobody@example.com' },
+  ]);
+  eq('a row with no name is not a person', ud.rows.length, 1);
+  eq('the sheet headings reach their columns', [ud.rows[0].name, ud.rows[0].email, ud.rows[0].reporting_manager], ['ASHA K', 'a@example.com', 'RAVI']);
+  eq('Inactive reads as not valid', ud.rows[0].validity, false);
+  eq('an unknown heading is kept in extra', ud.rows[0].extra, { 'Employee No': 'E-9' });
+  eq('...offers add-only on the name, as it has no natural key', def('user_directory').addOnly?.column, 'name');
+  eq('the four cover registers normalise after an upload',
+    UPLOADS.filter((u) => u.after === 'normalise-cover').map((u) => u.key).sort(),
+    ['contract_entries', 'contract_items', 'sale_entries', 'sale_items']);
+}  // + Hand Stock Reconciliation (0468)  // + Call History, calls before RITHI (0429)  // + DCCR Register -- historical, with its calls (0395)  // + Installation Warranty Start (0332)  // + QMS Master List (0265), Technical / Service Notes (0272)
 
 console.log('\n-- the Part Master upload fills the HSN code (0309) --');
 {

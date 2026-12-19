@@ -506,7 +506,7 @@ export const FUNCTIONAL_ACTIONS: ActionDef[] = [
   { group: 'Admin', key: 'pm.bulk_upload', label: 'Upload PM calls in bulk' },
   // PM Due's list (0401). Creating the calls is pm.create, the PM register's.
   { group: 'Admin', key: 'pm.generate', label: 'Generate PM calls from the registers' },
-  { group: 'Admin', key: 'import.panel', label: 'Load data through the Data Import panel' },
+  { group: 'Admin', key: 'import.panel', label: 'Load stock history marked “imported” (the key of the retired Data Import panel; loading is on Bulk Uploads)' },
   { group: 'Admin', key: 'export.tables', label: 'Export whole tables (Data Export)' },
   { group: 'Admin', key: 'export.schedules', label: 'Create, pause or delete an export schedule' },
   { group: 'Admin', key: 'audit.mode', label: 'Switch Audit Mode on or off, and read its history' },
