@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.396',
+    date: '2026-12-21',
+    title: 'Product Status Check: columns renamed',
+    changes: [
+      'On Product Status Check, "Status on the call" is now "Status as per UCN" and "Status at registration" is now "Status - live". The columns show the same values as before.',
+    ],
+  },
+  {
     version: '0.10.395',
     date: '2026-12-19',
     title: 'Calls still Unattended get the visit their request recorded',
