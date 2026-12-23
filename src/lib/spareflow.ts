@@ -252,3 +252,18 @@ export function trail(r: SpareReq): TrailEntry[] {
   if (s(r.received_at)) push('Received', 'Acknowledged', r.received_by, r.received_at, s(r.receipt_remarks) || undefined);
   return out;
 }
+
+// NEW OR REFURBISHED, as Stores actually sent it (2026-12-23: "add a column
+// to the request and say - a refurbished item or a New item was sent against
+// this request"). Read from the line's stock outs, never stored on the request
+// line: a partial dispatch can send some new and some refurbished, and the
+// stock outs are the record of what went. `sent_part` is the code(s) sent.
+export function sentAs(sent: { qty?: unknown; part?: unknown; refurbished?: unknown }[]): { sent_as: string; sent_part: string } {
+  const live = sent.filter((d) => Number(d.qty) > 0);
+  if (!live.length) return { sent_as: '', sent_part: '' };
+  const qty = (f: (d: typeof live[number]) => boolean) => live.filter(f).reduce((t, d) => t + Number(d.qty), 0);
+  const refurb = qty((d) => d.refurbished === true), fresh = qty((d) => d.refurbished !== true);
+  const sentAsText = refurb && fresh ? `New ${fresh} + Refurbished ${refurb}` : refurb ? 'Refurbished' : 'New';
+  const codes = [...new Set(live.map((d) => String(d.part ?? '').split('|')[0].trim()).filter(Boolean))];
+  return { sent_as: sentAsText, sent_part: codes.join(', ') };
+}

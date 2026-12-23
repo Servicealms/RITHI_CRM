@@ -22,6 +22,7 @@ import {
   canBulkApprove, STAGES, stageTone, type Stage,
 } from '../lib/spareflow';
 import { logAudit } from '../lib/audit';
+import { useAuditMode } from '../lib/auditMode';
 import {
   COMMERCIAL_STATUSES, CLEARING_REASONS, REASONS_NEEDING_MC_SA, DIRECT_PO_STEPS, PENDING_REASONS,
   NSM_STATUSES, NSM_REASONS, commercialGaps, commercialPatch, commercialSummary, clearsForStores,
@@ -487,6 +488,18 @@ const SUPA_COLUMNS: Column<Row>[] = [
       );
     },
   },
+  // NEW OR REFURBISHED, as Stores sent it (from the stock outs). Blank until sent.
+  {
+    key: 'sent_as', header: 'Sent as', width: 150, wrap: false,
+    render: (r) => {
+      const v = String(g(r, 'sent_as') ?? '');
+      if (!v) return <span className="muted">—</span>;
+      const part = String(g(r, 'sent_part') ?? '');
+      return <span className={`badge ${v === 'New' ? 'badge-success' : 'badge-warning'}`} title={part ? `Part sent: ${part}` : undefined}>
+        {v === 'New' ? 'New' : `♻ ${v}`}</span>;
+    },
+  },
+  { key: 'sent_part', header: 'Part sent', width: 120, wrap: false },
   { key: 'item_status', header: 'Item', width: 70, wrap: false },
   // The requesting engineer's CURRENT User Master region (2026-11-13).
   { key: 'region', header: 'Region', width: 100, wrap: false },
@@ -540,6 +553,7 @@ function enteredLater(row: Record<string, unknown>): boolean {
 
 export function SpareRequests() {
   const { user, can, viewAs } = useAuth();
+  const auditMode = useAuditMode();
   const navigate = useNavigate();
   const scope = useAccessScope();
   const onDb = supabaseConfigured();
@@ -894,7 +908,11 @@ export function SpareRequests() {
     key: '_wf', header: 'Action', width: 210, sortable: false, wrap: false,
     render: (row) => <div onClick={(e) => e.stopPropagation()}>{wfButtons(row)}</div>,
   };
-  const columns = onDb ? [...SUPA_COLUMNS, wfColumn] : COLUMNS;
+  // "Sent as" / "Part sent" name refurbished issues, which are not auditable
+  // (NAR-009): gone while Audit Mode is on, like the ♻ badge on Stock Out.
+  const columns = onDb
+    ? [...SUPA_COLUMNS.filter((c) => !auditMode.on || (c.key !== 'sent_as' && c.key !== 'sent_part')), wfColumn]
+    : COLUMNS;
 
   // ---- stage tiles + engineer tiles + filters -----------------------------
   //
@@ -937,7 +955,7 @@ export function SpareRequests() {
     const q = search.trim().toLowerCase();
     if (!q) return out;
     const keys = onDb
-      ? ['line_uid', 'uid', 'or_no', 'ucn', 'party_name', 'product_name', 'part', 'req_engineer', 'stage', 'status', 'dc_number']
+      ? ['line_uid', 'uid', 'or_no', 'ucn', 'party_name', 'product_name', 'part', 'req_engineer', 'stage', 'status', 'dc_number', 'sent_as', 'sent_part']
       : ['OR NO', 'UC Number', 'Party Name', 'Product Name', 'Part Number', 'Part Description', 'ENGINEER NAME', 'Status'];
     return out.filter((r) => keys.some((k) => g(r, k).toLowerCase().includes(q)));
     // eslint-disable-next-line

@@ -92,6 +92,7 @@ import { planComplaintKeys, encodeComplaintEntry, type ExistingComplaint } from 
 import { encodePartEntry, encodeAccessoryEntry } from './partfit';
 import type { LoadedReport, ConvertWrite } from './reportMapping';
 import { labourPartsFrom, type LabourPart } from './labour';
+import { sentAs } from './spareflow';
 export { allRows, PG_PAGE };
 
 export function errMsg(e: { message?: string; code?: string } | null | undefined): string {
@@ -4391,15 +4392,16 @@ export async function addSpareRequest(
 // only a rolled-up stage.
 export async function listSpareRequestLines(limit = 1000, offset = 0): Promise<Record<string, unknown>[]> {
   const { data, error } = await must().from('spare_request_lines')
-    .select('*, spare_requests!inner(uid, or_no, or_req_date, req_type, engineer, engineer_email, ucn, call_number, party_name, product_name, serial, complaint, item_status, handstock_reason, remarks, stage, status, created_at)')
+    .select('*, spare_requests!inner(uid, or_no, or_req_date, req_type, engineer, engineer_email, ucn, call_number, party_name, product_name, serial, complaint, item_status, handstock_reason, remarks, stage, status, created_at), spare_dispatch_lines(qty, part, refurbished)')
     .order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + limit - 1);
   if (error) throw new Error(errMsg(error));
   return (data ?? []).map((r) => {
     // One row per part: the request's identity, the line's own workflow state.
     // The line is spread last, so it wins on every column both tables carry.
-    const { spare_requests: req, ...line } = r as Record<string, unknown> & { spare_requests?: Record<string, unknown> };
+    const { spare_requests: req, spare_dispatch_lines: sent, ...line } = r as Record<string, unknown> & {
+      spare_requests?: Record<string, unknown>; spare_dispatch_lines?: { qty?: unknown; part?: unknown; refurbished?: unknown }[] };
     return {
-      ...req, ...line,
+      ...req, ...line, ...sentAs(sent ?? []),
       uid: req?.uid, line_id: line.id,
       req_engineer: req?.engineer, requested_at: req?.created_at,
       req_stage: req?.stage, req_status: req?.status,
@@ -4791,14 +4793,20 @@ export async function listDispatchLines(stockOutNo: string): Promise<Record<stri
   // prints what THIS one carried — spare_dispatch_lines — not the line's whole
   // requested qty. `qty` is overridden with the quantity actually sent.
   const { data, error } = await must().from('spare_dispatch_lines')
-    .select('qty, line_uid, part, spare_request_lines!inner(*, spare_requests!inner(uid, or_no, engineer, engineer_email, ucn, call_number, party_name, product_name, serial))')
+    .select('qty, line_uid, part, refurbished, spare_request_lines!inner(*, spare_requests!inner(uid, or_no, engineer, engineer_email, ucn, call_number, party_name, product_name, serial))')
     .eq('dispatch_uid', stockOutNo).order('line_uid', { ascending: true });
   if (error) throw new Error(errMsg(error));
   return (data ?? []).map((r) => {
-    const row = r as unknown as { qty: unknown; spare_request_lines?: Record<string, unknown> };
+    const row = r as unknown as { qty: unknown; part?: unknown; refurbished?: unknown; spare_request_lines?: Record<string, unknown> };
     const line = (row.spare_request_lines ?? {}) as Record<string, unknown> & { spare_requests?: Record<string, unknown> };
     const { spare_requests: req, ...rest } = line;
-    return { ...req, ...rest, uid: req?.uid, qty: row.qty };
+    // THE PART IS THE ONE SENT, not the one asked for (2026-12-23): a
+    // refurbished issue carries the R-code on the dispatch line (0064) while
+    // the request line keeps the code requested, and spreading the request line
+    // printed the requested code on the challan and the declaration.
+    const sent = String(row.part ?? '').trim();
+    return { ...req, ...rest, uid: req?.uid, qty: row.qty,
+             part: sent || rest.part, requested_part: rest.part, refurbished: row.refurbished === true };
   });
 }
 

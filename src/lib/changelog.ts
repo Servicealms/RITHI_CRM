@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.397',
+    date: '2026-12-23',
+    title: 'Refurbished spares: the right part number on the DC and Declaration, and a Sent as column',
+    changes: [
+      'When Stores sends a refurbished spare, the Delivery Challan and the Declaration now print the refurbished part number (the R-code, e.g. RECG-022). They used to print the part number that was requested. Reprinting an older stock out shows the corrected number too.',
+      'Spare Requests has two new columns. Sent as says whether a New or a Refurbished part was sent against the request (or how many of each, if it went in parts), and Part sent gives the part number. Both are blank until Stores sends the spare, and hidden while Audit Mode is on.',
+    ],
+  },
+  {
     version: '0.10.396',
     date: '2026-12-21',
     title: 'Product Status Check: columns renamed',
