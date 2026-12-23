@@ -2749,7 +2749,11 @@ with checks(sort_order, bundle, provides, present) as (
                    where oid = to_regprocedure('public.consumption_reconcile_guard()')), false)),
     (450, 'Requests are raised on Request Registration v2 only; a v1 request is not registered or mapped', 'call_requests_v2_only() and its trigger a1_call_requests_v2_only on call_requests, and submit_call_request_v2() asking request.create as well as the v2 page (0554). NO means a request without a True Key can still be raised or mapped by a signed-in user, or the v2 page alone lets someone raise. Restore: call_requests.sql (0554)',
         exists (select 1 from pg_trigger where tgrelid = coalesce(to_regclass('public.call_requests'), 0::regclass) and tgname = 'a1_call_requests_v2_only' and tgenabled <> 'D')
-        and position('has_perm(''request.create'')' in coalesce(pg_get_functiondef(to_regprocedure('public.submit_call_request_v2(jsonb,jsonb,text,text)')), '')) > 0)
+        and position('has_perm(''request.create'')' in coalesce(pg_get_functiondef(to_regprocedure('public.submit_call_request_v2(jsonb,jsonb,text,text)')), '')) > 0),
+    (451, 'A field or PM call''s Item Status is worked out by the database when it is saved', 'call_status_at_registration() and the trigger zzy_call_item_status on field_calls and pm_calls (0556). NO means a call takes whatever Item Status the form sent -- the device copy of the Product Database -- and can be wrong from the moment it is registered. Restore: product_database_2.sql (0556)',
+        to_regprocedure('public.call_status_at_registration(text,text,date,timestamptz)') is not null
+        and exists (select 1 from pg_trigger where tgrelid = coalesce(to_regclass('public.field_calls'), 0::regclass) and tgname = 'zzy_call_item_status' and tgenabled <> 'D')
+        and exists (select 1 from pg_trigger where tgrelid = coalesce(to_regclass('public.pm_calls'), 0::regclass) and tgname = 'zzy_call_item_status' and tgenabled <> 'D'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

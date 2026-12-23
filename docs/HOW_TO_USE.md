@@ -332,6 +332,15 @@ Nothing is taken away: switch Audit Mode off and they are back.
   > **Listed newest Call Registration Date first** — not in the order a PM
   > month was uploaded, so a back-dated call sits where its date puts it.
   > Click a column heading to sort by something else.
+  > **Item Status is set by the database when a call is saved** (Field and PM
+  > calls). The form shows the Product Database's status, but on save the
+  > database works it out again from the **warranty and contract registers**:
+  > a warranty running on the registration date → **WGP**; else a contract →
+  > its type (**CMC** / **AMC**); else **OGP**; no product or serial → OGP. Only
+  > entries already made count. It is the same rule Product Status Check uses,
+  > so a newly registered call never shows there as a mismatch. Changing the
+  > product or serial on a call works it out again; any other edit leaves it.
+  > Installation calls, and older calls loaded in bulk, keep what they carry.
   > **Update Party Details / Update Product Details** (all three registers, on a
   > call of any status — in the Call View, or tick calls and use the bar):
   > **Party** sets City and State from the Party Master (a party the master

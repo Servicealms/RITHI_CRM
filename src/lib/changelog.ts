@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.398',
+    date: '2026-12-23',
+    title: 'A new call\'s Item Status comes from the warranty and contract registers',
+    changes: [
+      'When a Field or PM call is saved, the database now works out its Item Status from the warranty and contract registers: WGP if a warranty is running on the registration date, else the contract\'s type (CMC or AMC), else OGP. This uses the same rule as Product Status Check, so a newly registered call no longer shows up there as a mismatch, and spare approvals follow the right status from the start.',
+      'Until now the call took whatever the form showed, copied from this device\'s saved copy of the Product Database. That copy could be days out of date, or miss a warranty or contract entered since, and that is how calls were getting the wrong Item Status at registration.',
+      'Changing the product or serial on a call works its status out again. Installation calls, and older calls loaded in bulk, keep the status they carry. Calls registered before today are not changed: use Product Status Check to find and correct those.',
+    ],
+  },
+  {
     version: '0.10.397',
     date: '2026-12-23',
     title: 'Refurbished spares: the right part number on the DC and Declaration, and a Sent as column',

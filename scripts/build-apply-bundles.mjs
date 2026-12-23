@@ -1732,6 +1732,9 @@ const MODULES = {
             // Installation calls left out; engineer and call status for the
             // search (0508).
             '0508_product_status_no_installation.sql',
+            // A field or PM call's Item Status is worked out by the database
+            // when it is saved, by the check's own rule (0556).
+            '0556_call_item_status_from_registers.sql',
             // One spelling for a PM call's type, "P M VISIT", on every table
             // with a call_type (0509). Here because it reaches call_history and
             // dccr_history_import, created by later modules.
