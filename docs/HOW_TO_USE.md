@@ -616,6 +616,13 @@ against the call it was fitted to.
    > **♻ Refurb is not auditable.** While **Audit Mode** is on, the ♻ Refurb
    > button and the ♻ Refurbished badge are not shown, and a refurbished part
    > cannot be issued. Turning Audit Mode off brings them back.
+   > **A refurbished spare prints under its own part number.** The Delivery
+   > Challan and the Declaration show the part that was SENT — the R-code
+   > (e.g. RECG-022) for a refurbished one — not the code that was requested.
+   > On **Spare Requests**, **Sent as** says whether a request got a **New** or
+   > a **♻ Refurbished** part (or how many of each, if it was sent in parts),
+   > and **Part sent** gives the code. Both are blank until Stores sends it, and
+   > hidden while Audit Mode is on.
 5. The engineer **acknowledges receipt**.
 6. **Spare Consumption** `/spare-consumption` — the part is booked against the
    call.
