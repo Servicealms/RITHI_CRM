@@ -3,13 +3,14 @@
 //
 // The user's WRR workbook on the Objective page, as its own tab: for one
 // product, one row per month of commissioning with its Parc (machines
-// installed that month) and the failures before 3 / 6 / 12 / 24 / 36 / 60
-// months with their rates. A failure is a Field call whose DCCR spare
-// category is SPARE or whose Any Potential Effect is YES; every call counts,
-// so a rate can pass 100% as it does in the sheet. A month younger than the
-// window is blank. The Objective's figure for a month is the AVERAGE of the
-// 3-month rates of the 12 commissioning months ending in it, blanks left out
-// -- worked out in the database (objective_value) from this same table.
+// installed that month) and the MACHINES that failed before 3 / 6 / 12 / 24 /
+// 36 / 60 months with their rates. A failure is a Field call whose DCCR spare
+// category is SPARE or whose Any Potential Effect is YES; a machine counts once
+// (0558), so a rate cannot pass 100%. A month is blank until its last machine
+// has had the whole window. The figure REPORTED for a month (0558, the user,
+// 2026-12-24) is failures / machines POOLED over the 12 complete commissioning
+// months ending 3 months before it -- December reports October..September --
+// worked out in the database (objective_value) from this same table.
 // ===========================================================================
 import { useEffect, useMemo, useState } from 'react';
 import { SelectPicker } from '../components/ui/SelectPicker';
@@ -30,20 +31,29 @@ type Win = typeof COHORT_WINDOWS[number];
 const f = (r: DccrCohortRow, w: Win) => r[`f${w}` as keyof DccrCohortRow] as number | null;
 const rt = (r: DccrCohortRow, w: Win) => r[`r${w}` as keyof DccrCohortRow] as number | null;
 
-/** The 12 commissioning months ending in `endMonth` (yyyy-mm-01) and their average 3-month rate. */
-export function rollingAverage(rows: DccrCohortRow[], endMonth: string, months = 12): { avg: number | null; used: DccrCohortRow[]; from: string } {
+const shiftMonth = (iso: string, by: number) => {
   // Month arithmetic on the yyyy-mm text itself: no Date, so no time zone.
-  const [y, m] = endMonth.split('-').map(Number);
-  const k = y * 12 + (m - 1) - (months - 1);
-  const from = `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, '0')}-01`;
-  const used = rows.filter((r) => r.month >= from && r.month <= endMonth && r.r3 != null);
-  return { avg: used.length ? used.reduce((s, r) => s + Number(r.r3), 0) / used.length : null, used, from };
+  const [y, m] = iso.split('-').map(Number);
+  const k = y * 12 + (m - 1) + by;
+  return `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, '0')}-01`;
+};
+
+/** THE FIGURE REPORTED IN `reportMonth` (yyyy-mm-01), the database's own rule
+ *  (objective_value, 0558): failures / machines over the 12 commissioning
+ *  months ending `lag` months before it, a month still inside its window (f3
+ *  blank) and a month with no machine left out. Pooled, so a month of one
+ *  machine weighs one machine, not one twelfth. */
+export function rollingAverage(rows: DccrCohortRow[], reportMonth: string, months = 12, lag = 3): { avg: number | null; used: DccrCohortRow[]; from: string; to: string; failures: number; parc: number } {
+  const to = shiftMonth(reportMonth, -lag);
+  const from = shiftMonth(to, -(months - 1));
+  const used = rows.filter((r) => r.month >= from && r.month <= to && r.f3 != null && r.parc > 0);
+  const failures = used.reduce((s, r) => s + Number(r.f3), 0);
+  const parc = used.reduce((s, r) => s + Number(r.parc), 0);
+  return { avg: parc ? failures / parc : null, used, from, to, failures, parc };
 }
 
-/** THE ROLLING AVERAGE AS A COLUMN (the user, 2026-10-06: "Add rolling month
- *  average also in column"): for each month, the average of the 3-month rates
- *  of the 12 commissioning months ending in it, blanks left out -- the
- *  Objective's own rule, read off this table (as at the table's date). */
+/** THE REPORTED FIGURE AS A COLUMN: for each row's month, the figure reported
+ *  IN that month (as at the table's date). */
 export function rollingByMonth(rows: DccrCohortRow[], months = 12): Map<string, number | null> {
   const out = new Map<string, number | null>();
   rows.forEach((r) => out.set(r.month, rollingAverage(rows, r.month, months).avg));
@@ -53,7 +63,7 @@ export function rollingByMonth(rows: DccrCohortRow[], months = 12): Map<string, 
 /** The workbook: the table, the failing calls, and how the month's figure is made. */
 export async function downloadCohortWorkbook(o: QualityObjective, asof?: string, objectiveMonth?: number, year?: number) {
   const [rows, calls] = await Promise.all([dccrFailureCohorts(o.id, asof), dccrFailureCalls(o.id, asof)]);
-  const ROLL = '12-month rolling average (3-month rate)';
+  const ROLL = 'Reported this month: 12 months to 3 months ago (3-month rate)';
   const tableCols = ['Month of commissioning', 'Parc', ...COHORT_WINDOWS.flatMap((w) => [`Number of failures before ${w} months`, `${w}-month failure rate`, ...(w === 3 ? [ROLL] : [])])];
   const rollMap = rollingByMonth(rows);
   const table = rows.map((r) => ({
@@ -82,12 +92,12 @@ export async function downloadCohortWorkbook(o: QualityObjective, asof?: string,
     { Item: 'Measured as at', Value: asof ? formatDay(asof) : 'today' },
     { Item: 'Product filter', Value: String(o.calc_params?.product ?? '') },
     ...(o.calc_params?.serial ? [{ Item: 'Serial filter', Value: String(o.calc_params.serial) }] : []),
-    { Item: 'A failure is', Value: 'a Field call whose DCCR Spare / Consumable / Correction / Calibration is SPARE, or whose Any Potential Effect is YES; cancelled calls and calls with no serial are out; every call counts' },
+    { Item: 'A failure is', Value: 'a machine with a Field call whose DCCR Spare / Consumable / Correction / Calibration is SPARE, or whose Any Potential Effect is YES; cancelled calls and calls with no serial are out; a machine counts once however many calls it had' },
     { Item: 'Commissioning month', Value: 'the month of the machine’s Warranty Start in the Product Database (the latest on or before the call)' },
-    { Item: 'Rolling months', Value: `${monthLabel(roll.from)} to ${monthLabel(endMonth)}` },
-    ...roll.used.map((r) => ({ Item: `  ${monthLabel(r.month)}`, Value: `${r.f3} ÷ ${r.parc} = ${pct(r.r3)}` })),
-    { Item: 'Average of the 3-month rates', Value: roll.avg == null ? '(no month to average)' : `${(roll.avg * 100).toFixed(2)}%` },
-    { Item: 'Left out', Value: 'months still inside their first 3 months, and months with no machine installed' },
+    { Item: 'Commissioning months', Value: `${monthLabel(roll.from)} to ${monthLabel(roll.to)} (the 12 months ending 3 months before ${monthLabel(endMonth)})` },
+    ...roll.used.map((r) => ({ Item: `  ${monthLabel(r.month)}`, Value: `${r.f3} of ${r.parc} machines` })),
+    { Item: '3-month failure rate', Value: roll.avg == null ? '(no machine installed in those months)' : `${roll.failures} ÷ ${roll.parc} = ${(roll.avg * 100).toFixed(2)}%` },
+    { Item: 'Left out', Value: 'months whose last machine has not yet had 3 months, and months with no machine installed' },
     { Item: 'Downloaded', Value: new Date().toISOString() },
   ];
   const safe = o.parameter.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
@@ -136,14 +146,14 @@ export function FailureCohorts({ objectives }: { objectives: QualityObjective[] 
           setMsg(`Downloaded: ${r.rows} months, ${r.calls} failing calls.`)).catch((e) => setMsg(e instanceof Error ? e.message : String(e)))}>
           ⭳ Download .xlsx</button>
         <span className="muted">
-          12-month rolling average (3-month rate, {monthLabel(roll.from)} to {monthLabel(thisMonth)}):{' '}
-          <b>{roll.avg == null ? '—' : `${(roll.avg * 100).toFixed(2)}%`}</b> over {roll.used.length} month{roll.used.length === 1 ? '' : 's'}
+          3-month failure rate reported for {monthLabel(thisMonth)} (machines installed {monthLabel(roll.from)} to {monthLabel(roll.to)}):{' '}
+          <b>{roll.avg == null ? '—' : `${(roll.avg * 100).toFixed(2)}%`}</b>{roll.parc ? ` — ${roll.failures} of ${roll.parc} machines` : ''}
         </span>
       </div>
       <p className="muted" style={{ marginTop: 0 }}>
         A failure is a Field call whose DCCR <b>Spare / Consumable / Correction / Calibration</b> is <b>SPARE</b>, or whose <b>Any Potential Effect</b> is <b>YES</b>.
-        Every call counts, so a rate can pass 100%. Parc is the machines installed (Warranty Start) that month. A month younger than the window is blank.
-        The Objective takes the average of the 3-month rates of the 12 months ending in its month.
+        A machine counts once, however many calls it had. Parc is the machines installed (Warranty Start) that month. A month is blank until its last machine has had the whole window.
+        The figure reported for a month is the machines that failed within 3 months ÷ the machines installed, over the 12 months of commissioning ending 3 months before it (December reports October to September).
       </p>
       {msg && <div className="sheet-banner sheet-banner-info"><span>{msg}</span></div>}
       {busy ? <p className="muted">Loading…</p> : (
@@ -155,7 +165,7 @@ export function FailureCohorts({ objectives }: { objectives: QualityObjective[] 
               <tr>{wins.map((w) => [<th key={`f${w}`} className="obj-num">Number of failures before {w} months</th>,
                                     <th key={`r${w}`} className="obj-num">{w}-month failure rate</th>,
                                     ...(w === 3 ? [<th key="roll" className="obj-num cohort-roll"
-                                      title="The average of the 3-month rates of the 12 months of commissioning ending in this month, blank months left out — what the Objective takes for the month">12-month rolling average</th>] : [])])}</tr>
+                                      title="The figure reported in this month: machines that failed within 3 months ÷ machines installed, over the 12 months of commissioning ending 3 months earlier — what the Objective takes for the month">Reported this month (12 months to 3 months ago)</th>] : [])])}</tr>
             </thead>
             <tbody>
               {rows.slice().reverse().map((r) => (

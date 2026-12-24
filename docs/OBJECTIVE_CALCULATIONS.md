@@ -114,23 +114,26 @@ with a **Warranty Start** date. Its **commissioning month** is the month of its 
 
 Each failing call is tied to its machine: the Product Database row with the **same serial** and a
 matching product whose **Warranty Start is on or before the call date** (the latest such, if more
-than one). A call with no such machine is not counted. **Every call counts** — a machine called out
-twice is two failures (so a rate can pass 100%, as in the workbook).
+than one). A call with no such machine is not counted. **A machine counts once** — a machine called
+out twice inside its window is one failure, so no rate passes 100% (0558; the workbook counts calls).
 
 **Step 3 — the rate of each commissioning month.**
-`3-month rate = (failing calls registered within 3 months of their machine's Warranty Start) ÷ Parc`
-- A commissioning month that is **less than 3 months old today** has no rate yet (blank) — its
-  machines have not had their full 3 months.
+`3-month rate = (machines with a failing call within 3 months of their Warranty Start) ÷ Parc`
+- A commissioning month has no rate yet (blank) until its **last** machine has had its full 3 months:
+  September fills in on **31 December**, because a machine installed on 30 September has until 30
+  December.
 - A month with **no machines** (Parc 0) has no rate.
 
-**Step 4 — the objective's figure for a month.**
-`Figure = average of the 3-month rates of the 12 commissioning months ending in that month`
-(e.g. March 2026 → Apr 2025 … Mar 2026), **leaving out the blank ones**. Failing calls are counted
-**up to today**, not up to the month's end — so an earlier month's figure can rise on Re-Calculate
-when a late failure is recorded.
+**Step 4 — the objective's figure for a month (0558).**
+`Figure = (failed machines) ÷ (machines installed), over the 12 commissioning months ending 3 months before that month`
+(e.g. December 2026 → October 2025 … September 2026), **leaving out months still blank or with no
+machines**. It is POOLED — the failures and the machines of the twelve months are added up first —
+so a month of one machine weighs one machine. Failing calls are counted **up to today**, not up to the
+month's end — so an earlier month's figure can rise on Re-Calculate when a late failure is recorded.
+The current month's figure is final at its end, when its last commissioning month fills in.
 
-*Example (VEGA, March):* the 12 months Apr–Mar have rates 10%, blank, 0%, 5%, … → the average of
-the non-blank rates.
+*Example (MONNAL T60, December 2026):* October 2025 … September 2026 installed 51 machines; 2 of them
+failed within 3 months → 2 ÷ 51 = **3.92%**.
 *Settings:* "3 months" and "12 months" are set on **SLA / Objective Configuration**
 (*failure window* and *rolling months*).
 *Check by hand:* **Failure Rate (DCCR)** tab on the Objective page, or the evidence download (three

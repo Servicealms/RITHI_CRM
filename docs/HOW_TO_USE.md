@@ -1907,12 +1907,15 @@ typed into a form that reads it.
     **failures before 3, 6, 12, 24, 36 and 60 months** with their rates. A
     failure is a Field call whose DCCR **Spare / Consumable / Correction /
     Calibration** is **SPARE**, or whose **Any Potential Effect** is **YES**;
-    every call counts, so a rate can pass 100%. A month younger than the window
-    is blank. The objective's figure for a month is the **average of the 3-month
-    rates of the 12 months ending in it** (blanks left out), **counting every
+    a **machine counts once** however many calls it had, so no rate passes
+    100%. A month stays blank until its **last** machine has had the whole
+    window (for 3 months, September fills in on 31 December). The figure
+    **reported for a month** is the machines that failed within 3 months ÷ the
+    machines installed, over the **12 months of commissioning ending 3 months
+    before it** — December reports October to September — **counting every
     failure registered up to today** — no cut-off date applies, so an earlier
     month's figure rises on Re-Calculate when a late failure comes in. ⭳ Download
-    gives the table, the failing calls and the months averaged.
+    gives the table, the failing calls and the months counted.
   - **How each figure is worked out, step by step with an example:**
     [`docs/OBJECTIVE_CALCULATIONS.md`](OBJECTIVE_CALCULATIONS.md).
   - **Every percentage shows two decimal places** (1.01%, 12.50%).

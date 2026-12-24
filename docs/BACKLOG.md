@@ -125,6 +125,18 @@ up)_
 
 ---
 
+
+- **v0.10.401 (2026-12-24) — 3-month failure rate per machine, pooled; Product Database columns.**
+  0558 (objective module, last): `_dccr_failure_cohort_rows` counts failed MACHINES (serial +
+  warranty start), a commissioning month is complete when its last machine has had the whole
+  window; `objective_value`'s dccr branch POOLS failures ÷ machines over the 12 complete months
+  ending <window> months before the objective month. Applied by the migration workflow on merge;
+  **the six product failure rates change only when Re-calculate is pressed.** DataTable: a saved
+  layout no longer drops the `allFields` columns from ⚙ Columns (Product Database showed 13/13).
+  Still open from the reliability workbook: PM / installation calls are not failures here (Field
+  and DCCR-history only); the installation date is the Product Database warranty start, which a
+  fresh transfer warranty moves; Pareto and Weibull are not built.
+
 ## 2026-10-27 — Software Validation document R/QMS/SV/13 Rev 02 in the old template; Security Scan report (FRS-286, v0.10.227)
 
 - **Asked:** "This is Validation Document of the Old Setup in AppSheet. Now we
