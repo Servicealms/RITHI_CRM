@@ -775,7 +775,12 @@ const MODULES = {
             '0473_objective_evidence_names_registration.sql',
             // The Recent Failure Rate's history arm reads DCCR History (0497),
             // apart from Call History since 0496 (daily_review). Restates 0431.
-            '0497_failure_rate_reads_dccr_history_table.sql'],
+            '0497_failure_rate_reads_dccr_history_table.sql',
+            // The 3-month failure rate counted the way it is reported (0558):
+            // machines not calls, a month complete at the end of its window,
+            // pooled over the twelve complete months. Restates 0396's cohort
+            // rows and objective_value's dccr branch.
+            '0558_failure_rate_machines_pooled.sql'],
   },
   validation: {
     title: 'Software Validation',

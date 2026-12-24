@@ -2768,7 +2768,10 @@ with checks(sort_order, bundle, provides, present) as (
     (454, 'A registrant''s email needs a profile (security scan 2026-12-24)', 'call_registrant_email() answers nothing to an API caller with no profile (F-16). Restore: daily_review.sql (0557)',
         position('current_setting(''role''' in coalesce(pg_get_functiondef(to_regprocedure('public.call_registrant_email(uuid)')), '')) > 0),
     (455, 'A machine''s cover needs a profile (security scan 2026-12-24)', 'call_cover_as_of() answers no row to an API caller with no profile (F-17). NO means a login with no profile can read any machine''s warranty and contract. Restore: product_database_2.sql (0557)',
-        position('current_setting(''role''' in coalesce(pg_get_functiondef(to_regprocedure('public.call_cover_as_of(text,text,date)')), '')) > 0)
+        position('current_setting(''role''' in coalesce(pg_get_functiondef(to_regprocedure('public.call_cover_as_of(text,text,date)')), '')) > 0),
+    (456, 'The 3-month failure rate counts machines and is pooled (2026-12-24)', '_dccr_failure_cohort_rows() counts failed machines once and fills a month only when its last machine has had the whole window; objective_value() pools failures / machines over the 12 complete months ending 3 months before the month. NO means a machine called out twice is two failures and the Objective averages monthly rates. Restore: objective.sql (0558)',
+        position('count(distinct' in coalesce(pg_get_functiondef(to_regprocedure('public._dccr_failure_cohort_rows(text,text,date,integer)')), '')) > 0
+        and position('sum(cr.failures)' in coalesce(pg_get_functiondef(to_regprocedure('public.objective_value(bigint,integer)')), '')) > 0)
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

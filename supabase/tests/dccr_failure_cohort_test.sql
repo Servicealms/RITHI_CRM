@@ -2,10 +2,12 @@
 -- DCCR FAILURE BY COMMISSIONING MONTH (0393).
 --
 --   A failure is a Field call whose DCCR spare category contains SPARE or whose
---   Any Potential Effect is YES; every call counts (a rate can pass 100%); a
---   month younger than the window is blank; the Objective is the plain average
---   of the 3-month rates of the 12 months ending in its month, blanks left out,
---   measured as of TODAY (0416), not as at the month's end.
+--   Any Potential Effect is YES. Since 0558: a MACHINE counts once however many
+--   calls it had (a rate cannot pass 100%); a month is blank until its LAST
+--   machine has had the whole window (September, 3 months: from 31 December);
+--   the Objective POOLS failures / machines over the 12 complete months ending
+--   3 months before its month (December = October..September), measured as of
+--   TODAY (0416), not as at the month's end.
 --
 -- Run ONCE after _stub.sql + every migration. Superuser for the fixture; the
 -- page's functions are read as `authenticated`.
@@ -41,8 +43,8 @@ insert into public.quality_objectives (year, sort_order, process, parameter, yea
 values (2025, 99, 'SERVICE', 'DCCR test VEGA', '<6%', 'Monthly', 'dccr_failure_cohort', '{"product":"%VEGA%"}');
 
 \echo '--- 1. THE TABLE, as at 31-Dec-2025 ---'
-select 'January: Parc 2, 3-month failures 2 (DF-1 spare + DF-2 potential), 100%; 6-month 3, 150%' as t,
-       a.parc = 2 and a.failures = 2 and a.rate = 1 and b.failures = 3 and b.rate = 1.5 as ok
+select 'January: Parc 2; 3-month failures 1 MACHINE (DF-1 and DF-2 are both DV1), 50%; 6-month 2 machines, 100%' as t,
+       a.parc = 2 and a.failures = 1 and a.rate = 0.5 and b.failures = 2 and b.rate = 1 as ok
   from public._dccr_failure_cohort_rows('%VEGA%', '%', date '2025-12-31', 3) a
   join public._dccr_failure_cohort_rows('%VEGA%', '%', date '2025-12-31', 6) b on b.month = a.month
  where a.month = date '2025-01-01';
@@ -55,23 +57,28 @@ select 'March: Parc 1, the correction with no effect and the cancelled call are 
 select 'October: younger than 3 months at 31-Dec -- blank' as t,
        failures is null and rate is null as ok
   from public._dccr_failure_cohort_rows('%VEGA%', '%', date '2025-12-31', 3) where month = date '2025-10-01';
+select 'September: complete on 31-Dec (its 30-Sep machine has had 3 months) -- not blank' as t,
+       failures is not null as ok
+  from public._dccr_failure_cohort_rows('%VEGA%', '%', date '2025-12-31', 3) where month = date '2025-09-01';
+select 'September on 30-Dec: a machine installed on the 30th has not had 3 months -- blank' as t,
+       failures is null as ok
+  from public._dccr_failure_cohort_rows('%VEGA%', '%', date '2025-12-30', 3) where month = date '2025-09-01';
 select 'January 12-month: blank, the month is not 12 months old yet' as t, failures is null as ok
   from public._dccr_failure_cohort_rows('%VEGA%', '%', date '2025-12-31', 12) where month = date '2025-01-01';
 
-\echo '--- 2. THE OBJECTIVE: average of the 3-month rates of Jan..Dec 2025, blanks out ---'
-select 'December 2025 = average(100%, 0%) = 50%' as t,
-       public.objective_value(id, 12) = 0.5 as ok
+\echo '--- 2. THE OBJECTIVE: failures / machines over the 12 complete months ending 3 months before ---'
+select 'December 2025 = Dec-2024..Sep-2025 = (1 + 0) / (2 + 1) = 33.33% -- POOLED, not the 25% average' as t,
+       public.objective_value(id, 12) = 0.333333 as ok
   from public.quality_objectives where parameter = 'DCCR test VEGA';
--- AS OF TODAY (0416): every failing call registered up to today counts; the
--- month only chooses which twelve commissioning months are averaged.
-select 'March 2025 = average(Jan 100%, Mar 0%) = 50% -- measured today, both months are 3 months old' as t,
-       public.objective_value(id, 3) = 0.5 as ok
+select 'June 2025 = Jul-2024..Mar-2025 = 1 / 3' as t,
+       public.objective_value(id, 6) = 0.333333 as ok
   from public.quality_objectives where parameter = 'DCCR test VEGA';
-select 'February 2025 = January alone, 100% -- DF-2, registered 01-Mar after the month ended, counts' as t,
-       public.objective_value(id, 2) = 1 as ok
+-- AS OF TODAY (0416): DF-2 (registered 01-Mar) and every later call count.
+select 'April 2025 = May-2024..Jan-2025 = January alone, 1 machine of 2 = 50%' as t,
+       public.objective_value(id, 4) = 0.5 as ok
   from public.quality_objectives where parameter = 'DCCR test VEGA';
-select 'January 2025 still averages only its own window (Feb-2024..Jan-2025), not today''s' as t,
-       public.objective_value(id, 1) = 1 as ok
+select 'March 2025 = Apr-2024..Dec-2024: no machine installed -- no figure' as t,
+       public.objective_value(id, 3) is null as ok
   from public.quality_objectives where parameter = 'DCCR test VEGA';
 
 \echo '--- 3. THE PAGE, as a signed-in reader ---'
@@ -87,7 +94,7 @@ grant select on public.harness to authenticated;
 call public.be('dccr_view@x.com');
 begin; set local role authenticated;
   select 'the page reads the table and the three failing calls' as t,
-         (select count(*) from public.dccr_failure_cohorts((select id from public.quality_objectives where parameter = 'DCCR test VEGA'), date '2025-12-31') where month = date '2025-01-01' and r3 = 1) = 1
+         (select count(*) from public.dccr_failure_cohorts((select id from public.quality_objectives where parameter = 'DCCR test VEGA'), date '2025-12-31') where month = date '2025-01-01' and r3 = 0.5) = 1
      and (select count(*) from public.dccr_failure_calls((select id from public.quality_objectives where parameter = 'DCCR test VEGA'), date '2025-12-31')) = 3 as ok;
 commit;
 call public.be('dccr_none@x.com');

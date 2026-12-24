@@ -357,9 +357,17 @@ export function DataTable<T>({
 
   const applyView = (v: TableView | null | undefined) => {
     if (!v) return;
+    // EVERY COLUMN THE PICKER OFFERS, NOT ONLY THE ON-SCREEN ONES (the user,
+    // 2026-12-24: "in Product Database there were about 40+ columns, why is it
+    // showing only 13?"). This used `columns` -- the curated set -- so a saved
+    // layout (the reader's or the role's) rebuilt the order WITHOUT the extra
+    // fields, and the ⚙ Columns picker shrank to the curated thirteen. An extra
+    // field the saved layout never mentions stays hidden, as it opens.
+    const allKeys = mergedColumns.map((c) => c.key);
+    const unseenExtras = v.order ? allKeys.filter((k) => !baseKeys.has(k) && !v.order!.includes(k)) : [];
     if (v.order) {
-      const valid = v.order.filter((k) => columns.some((c) => c.key === k));
-      const missing = columns.map((c) => c.key).filter((k) => !valid.includes(k));
+      const valid = v.order.filter((k) => allKeys.includes(k));
+      const missing = allKeys.filter((k) => !valid.includes(k));
       // A column added since the layout was saved goes at the END -- except one
       // the screen puts FIRST (Party Master's Actions, 2026-10-03), which would
       // otherwise land thirty columns to the right of where it was put.
@@ -367,7 +375,7 @@ export function DataTable<T>({
       setOrder([...lead, ...valid, ...missing.filter((k) => !lead.includes(k))]);
     }
     if (v.widths) setWidths((w) => ({ ...w, ...v.widths }));
-    if (Array.isArray(v.hidden)) setHidden(new Set(v.hidden));
+    if (Array.isArray(v.hidden)) setHidden(new Set([...v.hidden, ...unseenExtras]));
   };
 
   // ---- whose layout applies ------------------------------------------------
@@ -397,7 +405,11 @@ export function DataTable<T>({
       if (!mine) return;
       setWidths((w) => ({ ...w, ...mine.widths }));
       if (mine.order) applyView({ order: mine.order });
-      setHidden(new Set(Array.isArray(mine.hidden) ? mine.hidden : [...defaultHidden]));
+      // An extra field this saved layout never placed opens hidden, as on a
+      // first visit (see applyView).
+      const placed = new Set(mine.order ?? []);
+      const unplaced = [...defaultHidden].filter((k) => !placed.has(k));
+      setHidden(new Set(Array.isArray(mine.hidden) ? [...mine.hidden, ...unplaced] : [...defaultHidden]));
       viewActiveRef.current = true;
     };
 

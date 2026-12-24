@@ -20,6 +20,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.401',
+    date: '2026-12-24',
+    title: 'The 3-month failure rate counted per machine and reported monthly; every column back in the Product Database picker',
+    changes: [
+      'OBJECTIVE → FAILURE RATE (DCCR): a machine now counts once, however many failure calls it had in its first months, so no month can read over 100% any more.',
+      'A month of commissioning fills in only when its last machine has had the full window: for the 3-month rate, September machines are counted on 31 December, because a machine installed on 30 September has until 30 December.',
+      'The figure for each month is now the machines that failed within 3 months ÷ the machines installed, over the 12 months of commissioning ending 3 months earlier — December reports October to September. It used to be the average of twelve monthly rates, which gave a month with one machine the same weight as a month with nine, and always left the three newest months blank.',
+      'The six product failure rates take the new figure when you press Re-calculate. The download\'s Calculation sheet shows the months used, the failed machines and the machines installed.',
+      'PRODUCT DATABASE: ⚙ Columns shows all 40 columns again. Once a saved layout was applied (yours or your role\'s), the picker kept only the 13 columns on screen. Columns your layout never placed open hidden, ready to tick.',
+    ],
+  },
+  {
     version: '0.10.400',
     date: '2026-12-24',
     title: 'Install RITHI as an app on your computer or phone',
