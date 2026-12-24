@@ -195,6 +195,7 @@
 --   0553_request_v2_is_the_original.sql
 --   0554_requests_on_v2_only.sql
 --   0555_unattended_call_gets_request_visit.sql
+--   0557_call_reqid_needs_profile.sql
 --   0164_cr_read_initplan.sql
 --   0044_daily_call_review.sql
 --   0046_dccr_master_values.sql
@@ -252,6 +253,7 @@
 --   0525_review_summary_call_type.sql
 --   0526_review_call_status_filter.sql
 --   0527_review_registered_reads_unattended.sql
+--   0557_registrant_email_needs_profile.sql
 --   0010_reports_ordering.sql
 --   0071_report_source_ref.sql
 --   0115_visit_date_sanity.sql
@@ -528,6 +530,7 @@
 --   0507_product_status_spares.sql
 --   0508_product_status_no_installation.sql
 --   0556_call_item_status_from_registers.sql
+--   0557_cover_as_of_needs_profile.sql
 --   0509_pm_call_type_uniform.sql
 --   0510_product_mirror_targets.sql
 --   0511_pm_vigilance_default_no.sql
@@ -560,6 +563,7 @@
 --   0338_helpers_not_public.sql
 --   0462_security_scan_lockdown.sql
 --   0467_ffr_number_not_public.sql
+--   0557_security_rescan_lockdown.sql
 --   0464_no_profile_no_rows.sql
 --   0512_drive_shelves.sql
 --   0513_drive_files_into_document_lists.sql
@@ -23131,6 +23135,40 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------------
+-- 0557_call_reqid_needs_profile.sql
+-- ------------------------------------------------------------------------
+
+-- ===========================================================================
+-- 0557 -- A REQUEST NUMBER IS DRAWN ONLY BY SOMEBODY WITH A PROFILE
+--
+-- Security scan, 2026-12-24 (F-15): next_call_reqid() is an owner-rights
+-- function the call request form calls, and a signed-in login with NO profile
+-- could call it in a loop and burn the R-number series -- the F-12 fault (FFR
+-- numbers) in a second place. It can only happen while self sign-up is open
+-- (F-05), but a counter somebody can run up is a gap in a quality record's
+-- numbering that nobody can explain afterwards.
+--
+-- The caller test is written INLINE, not through a helper: this module runs
+-- early in the order, before most helpers exist. An API caller is told apart
+-- by the session's role setting, which an owner-rights function does not
+-- change (current_user does): the SQL editor, a workflow and the database's
+-- own triggers read 'none' and pass untouched.
+-- ===========================================================================
+create or replace function public.next_call_reqid()
+returns text
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  if coalesce(current_setting('role', true), 'none') in ('anon', 'authenticated')
+     and not exists (select 1 from public.profiles me where me.id = auth.uid()) then
+    raise exception 'RBAC: a call request number needs a RITHI profile -- ask an administrator to add you to the User Master.'
+      using errcode = '42501';
+  end if;
+  return 'R' || nextval('public.call_req_seq')::text;
+end $$;
+revoke execute on function public.next_call_reqid() from public, anon;
+grant execute on function public.next_call_reqid() to authenticated;
+
+-- ------------------------------------------------------------------------
 -- 0164_cr_read_initplan.sql
 -- ------------------------------------------------------------------------
 
@@ -32041,6 +32079,38 @@ create or replace view public.field_call_review_summary as
      LEFT JOIN call_reviews r ON ((r.ucn = c.ucn)));
 alter view public.field_call_review_summary set (security_invoker = on);
 grant select on public.field_call_review_summary to authenticated;
+
+-- ------------------------------------------------------------------------
+-- 0557_registrant_email_needs_profile.sql
+-- ------------------------------------------------------------------------
+
+-- ===========================================================================
+-- 0557 -- A REGISTRANT'S EMAIL IS ANSWERED ONLY TO SOMEBODY WITH A PROFILE
+--
+-- Security scan, 2026-12-24 (F-16): call_registrant_email() (0344) is an
+-- owner-rights function the Daily Call Review's view calls, so it must stay
+-- executable by signed-in users -- and a signed-in login with NO profile could
+-- call it directly and be told the email of anybody who had registered a call,
+-- given their login id. Login ids are not published, so this is narrow, but
+-- 0466 settled that the staff list is not answered to a login with no profile,
+-- and an email is more than a name.
+--
+-- Inline caller test (see 0557_call_reqid_needs_profile.sql for why): an API
+-- caller with no profile gets NULL; the SQL editor and the view's ordinary
+-- readers are unchanged.
+-- ===========================================================================
+create or replace function public.call_registrant_email(p_uid uuid)
+returns text
+language sql stable security definer set search_path = public as $$
+  select nullif(btrim(p.email), '')
+    from public.profiles p
+   where p.id = p_uid
+     and exists (select 1 from public.field_calls f where f.actual_created_by = p_uid)
+     and (coalesce(current_setting('role', true), 'none') not in ('anon', 'authenticated')
+          or exists (select 1 from public.profiles me where me.id = auth.uid()));
+$$;
+revoke execute on function public.call_registrant_email(uuid) from public, anon;
+grant execute on function public.call_registrant_email(uuid) to authenticated;
 
 -- ------------------------------------------------------------------------
 -- 0010_reports_ordering.sql
@@ -73335,6 +73405,92 @@ $$;
 revoke execute on function public._product_status_judged() from public, anon, authenticated;
 
 -- ------------------------------------------------------------------------
+-- 0557_cover_as_of_needs_profile.sql
+-- ------------------------------------------------------------------------
+
+-- ===========================================================================
+-- 0557 -- A MACHINE'S COVER IS ANSWERED ONLY TO SOMEBODY WITH A PROFILE
+--
+-- Security scan, 2026-12-24 (F-17): call_cover_as_of() (0271) is an
+-- owner-rights function that Refresh Product Details calls through
+-- refresh_calls_product(), which runs as the caller -- so signed-in users must
+-- keep EXECUTE on it. A signed-in login with NO profile could call it directly
+-- with any model and serial and be told the machine's warranty and contract
+-- numbers and dates: the install base, read one machine at a time -- the F-10
+-- finding (0465) by another door. It now answers such a caller with no row.
+-- The body is 0271's, read out of a database built from every migration; only
+-- the caller test is new.
+-- ===========================================================================
+create or replace function public.call_cover_as_of(p_product text, p_serial text, p_date date)
+ RETURNS TABLE(warranty_number text, warranty_start date, warranty_end date, contract_number text, contract_start date, contract_end date, contract_type text, item_status text, warranty_running boolean, contract_running boolean)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  k  text := public.machine_key(p_product, p_serial);
+  d  date := coalesce(p_date, current_date);
+  w  record;
+  c  record;
+  wr boolean := false;
+  cr boolean := false;
+begin
+  -- 0557 (F-17): a machine's warranty and contract are not answered to an API
+  -- caller with no profile. Inline test: see 0557_call_reqid_needs_profile.sql.
+  if coalesce(current_setting('role', true), 'none') in ('anon', 'authenticated')
+     and not exists (select 1 from public.profiles me where me.id = auth.uid()) then
+    return;
+  end if;
+  if btrim(coalesce(p_serial, '')) = '' or btrim(coalesce(p_product, '')) = '' then
+    return query select null::text, null::date, null::date, null::text, null::date, null::date, null::text,
+                        'OGP'::text, false, false;
+    return;
+  end if;
+
+  -- The warranty running on the date; else the last one that had ended.
+  select s.sa_number, s.warranty_start, s.warranty_end into w
+    from public.warranty_sale_details s
+   where public.machine_key(s.product_name, s.serial_number) = k
+     and coalesce(s.warranty_start, '-infinity'::date) <= d and s.warranty_end >= d
+   order by s.warranty_start desc nulls last, s.warranty_end desc
+   limit 1;
+  if found then wr := true;
+  else
+    select s.sa_number, s.warranty_start, s.warranty_end into w
+      from public.warranty_sale_details s
+     where public.machine_key(s.product_name, s.serial_number) = k and s.warranty_end < d
+     order by s.warranty_end desc, s.warranty_start desc nulls last
+     limit 1;
+  end if;
+
+  -- The contract, the same way.
+  select x.mc_number, x.contract_start, x.contract_end, x.contract_type into c
+    from public.contract_details x
+   where public.machine_key(x.product_name, x.serial_number) = k
+     and coalesce(x.contract_start, '-infinity'::date) <= d and x.contract_end >= d
+   order by x.contract_start desc nulls last, x.contract_end desc
+   limit 1;
+  if found then cr := true;
+  else
+    select x.mc_number, x.contract_start, x.contract_end, x.contract_type into c
+      from public.contract_details x
+     where public.machine_key(x.product_name, x.serial_number) = k and x.contract_end < d
+     order by x.contract_end desc, x.contract_start desc nulls last
+     limit 1;
+  end if;
+
+  return query select
+    w.sa_number::text, w.warranty_start::date, w.warranty_end::date,
+    c.mc_number::text, c.contract_start::date, c.contract_end::date, c.contract_type::text,
+    case when wr then 'WGP'
+         when cr then coalesce(public.contract_cover_code(c.contract_type), 'CONTRACT (TYPE NOT RECORDED)')
+         else 'OGP' end,
+    wr, cr;
+end $function$;
+revoke execute on function public.call_cover_as_of(text, text, date) from public, anon;
+grant execute on function public.call_cover_as_of(text, text, date) to authenticated;
+
+-- ------------------------------------------------------------------------
 -- 0509_pm_call_type_uniform.sql
 -- ------------------------------------------------------------------------
 
@@ -77754,6 +77910,40 @@ do $$
 begin
   if to_regprocedure('public.next_ffr_no(smallint)') is null then return; end if;
   execute 'revoke execute on function public.next_ffr_no(smallint) from public, anon, authenticated';
+end $$;
+
+-- ------------------------------------------------------------------------
+-- 0557_security_rescan_lockdown.sql
+-- ------------------------------------------------------------------------
+
+-- ===========================================================================
+-- 0557 -- THREE OWNER-RIGHTS FUNCTIONS THE APP NEVER CALLS, OFF THE API ROLES
+--
+-- Security scan, 2026-12-24. Each is reached only from inside the database --
+-- by a definer function, a trigger or a materialised view refreshed by its
+-- owner -- so withdrawing EXECUTE from the API roles changes nothing the app
+-- does, and closes what a login could ask directly:
+--   * machine_install_start() (F-17): every machine's installation call and
+--     warranty start, the whole table, to any signed-in login -- with no
+--     profile too. Read by product_database_v2_mv, which its owner refreshes.
+--   * spare_request_is_dispatched(text), refurb_part_ok(text) (F-14): yes/no
+--     answers about a spare request or a part code, to the PUBLIC key. Called
+--     by dispatch_spare_lines, spare_request_engineer_guard and
+--     reassign_spare_request, all owner-rights.
+-- Their own migrations grant EXECUTE to authenticated; this module is LAST in
+-- the order (as 0248 and 0462 are) so the withdrawal is the final word on a
+-- fresh apply. Guarded, so it is harmless on a project behind on a module.
+-- ===========================================================================
+do $$
+declare f text;
+begin
+  foreach f in array array['public.machine_install_start()',
+                           'public.spare_request_is_dispatched(text)',
+                           'public.refurb_part_ok(text)'] loop
+    if to_regprocedure(f) is not null then
+      execute format('revoke execute on function %s from public, anon, authenticated', f);
+    end if;
+  end loop;
 end $$;
 
 -- ------------------------------------------------------------------------

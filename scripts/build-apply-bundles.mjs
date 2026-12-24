@@ -454,6 +454,8 @@ const MODULES = {
       // ...and everybody raises on v2; a v1 request is not registered or mapped (0554).
       '0554_requests_on_v2_only.sql',
       '0555_unattended_call_gets_request_visit.sql',
+      // F-15 (security scan 2026-12-24): a request number needs a profile.
+      '0557_call_reqid_needs_profile.sql',
       '0164_cr_read_initplan.sql',
     ],
   },
@@ -651,7 +653,10 @@ const MODULES = {
             // ...and the register's CALL STATUS value on both review views (0526).
             '0526_review_call_status_filter.sql',
             // ...with Registered read as Unattended (0527).
-            '0527_review_registered_reads_unattended.sql'],
+            '0527_review_registered_reads_unattended.sql',
+            // F-16 (security scan 2026-12-24): a registrant's email is not
+            // answered to a login with no profile.
+            '0557_registrant_email_needs_profile.sql'],
   },
   notifications: {
     title: 'Notifications',
@@ -1738,6 +1743,9 @@ const MODULES = {
             // PL/pgSQL so that product_additional_entries.entry_at (0529, a
             // later module) is read when it runs, not when it is created.
             '0556_call_item_status_from_registers.sql',
+            // F-17 (security scan 2026-12-24): a machine's cover is not
+            // answered to a login with no profile.
+            '0557_cover_as_of_needs_profile.sql',
             // One spelling for a PM call's type, "P M VISIT", on every table
             // with a call_type (0509). Here because it reaches call_history and
             // dccr_history_import, created by later modules.
@@ -1911,6 +1919,9 @@ const MODULES = {
             '0462_security_scan_lockdown.sql',
             // F-12 (re-scan 2026-11-07): the FFR number off the API roles.
             '0467_ffr_number_not_public.sql',
+            // Security scan 2026-12-24 (F-14, F-17): three internal functions
+            // off the API roles.
+            '0557_security_rescan_lockdown.sql',
             // No profile, no rows (0464, F-02): a restrictive policy on every
             // table with row-level security. LAST, to reach every table.
             '0464_no_profile_no_rows.sql',

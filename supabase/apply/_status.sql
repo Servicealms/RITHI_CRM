@@ -2755,7 +2755,20 @@ with checks(sort_order, bundle, provides, present) as (
         and to_regprocedure('public._cover_at_registration(text[],text[],text[],date[],timestamptz[])') is not null
         and position('_cover_at_registration' in coalesce(pg_get_functiondef(to_regprocedure('public._product_status_judged()')), '')) > 0
         and exists (select 1 from pg_trigger where tgrelid = coalesce(to_regclass('public.field_calls'), 0::regclass) and tgname = 'zzy_call_item_status' and tgenabled <> 'D')
-        and exists (select 1 from pg_trigger where tgrelid = coalesce(to_regclass('public.pm_calls'), 0::regclass) and tgname = 'zzy_call_item_status' and tgenabled <> 'D'))
+        and exists (select 1 from pg_trigger where tgrelid = coalesce(to_regclass('public.pm_calls'), 0::regclass) and tgname = 'zzy_call_item_status' and tgenabled <> 'D')),
+    (452, 'Three internal functions off the API roles (security scan 2026-12-24)', 'machine_install_start(), spare_request_is_dispatched() and refurb_part_ok() executable by no API role (F-14, F-17). NO means a signed-in login -- or for the last two the public key -- can call them directly. Restore: lockdown.sql (0557)',
+        to_regprocedure('public.machine_install_start()') is not null
+        and not has_function_privilege('authenticated', to_regprocedure('public.machine_install_start()'), 'execute')
+        and not has_function_privilege('anon', to_regprocedure('public.spare_request_is_dispatched(text)'), 'execute')
+        and not has_function_privilege('authenticated', to_regprocedure('public.spare_request_is_dispatched(text)'), 'execute')
+        and not has_function_privilege('anon', to_regprocedure('public.refurb_part_ok(text)'), 'execute')
+        and not has_function_privilege('authenticated', to_regprocedure('public.refurb_part_ok(text)'), 'execute')),
+    (453, 'A call request number needs a profile (security scan 2026-12-24)', 'next_call_reqid() refuses an API caller with no profile (F-15). NO means a login with no profile can burn the R-number series. Restore: call_requests.sql (0557)',
+        position('current_setting(''role''' in coalesce(pg_get_functiondef(to_regprocedure('public.next_call_reqid()')), '')) > 0),
+    (454, 'A registrant''s email needs a profile (security scan 2026-12-24)', 'call_registrant_email() answers nothing to an API caller with no profile (F-16). Restore: daily_review.sql (0557)',
+        position('current_setting(''role''' in coalesce(pg_get_functiondef(to_regprocedure('public.call_registrant_email(uuid)')), '')) > 0),
+    (455, 'A machine''s cover needs a profile (security scan 2026-12-24)', 'call_cover_as_of() answers no row to an API caller with no profile (F-17). NO means a login with no profile can read any machine''s warranty and contract. Restore: product_database_2.sql (0557)',
+        position('current_setting(''role''' in coalesce(pg_get_functiondef(to_regprocedure('public.call_cover_as_of(text,text,date)')), '')) > 0)
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,
