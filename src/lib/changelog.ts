@@ -20,6 +20,39 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.400',
+    date: '2026-12-24',
+    title: 'Install RITHI as an app on your computer or phone',
+    changes: [
+      'There is a new Install RITHI option in your account menu (top right). On Windows or a Mac in Chrome or Edge, and on Android, it installs RITHI as an app with its own icon and window. On an iPhone or iPad it shows the three Safari steps to add RITHI to the home screen.',
+      'The same window also offers installer files to download and hand out: a Windows installer (.exe), a Mac installer (.dmg) and an Android app (.apk).',
+      'However it is installed, the app opens the live RITHI, so it is always on the latest version and never needs updating.',
+      'The installer files are not yet signed, so Windows may say the publisher is unknown (choose More info, then Run anyway), a Mac may ask you to allow it in Privacy & Security, and Android asks you to allow installing from this source. Sign in with email and password in the installed apps: Google does not allow its sign-in inside an app window.',
+    ],
+  },
+  {
+    version: '0.10.399',
+    date: '2026-12-24',
+    title: 'Security re-scan: five findings fixed',
+    changes: [
+      'A new security scan (Software Validation → Security Scan) found five issues, and all five are fixed. The most serious: a login with no RITHI profile could look up a machine\'s warranty, contract and installation dates one function at a time. Such a login can only exist while self sign-up is left open.',
+      'The same kind of login could also look up a call registrant\'s email or use up call request numbers, and the public key could check whether a spare request had been dispatched or a part code exists. Each of these is now refused. Nothing changes for anyone on the User Master.',
+      'The development tool Vite was updated to clear a critical advisory. It never affected the live site, which does not contain that tool.',
+      'Still open, and yours to decide: self sign-up is on with no email confirmation, the site has no Content-Security-Policy, and one audit table answers the public key with an error.',
+    ],
+  },
+  {
+    version: '0.10.398',
+    date: '2026-12-23',
+    title: 'A new call\'s Item Status comes straight from the Product Database',
+    changes: [
+      'When a Field or PM call is saved, the database now gives it the Item Status the Product Database shows for that machine right then. The Product Database already takes account of the installation call\'s solved date, a fresh warranty given on an Ownership Transfer, and the contract in the current owner\'s name. A machine that is not in the Product Database gets OGP.',
+      'Product Status Check checks calls from earlier days, so it works out the Product Database\'s answer as it stood on each call\'s registration day. It now includes Ownership Transfers (the fresh warranty and the owner a contract must name), the installation call\'s solved date and Additional Entries, so a newly registered call no longer shows up there as a mismatch. It also runs faster.',
+      'Until now the call took whatever the form showed, copied from this device\'s saved copy of the Product Database. That copy could be days out of date, or miss a warranty or contract entered since, and that is how calls were getting the wrong Item Status at registration.',
+      'Changing the product or serial on a call works its status out again. Installation calls, and older calls loaded in bulk, keep the status they carry. Calls registered before today are not changed: use Product Status Check to find and correct those.',
+    ],
+  },
+  {
     version: '0.10.397',
     date: '2026-12-23',
     title: 'Refurbished spares: the right part number on the DC and Declaration, and a Sent as column',

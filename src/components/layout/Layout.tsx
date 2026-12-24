@@ -18,6 +18,7 @@ import { supabaseConfigured, globalSearchKind } from '../../lib/supabase';
 import { useAuditMode } from '../../lib/auditMode';
 import { isAuditHiddenPath, shownVersion } from '../../lib/auditHidden';
 import { HIT_GROUPS, MIN_CHARS, PER_KIND, searchTerm, shownHits, type HitKind, type SearchHit } from '../../lib/globalSearch';
+import { InstallDialog } from '../InstallDialog';
 
 interface NavItem {
   to: string;
@@ -562,6 +563,7 @@ export function Layout({ children }: { children: ReactNode }) {
     try { localStorage.setItem('rithi.sidebarCollapsed', collapsed ? '1' : '0'); } catch { /* ignore */ }
   }, [collapsed]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     try { return JSON.parse(localStorage.getItem('rithi.navGroups') ?? '{}'); } catch { return {}; }
   });
@@ -833,12 +835,17 @@ export function Layout({ children }: { children: ReactNode }) {
                   <span>🧹 Clear Cache and Update</span>
                   <small className="muted">If the app looks old or stuck</small>
                 </button>
+                <button className="user-menu-item" onClick={() => { setMenuOpen(false); setInstallOpen(true); }}>
+                  <span>📲 Install RITHI</span>
+                  <small className="muted">As an app on this computer or phone</small>
+                </button>
                 <button className="user-menu-item" onClick={logout}>Sign out</button>
               </div>
             )}
           </div>
         </header>
 
+        <InstallDialog open={installOpen} onClose={() => setInstallOpen(false)} />
         <ViewAsBanner />
         <SignatureReminder />
         <main className="app-content">{children}</main>

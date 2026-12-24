@@ -10,6 +10,17 @@ application disagree, **the application is right and this file is the bug**.
 
 ## Rules that apply everywhere
 
+**Installing RITHI as an app.** Account menu (top right) → **Install RITHI**.
+In Chrome or Edge on a computer, and on Android, press **Install** and RITHI
+gets its own icon and window. On an iPhone or iPad, open RITHI in Safari, tap
+**Share → Add to Home Screen**. The same window links installer files to hand
+out: Windows (.exe), Mac (.dmg) and Android (.apk). Every installed copy opens
+the live RITHI, so it is always the latest version. The files are not signed
+yet: Windows says the publisher is unknown (**More info → Run anyway**), a Mac
+asks you to allow it in **Privacy & Security**, and Android asks you to allow
+installing from that source. In the installed apps sign in with **email and
+password**; Google's sign-in does not work inside an app window.
+
 **The call status colour code.** Identical wherever a UCN appears, in every
 module, light or dark:
 
@@ -332,6 +343,17 @@ Nothing is taken away: switch Audit Mode off and they are back.
   > **Listed newest Call Registration Date first** — not in the order a PM
   > month was uploaded, so a back-dated call sits where its date puts it.
   > Click a column heading to sort by something else.
+  > **Item Status is set by the database when a call is saved** (Field and PM
+  > calls). On save the database gives the call the **Product Database's**
+  > Item Status for that machine, read on the server, not the copy on your
+  > device. That status already counts the **installation call's solved date**,
+  > a **fresh warranty given on an Ownership Transfer** and the contract **in
+  > the current owner's name**. A machine not in the Product Database, or a call
+  > with no product or serial, gets **OGP**. **Product Status Check** works the
+  > same answer out as it stood on each call's registration day, so a newly
+  > registered call never shows there as a mismatch. Changing the
+  > product or serial on a call works it out again; any other edit leaves it.
+  > Installation calls, and older calls loaded in bulk, keep what they carry.
   > **Update Party Details / Update Product Details** (all three registers, on a
   > call of any status — in the Call View, or tick calls and use the bar):
   > **Party** sets City and State from the Party Master (a party the master

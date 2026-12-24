@@ -350,3 +350,13 @@ body.drawer-resizing * { cursor: col-resize !important; }
 }
 .sig-preview img { max-height: 64px; max-width: 100%; }
 .sig-caption { font-size: 12px; color: var(--muted); margin-top: 4px; max-width: 320px; }
+
+/* Install RITHI dialog (FRS-307) */
+.install-dialog h4 { margin: 14px 0 6px; }
+.install-dialog h4:first-child { margin-top: 0; }
+.install-dialog ol { margin: 4px 0 8px 18px; }
+.install-files { list-style: none; padding: 0; margin: 6px 0; }
+.install-files li { padding: 4px 0; }
+.install-files a.install-mine { font-weight: 700; }
+.install-result { margin-top: 8px; font-weight: 600; }
+.install-dialog .small { font-size: 12px; }

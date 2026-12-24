@@ -1,0 +1,17 @@
+{
+  "name": "rithi-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RITHI CRM Android app: a window onto the live RITHI site",
+  "scripts": {
+    "prepare-android": "cap add android && capacitor-assets generate --android && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.1"
+  }
+}

@@ -2749,7 +2749,26 @@ with checks(sort_order, bundle, provides, present) as (
                    where oid = to_regprocedure('public.consumption_reconcile_guard()')), false)),
     (450, 'Requests are raised on Request Registration v2 only; a v1 request is not registered or mapped', 'call_requests_v2_only() and its trigger a1_call_requests_v2_only on call_requests, and submit_call_request_v2() asking request.create as well as the v2 page (0554). NO means a request without a True Key can still be raised or mapped by a signed-in user, or the v2 page alone lets someone raise. Restore: call_requests.sql (0554)',
         exists (select 1 from pg_trigger where tgrelid = coalesce(to_regclass('public.call_requests'), 0::regclass) and tgname = 'a1_call_requests_v2_only' and tgenabled <> 'D')
-        and position('has_perm(''request.create'')' in coalesce(pg_get_functiondef(to_regprocedure('public.submit_call_request_v2(jsonb,jsonb,text,text)')), '')) > 0)
+        and position('has_perm(''request.create'')' in coalesce(pg_get_functiondef(to_regprocedure('public.submit_call_request_v2(jsonb,jsonb,text,text)')), '')) > 0),
+    (451, 'A field or PM call''s Item Status is worked out by the database when it is saved', 'call_status_from_product_database() (a call takes the Product Database''s status), _cover_at_registration() for Product Status Check (the sale, installation solved date, ownership transfer and additional entry, the contract naming the owner then) and the trigger zzy_call_item_status on field_calls and pm_calls (0556). NO means a call takes whatever Item Status the form sent -- the DEVICE copy of the Product Database -- and can be wrong from the moment it is registered. Restore: product_database_2.sql (0556)',
+        to_regprocedure('public.call_status_from_product_database(text,text)') is not null
+        and to_regprocedure('public._cover_at_registration(text[],text[],text[],date[],timestamptz[])') is not null
+        and position('_cover_at_registration' in coalesce(pg_get_functiondef(to_regprocedure('public._product_status_judged()')), '')) > 0
+        and exists (select 1 from pg_trigger where tgrelid = coalesce(to_regclass('public.field_calls'), 0::regclass) and tgname = 'zzy_call_item_status' and tgenabled <> 'D')
+        and exists (select 1 from pg_trigger where tgrelid = coalesce(to_regclass('public.pm_calls'), 0::regclass) and tgname = 'zzy_call_item_status' and tgenabled <> 'D')),
+    (452, 'Three internal functions off the API roles (security scan 2026-12-24)', 'machine_install_start(), spare_request_is_dispatched() and refurb_part_ok() executable by no API role (F-14, F-17). NO means a signed-in login -- or for the last two the public key -- can call them directly. Restore: lockdown.sql (0557)',
+        to_regprocedure('public.machine_install_start()') is not null
+        and not has_function_privilege('authenticated', to_regprocedure('public.machine_install_start()'), 'execute')
+        and not has_function_privilege('anon', to_regprocedure('public.spare_request_is_dispatched(text)'), 'execute')
+        and not has_function_privilege('authenticated', to_regprocedure('public.spare_request_is_dispatched(text)'), 'execute')
+        and not has_function_privilege('anon', to_regprocedure('public.refurb_part_ok(text)'), 'execute')
+        and not has_function_privilege('authenticated', to_regprocedure('public.refurb_part_ok(text)'), 'execute')),
+    (453, 'A call request number needs a profile (security scan 2026-12-24)', 'next_call_reqid() refuses an API caller with no profile (F-15). NO means a login with no profile can burn the R-number series. Restore: call_requests.sql (0557)',
+        position('current_setting(''role''' in coalesce(pg_get_functiondef(to_regprocedure('public.next_call_reqid()')), '')) > 0),
+    (454, 'A registrant''s email needs a profile (security scan 2026-12-24)', 'call_registrant_email() answers nothing to an API caller with no profile (F-16). Restore: daily_review.sql (0557)',
+        position('current_setting(''role''' in coalesce(pg_get_functiondef(to_regprocedure('public.call_registrant_email(uuid)')), '')) > 0),
+    (455, 'A machine''s cover needs a profile (security scan 2026-12-24)', 'call_cover_as_of() answers no row to an API caller with no profile (F-17). NO means a login with no profile can read any machine''s warranty and contract. Restore: product_database_2.sql (0557)',
+        position('current_setting(''role''' in coalesce(pg_get_functiondef(to_regprocedure('public.call_cover_as_of(text,text,date)')), '')) > 0)
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,
