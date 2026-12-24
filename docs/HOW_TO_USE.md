@@ -10,6 +10,17 @@ application disagree, **the application is right and this file is the bug**.
 
 ## Rules that apply everywhere
 
+**Installing RITHI as an app.** Account menu (top right) → **Install RITHI**.
+In Chrome or Edge on a computer, and on Android, press **Install** and RITHI
+gets its own icon and window. On an iPhone or iPad, open RITHI in Safari, tap
+**Share → Add to Home Screen**. The same window links installer files to hand
+out: Windows (.exe), Mac (.dmg) and Android (.apk). Every installed copy opens
+the live RITHI, so it is always the latest version. The files are not signed
+yet: Windows says the publisher is unknown (**More info → Run anyway**), a Mac
+asks you to allow it in **Privacy & Security**, and Android asks you to allow
+installing from that source. In the installed apps sign in with **email and
+password**; Google's sign-in does not work inside an app window.
+
 **The call status colour code.** Identical wherever a UCN appears, in every
 module, light or dark:
 

@@ -1,0 +1,26 @@
+{
+  "name": "rithi-desktop",
+  "productName": "RITHI",
+  "version": "1.0.0",
+  "description": "RITHI CRM desktop app: a window onto the live RITHI site",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis --publish never",
+    "dist:mac": "electron-builder --mac dmg --publish never"
+  },
+  "build": {
+    "appId": "com.servicealms.rithi",
+    "productName": "RITHI",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "package.json"],
+    "win": { "target": "nsis", "icon": "build/icon.png", "artifactName": "RITHI-Setup.exe" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "shortcutName": "RITHI" },
+    "mac": { "target": "dmg", "icon": "build/icon.png", "category": "public.app-category.business", "artifactName": "RITHI.dmg", "identity": null }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

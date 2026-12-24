@@ -1,0 +1,16 @@
+{
+  "appId": "com.servicealms.rithi",
+  "appName": "RITHI",
+  "webDir": "www",
+  "server": {
+    "url": "https://servicealms.github.io/RITHI_CRM/",
+    "allowNavigation": ["servicealms.github.io", "*.supabase.co"],
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "appendUserAgent": "RITHI-Android/1.0",
+    "webContentsDebuggingEnabled": false
+  }
+}

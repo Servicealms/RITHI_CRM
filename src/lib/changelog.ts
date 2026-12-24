@@ -20,6 +20,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.400',
+    date: '2026-12-24',
+    title: 'Install RITHI as an app on your computer or phone',
+    changes: [
+      'There is a new Install RITHI option in your account menu (top right). On Windows or a Mac in Chrome or Edge, and on Android, it installs RITHI as an app with its own icon and window. On an iPhone or iPad it shows the three Safari steps to add RITHI to the home screen.',
+      'The same window also offers installer files to download and hand out: a Windows installer (.exe), a Mac installer (.dmg) and an Android app (.apk).',
+      'However it is installed, the app opens the live RITHI, so it is always on the latest version and never needs updating.',
+      'The installer files are not yet signed, so Windows may say the publisher is unknown (choose More info, then Run anyway), a Mac may ask you to allow it in Privacy & Security, and Android asks you to allow installing from this source. Sign in with email and password in the installed apps: Google does not allow its sign-in inside an app window.',
+    ],
+  },
+  {
     version: '0.10.399',
     date: '2026-12-24',
     title: 'Security re-scan: five findings fixed',
