@@ -19,6 +19,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 24
       - name: Read-only checks against the live site and project
         run: node scripts/security-live-check.mjs
