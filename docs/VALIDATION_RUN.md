@@ -4,9 +4,9 @@
 (`npm run validate -- "<psql args>"`). Each run REPLACES this file; the
 defect register in `src/lib/validation.ts` is what accumulates.
 
-- **Run at** 2026-12-23T21:01:08.611Z
-- **Took** 84s
-- **Commit** `74b5035` on `claude/serene-bell-qwk0r5`
+- **Run at** 2026-12-24T03:54:13.852Z
+- **Took** 83s
+- **Commit** `6e62db5` on `claude/serene-bell-qwk0r5`
 - **Version** 0.10.398
 
 ## Result
@@ -35,7 +35,7 @@ stopped working produces a suite that runs clean.
 
 | | Result | |
 | --- | --- | --- |
-| `check:bundles` | ✅ pass | no NEW object is split across modules (772 checked, 37 known and listed) |
+| `check:bundles` | ✅ pass | no NEW object is split across modules (773 checked, 37 known and listed) |
 | `check:columns` | ✅ pass | every column of all 40 registers exists |
 | `check:cover-party` | ✅ pass | all passed |
 | `check:dberror` | ✅ pass | all passed |
@@ -52,7 +52,7 @@ stopped working produces a suite that runs clean.
 | `check:replay` | ✅ pass | every bundle (32) replays with no change to the schema |
 | `check:reportcrop` | ✅ pass | all passed |
 | `check:reports` | ✅ pass | all passed |
-| `check:safe-updates` | ✅ pass | no WHERE-less update or delete in any of the 467 functions |
+| `check:safe-updates` | ✅ pass | no WHERE-less update or delete in any of the 468 functions |
 | `check:scheduled-export` | ✅ pass | all passed |
 | `check:status` | ✅ pass | every one of the 449 _status.sql rows reads yes on a fully-applied database (1 skipped) |
 | `check:ui` | ✅ pass | all passed |

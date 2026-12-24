@@ -1732,8 +1732,11 @@ const MODULES = {
             // Installation calls left out; engineer and call status for the
             // search (0508).
             '0508_product_status_no_installation.sql',
-            // A field or PM call's Item Status is worked out by the database
-            // when it is saved, by the check's own rule (0556).
+            // A field or PM call takes the Product Database's Item Status when
+            // it is saved; Product Status Check judges every call by the
+            // Product Database's rule as at registration (0556). Its rule is
+            // PL/pgSQL so that product_additional_entries.entry_at (0529, a
+            // later module) is read when it runs, not when it is created.
             '0556_call_item_status_from_registers.sql',
             // One spelling for a PM call's type, "P M VISIT", on every table
             // with a call_type (0509). Here because it reaches call_history and

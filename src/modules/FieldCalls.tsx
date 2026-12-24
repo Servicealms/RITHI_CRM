@@ -100,7 +100,7 @@ export function buildCreateFields(prefill: FormValues | undefined): FieldDef[] {
     if (f.name === 'callNumber') return callNumberField(f);
     if (prefill && FREEZE_KEYS.includes(f.name) && String(prefill[f.name] ?? '') !== '')
       return { ...f, readOnly: true, help: f.name === 'itemStatus'
-        ? 'From Product Database — checked against the warranty and contract registers when the call is saved'
+        ? 'From Product Database — read again from the server copy when the call is saved'
         : 'From Product Database (locked)' };
     return f;
   });

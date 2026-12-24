@@ -333,12 +333,14 @@ Nothing is taken away: switch Audit Mode off and they are back.
   > month was uploaded, so a back-dated call sits where its date puts it.
   > Click a column heading to sort by something else.
   > **Item Status is set by the database when a call is saved** (Field and PM
-  > calls). The form shows the Product Database's status, but on save the
-  > database works it out again from the **warranty and contract registers**:
-  > a warranty running on the registration date → **WGP**; else a contract →
-  > its type (**CMC** / **AMC**); else **OGP**; no product or serial → OGP. Only
-  > entries already made count. It is the same rule Product Status Check uses,
-  > so a newly registered call never shows there as a mismatch. Changing the
+  > calls). On save the database gives the call the **Product Database's**
+  > Item Status for that machine, read on the server, not the copy on your
+  > device. That status already counts the **installation call's solved date**,
+  > a **fresh warranty given on an Ownership Transfer** and the contract **in
+  > the current owner's name**. A machine not in the Product Database, or a call
+  > with no product or serial, gets **OGP**. **Product Status Check** works the
+  > same answer out as it stood on each call's registration day, so a newly
+  > registered call never shows there as a mismatch. Changing the
   > product or serial on a call works it out again; any other edit leaves it.
   > Installation calls, and older calls loaded in bulk, keep what they carry.
   > **Update Party Details / Update Product Details** (all three registers, on a
