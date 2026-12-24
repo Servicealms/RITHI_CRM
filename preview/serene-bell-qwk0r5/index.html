@@ -4,9 +4,18 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Installable as an app (FRS-307): the manifest gives the name, icon and
+         window; no service worker, so nothing is cached and every release still
+         reaches an installed copy the moment it is deployed. -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#073675" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="RITHI" />
     <title>RITHI CRM · Field Service</title>
-    <script type="module" crossorigin src="./assets/index-Cnc31ccS.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Cslb0Q5C.css">
+    <script type="module" crossorigin src="./assets/index-CvMEu27y.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BYfEreUg.css">
   </head>
   <body>
     <div id="root"></div>
