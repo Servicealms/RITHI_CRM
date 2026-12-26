@@ -137,6 +137,10 @@ up)_
   and DCCR-history only); the installation date is the Product Database warranty start, which a
   fresh transfer warranty moves; Pareto and Weibull are not built.
 
+
+- **v0.10.402 (2026-12-26) — holiday snow until 2 January.** `src/components/Snow.tsx`, mounted in
+  `main.tsx`; stops by itself after `SNOW_UNTIL` (2027-01-02, the reader's date). Can be deleted
+  any time after that with the two lines in `main.tsx`.
 ## 2026-10-27 — Software Validation document R/QMS/SV/13 Rev 02 in the old template; Security Scan report (FRS-286, v0.10.227)
 
 - **Asked:** "This is Validation Document of the Old Setup in AppSheet. Now we
