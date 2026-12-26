@@ -12,6 +12,10 @@
 // and no snow at all for a reader whose device asks for reduced motion. The
 // flakes are white with a soft blue edge, so they read on the light theme as
 // well as the dark one.
+//
+// AND ANYBODY CAN TURN IT OFF (the user, same day: "Add a toggle to turn snow
+// off"): account menu → Turn snow off. The choice is kept on THIS device (localStorage),
+// like a theme, and every open RITHI tab follows it at once.
 // ===========================================================================
 import { useEffect, useRef, useState } from 'react';
 import { todayLocal } from '../lib/dates';
@@ -19,14 +23,47 @@ import { todayLocal } from '../lib/dates';
 /** The last day it snows, inclusive. */
 export const SNOW_UNTIL = '2027-01-02';
 
+const OFF_KEY = 'rithi.snow.off';
+const EVENT = 'rithi-snow';
+
+/** Is it the snow season at all? The menu offers the switch only then. */
+export const snowSeason = () => todayLocal() <= SNOW_UNTIL;
+
+/** Has this device turned the snow off? */
+export const snowTurnedOff = () => {
+  try { return localStorage.getItem(OFF_KEY) === '1'; } catch { return false; }
+};
+
+/** Turn the snow on or off on this device; every open tab follows. */
+export function setSnowOff(off: boolean) {
+  try {
+    if (off) localStorage.setItem(OFF_KEY, '1'); else localStorage.removeItem(OFF_KEY);
+  } catch { /* storage refused: the change still applies to this tab */ }
+  window.dispatchEvent(new Event(EVENT));
+}
+
+/** The switch's state, kept in step with the other tabs. */
+export function useSnowOff(): boolean {
+  const [off, setOff] = useState(snowTurnedOff);
+  useEffect(() => {
+    const sync = () => setOff(snowTurnedOff());
+    window.addEventListener(EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => { window.removeEventListener(EVENT, sync); window.removeEventListener('storage', sync); };
+  }, []);
+  return off;
+}
+
 const snowing = () =>
-  todayLocal() <= SNOW_UNTIL &&
+  snowSeason() &&
   !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 type Flake = { x: number; y: number; r: number; vy: number; vx: number; phase: number };
 
 export function Snow() {
-  const [on, setOn] = useState(snowing);
+  const [season, setOn] = useState(snowing);
+  const off = useSnowOff();
+  const on = season && !off;
   const ref = useRef<HTMLCanvasElement>(null);
 
   // Re-ask every ten minutes, so the snow stops on the night it should.

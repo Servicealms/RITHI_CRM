@@ -10,6 +10,10 @@ application disagree, **the application is right and this file is the bug**.
 
 ## Rules that apply everywhere
 
+**Holiday snow.** Snow falls over every page until 2 January and then stops by itself. It never
+blocks a click. To turn it off on your device: account menu (top right) → **❄️ Turn snow off**
+(**❄️ Turn snow on** brings it back).
+
 **Installing RITHI as an app.** Account menu (top right) → **Install RITHI**.
 In Chrome or Edge on a computer, and on Android, press **Install** and RITHI
 gets its own icon and window. On an iPhone or iPad, open RITHI in Safari, tap
