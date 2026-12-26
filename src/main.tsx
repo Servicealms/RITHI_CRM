@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { Snow } from './components/Snow';
 import { takeRecoveryFromUrl } from './lib/supabase';
 import { captureInstallPrompt } from './lib/install';
 import './styles.css';
@@ -17,5 +18,7 @@ captureInstallPrompt();
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />
+    {/* Holiday snow, off by itself after 2 January (components/Snow.tsx). */}
+    <Snow />
   </React.StrictMode>,
 );

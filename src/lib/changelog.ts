@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.402',
+    date: '2026-12-26',
+    title: 'Snow for the holidays',
+    changes: [
+      'Light snow falls over every page until 2 January, then stops by itself.',
+      'It never gets in the way: clicks go straight through it, it pauses while the tab is in the background, and it stays off on a device set to reduce motion.',
+    ],
+  },
+  {
     version: '0.10.401',
     date: '2026-12-24',
     title: 'The 3-month failure rate counted per machine and reported monthly; every column back in the Product Database picker',
