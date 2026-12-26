@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.403',
+    date: '2026-12-26',
+    title: 'Turn the snow off',
+    changes: [
+      'Account menu → ❄️ Turn snow off stops the snow on this device; ❄️ Turn snow on brings it back. Every open RITHI tab follows at once, and the choice stays after a reload.',
+      'The switch is there only until 2 January, when the snow stops by itself anyway.',
+    ],
+  },
+  {
     version: '0.10.402',
     date: '2026-12-26',
     title: 'Snow for the holidays',

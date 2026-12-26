@@ -18,6 +18,7 @@ import { supabaseConfigured, globalSearchKind } from '../../lib/supabase';
 import { useAuditMode } from '../../lib/auditMode';
 import { isAuditHiddenPath, shownVersion } from '../../lib/auditHidden';
 import { HIT_GROUPS, MIN_CHARS, PER_KIND, searchTerm, shownHits, type HitKind, type SearchHit } from '../../lib/globalSearch';
+import { snowSeason, setSnowOff, useSnowOff } from '../Snow';
 import { InstallDialog } from '../InstallDialog';
 
 interface NavItem {
@@ -564,6 +565,7 @@ export function Layout({ children }: { children: ReactNode }) {
   }, [collapsed]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [installOpen, setInstallOpen] = useState(false);
+  const snowOff = useSnowOff();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     try { return JSON.parse(localStorage.getItem('rithi.navGroups') ?? '{}'); } catch { return {}; }
   });
@@ -839,6 +841,12 @@ export function Layout({ children }: { children: ReactNode }) {
                   <span>📲 Install RITHI</span>
                   <small className="muted">As an app on this computer or phone</small>
                 </button>
+                {snowSeason() && (
+                  <button className="user-menu-item" onClick={() => setSnowOff(!snowOff)}>
+                    <span>{snowOff ? '❄️ Turn snow on' : '❄️ Turn snow off'}</span>
+                    <small className="muted">On this device · it stops by itself after 2 January</small>
+                  </button>
+                )}
                 <button className="user-menu-item" onClick={logout}>Sign out</button>
               </div>
             )}
