@@ -4,6 +4,7 @@ import { takeRecoveryError, supabaseConfigured, resetSupabaseCreds } from '../li
 import { PasswordInput } from '../components/ui/PasswordInput';
 import './login.css';
 import { RITHI_LOGO } from '../lib/brand';
+import { snowSeason, setSnowOff, useSnowOff } from '../components/Snow';
 
 export function Login() {
   const { login } = useAuth();
@@ -13,6 +14,9 @@ export function Login() {
   // reason to show.
   const [error, setError] = useState(() => takeRecoveryError());
   const [busy, setBusy] = useState(false);
+  // The snow switch here too (the user, 2026-12-26): the account menu is
+  // behind the sign-in, so this page had no way to stop it.
+  const snowOff = useSnowOff();
   // ONE WAY IN (D-074). Without a Supabase connection there is nothing to sign
   // in to — the local demo accounts are gone — and Settings is behind the
   // sign-in, so the way back has to be offered HERE.
@@ -72,6 +76,11 @@ export function Login() {
         </form>
       </div>
       <div className="login-foot muted">Sign in with your Air Liquide / Gmail ID · role-based access</div>
+      {snowSeason() && (
+        <button type="button" className="login-snow" onClick={() => setSnowOff(!snowOff)}>
+          {snowOff ? '❄️ Turn snow on' : '❄️ Turn snow off'}
+        </button>
+      )}
     </div>
   );
 }

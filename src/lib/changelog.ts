@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.404',
+    date: '2026-12-26',
+    title: 'Turn the snow off on the sign-in page',
+    changes: [
+      'The sign-in page now has ❄️ Turn snow off under the card. It is the same switch as the account menu\'s, so the choice carries over once you sign in.',
+    ],
+  },
+  {
     version: '0.10.403',
     date: '2026-12-26',
     title: 'Turn the snow off',
