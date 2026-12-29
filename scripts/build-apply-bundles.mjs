@@ -1563,7 +1563,10 @@ const MODULES = {
             '0544_product_database_owner_as_3.sql',
             // A transfer with no new warranty date carries its own SA's warranty,
             // noted (the user, 2026-12-10); redefines 0531's and 0383's triggers.
-            '0547_transfer_takes_its_sa.sql'],
+            '0547_transfer_takes_its_sa.sql',
+            // Tender / scheme columns on a contract, read from the line UID,
+            // and appended to contract_details (0559).
+            '0559_contract_tender.sql'],
   },
   stock_transfer: {
     title: 'Stock Transfer',

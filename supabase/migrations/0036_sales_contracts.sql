@@ -308,6 +308,14 @@ select
 from public.sale_items i
 join public.sale_entries h on h.sa_number = i.sa_number;
 
+-- THE TENDER COLUMNS (0559) ARE ADDED HERE TOO, and the view below carries
+-- them: this bundle is replayed onto databases that already have 0559's wider
+-- view, and `create or replace view` cannot drop columns. 0559 does the real
+-- work on a project that ran this file before they existed.
+alter table public.contract_entries
+  add column if not exists tender_scheme text,
+  add column if not exists tender_name   text;
+
 create or replace view public.contract_details as
 select
   i.id, i.uid, i.mc_number, i.priority,
@@ -339,7 +347,9 @@ select
      ('contract_months', i.contract_months is not null), ('pm_visits_total', i.pm_visits_total is not null),
      ('status', i.status is not null)
    ) as t(k, on_) where on_)                       as overridden,
-  i.updated_at
+  i.updated_at,
+  h.tender_scheme,
+  h.tender_name
 from public.contract_items i
 join public.contract_entries h on h.mc_number = i.mc_number;
 

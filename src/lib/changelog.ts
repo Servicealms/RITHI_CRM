@@ -20,6 +20,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.405',
+    date: '2026-12-29',
+    title: 'Tender contracts: their own columns, and Renew tender',
+    changes: [
+      'The Contract Register now shows Tender / Scheme and Tender Name as columns of their own, on the Register for every machine and on the Entries list. Searching TNMSC or CV1K finds them.',
+      'They are read from the imported UID: B-TNMSC-ORION-G|1280 is scheme TNMSC. Every TNMSC contract is named CV1K.',
+      'A new contract entry now asks whether it is part of a tender. Answer Yes and give the scheme and tender name, and every machine you add to it carries them. Answer No and both stay empty.',
+      'Entries → ⟳ Renew tender renews a whole tender in one go: pick the scheme and the period that is ending, and every hospital\'s contract gets its own new MC Number, starting the day after, with its machines carried over and linked back to the old contract.',
+      'Rates stay blank to price later, or give a percentage to revise each machine\'s own old rate. Contracts already renewed are shown and not ticked, so nothing is renewed twice.',
+    ],
+  },
+  {
     version: '0.10.404',
     date: '2026-12-26',
     title: 'Turn the snow off on the sign-in page',

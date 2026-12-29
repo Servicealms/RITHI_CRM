@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { PmScheduleSection } from './PmSchedule';
 import { PmDue } from './PmDue';
+import { TenderRenewPanel } from './TenderRenew';
 import { useCallStates } from '../lib/callstates';
 import { StateBadge, Ucn } from '../lib/callstate';
 import { SelectPicker } from '../components/ui/SelectPicker';
@@ -34,7 +35,7 @@ import {
   deleteItem, deleteHeader, isPinned, proposeRenewal, renewContract, addPeriod, nextCoverNumber,
   proposeConversion, conversionHeader, convertWarrantyToContract, contractsFromSale, suggestedContractPmVisits,
   machinesWithAnotherCustomer,
-  CONTRACT, contractStatusText, type ConversionDraft,
+  CONTRACT, contractStatusText, type ConversionDraft, tenderAnswer, tenderProblem, TENDER_FIELDS,
   type CoverKind, type CoverField, type Row, type RenewalDraft,
 } from '../lib/cover';
 // THE PRICING RULE COMES FROM ONE PLACE. GST and "total = rate + tax" are the
@@ -990,6 +991,7 @@ export function CoverRegister({ kind }: { kind: CoverKind }) {
   const live = supabaseConfigured();
 
   const [tab, setTab] = useState<Tab>('entries');
+  const [tenderOpen, setTenderOpen] = useState(false);
   // THE PM SCHEDULE TAB (0407): PM Due narrowed to this register. Its own
   // switch rather than a third Tab, because every Tab is a paged feed here.
   const [pmTab, setPmTab] = useState(false);
@@ -1310,6 +1312,11 @@ export function CoverRegister({ kind }: { kind: CoverKind }) {
       setMsg({ tone: 'error', text: `Fill in ${missing.join(', ')} before saving — ${missing.length === 1 ? 'it is' : 'they are'} required.` });
       return;
     }
+    // THE TENDER QUESTION (0559): answered, and complete if Yes.
+    if (kind === 'contract') {
+      const t = tenderProblem(draft);
+      if (t) { setMsg({ tone: 'error', text: t }); return; }
+    }
     setSaving(true);
     let partyNote = '';
     // The party as the master holds it NOW, in the sale's field names -- what
@@ -1364,9 +1371,14 @@ export function CoverRegister({ kind }: { kind: CoverKind }) {
       // silently re-date a sale every time somebody fixed a typo.
       // A NEW CONTRACT is stamped likewise, over the "today" the form showed
       // (the user, 2026-10-05: "Default it to Today [Locked]").
-      const toSave = (!draft.id && ((kind === 'sale' && !draft.entry_at) || kind === 'contract'))
+      const stamped = (!draft.id && ((kind === 'sale' && !draft.entry_at) || kind === 'contract'))
         ? { ...draft, entry_at: new Date().toISOString() }
         : draft;
+      // "NOT UNDER A TENDER" CLEARS BOTH, so a No is never saved beside a
+      // scheme left over from before it was answered.
+      const toSave = kind === 'contract' && tenderAnswer(draft) === 'no'
+        ? { ...stamped, tender_scheme: null, tender_name: null }
+        : stamped;
       const saved = await saveHeader(kind, toSave);
       setOpen(saved); setDraft(saved);
       setFeed('entries', { rows: feeds.entries.rows.map((r) => (r.id === saved.id ? { ...r, ...saved } : r)) });
@@ -1677,6 +1689,10 @@ export function CoverRegister({ kind }: { kind: CoverKind }) {
     { key: 'contract_status_now', header: 'Status', width: 140, wrap: false,
       render: (r) => { const t = contractStatusText(r); return t ? <span className={`badge badge-${TONES[stateOf(str(r.contract_end))] ?? 'neutral'}`}>{t}</span> : <span className="muted">—</span>; } },
     { key: 'prev_mc_number', header: 'Prev MC Number', width: 130, wrap: false },
+    // THE TENDER IN COLUMNS OF ITS OWN (0559, the user 2026-12-29): TNMSC /
+    // CV1K. AFTER the sheet's thirteen, so that format stays as handed over.
+    { key: 'tender_scheme', header: 'Tender / Scheme', width: 120, wrap: false },
+    { key: 'tender_name', header: 'Tender Name', width: 120, wrap: false },
   ];
 
   const headerColumns: Column<Row>[] = kind === 'contract' ? contractEntryColumns : [
@@ -1704,7 +1720,10 @@ export function CoverRegister({ kind }: { kind: CoverKind }) {
     { key: 'product_name', header: 'Product', width: 150 },
     { key: 'party_name', header: 'Party', width: 240 },
     { key: cfg.key, header: cfg.keyLabel, width: 110, wrap: false },
-    ...(kind === 'contract' ? [{ key: 'contract_type', header: 'Type', width: 80, wrap: false } as Column<Row>] : []),
+    ...(kind === 'contract' ? [{ key: 'contract_type', header: 'Type', width: 80, wrap: false } as Column<Row>,
+      // Each machine carries its contract's tender (contract_details, 0559).
+      { key: 'tender_scheme', header: 'Tender / Scheme', width: 120, wrap: false } as Column<Row>,
+      { key: 'tender_name', header: 'Tender Name', width: 110, wrap: false } as Column<Row>] : []),
     { key: kind === 'sale' ? 'warranty_start' : 'contract_start', header: 'Start', width: 110, wrap: false, render: (r) => fmtDate(r[kind === 'sale' ? 'warranty_start' : 'contract_start']) },
     { key: cfg.endColumn, header: 'End', width: 110, wrap: false, render: (r) => fmtDate(r[cfg.endColumn]) },
     { key: cfg.stateColumn, header: 'State', width: 130, wrap: false, render: (r) => statusBadge(str(r[cfg.stateColumn]), TONES) },
@@ -1837,10 +1856,36 @@ export function CoverRegister({ kind }: { kind: CoverKind }) {
     <div key={sec} style={{ marginBottom: 10 }}>
       <div className="field-label" style={{ opacity: 0.75 }}>{sec}</div>
       <div className="rep-grid">
-        {shownHeader.filter((f) => f.section === sec).map((f) => (
+        {/* THE TENDER QUESTION FIRST (the user, 2026-12-29). The two fields
+            show only on Yes; the machines under the contract inherit them. */}
+        {kind === 'contract' && sec === 'Tender' && (
+          <div className="rep-field" style={{ gridColumn: '1 / -1' }}>
+            <span className="field-label">
+              Is this contract part of a tender — one of a group of machines contracted together under a scheme such as TNMSC?
+              {tenderAnswer(draft) === '' && <span title="Required"> *</span>}
+            </span>
+            <div className="row" style={{ gap: 6 }}>
+              {(['yes', 'no'] as const).map((a) => (
+                <button key={a} type="button" disabled={!canEdit}
+                  className={`btn btn-sm ${tenderAnswer(draft) === a ? 'btn-primary' : ''}`}
+                  onClick={() => setDraft((d) => ({ ...d, _under_tender: a }))}>
+                  {a === 'yes' ? 'Yes, under a tender' : 'No'}
+                </button>
+              ))}
+            </div>
+            <span className="muted rep-hint">
+              {tenderAnswer(draft) === 'yes'
+                ? 'Every machine on this contract carries the tender too.'
+                : tenderAnswer(draft) === 'no' ? 'Not under a tender.' : 'Answer before saving.'}
+            </span>
+          </div>
+        )}
+        {shownHeader.filter((f) => f.section === sec)
+          .filter((f) => !(kind === 'contract' && TENDER_FIELDS.includes(f.name) && tenderAnswer(draft) !== 'yes'))
+          .map((f) => (
           <label key={f.name} className="rep-field">
             <span className="field-label">
-              {f.label}{(f.required || (newPartyFields.has(f.name))) && <span title="Required"> *</span>}
+              {f.label}{(f.required || (newPartyFields.has(f.name)) || (kind === 'contract' && TENDER_FIELDS.includes(f.name))) && <span title="Required"> *</span>}
               {f.derived && <span className="muted"> · from {f.derived}</span>}
               {kind === 'sale' && SALE_PARTY_FIELDS.includes(f.name)
                 && <span className="muted"> · from the party</span>}
@@ -2192,6 +2237,13 @@ export function CoverRegister({ kind }: { kind: CoverKind }) {
               {canEdit && (
                 <button className="btn btn-sm btn-primary" onClick={() => void newEntry()}>+ New entry</button>
               )}
+              {/* RENEW A WHOLE TENDER (0559): one new MC per hospital. */}
+              {canEdit && kind === 'contract' && (
+                <button className="btn btn-sm" onClick={() => setTenderOpen((v) => !v)}
+                  title="Renew every contract of a tender (e.g. TNMSC) in one go, each hospital getting its own new MC Number">
+                  ⟳ Renew tender
+                </button>
+              )}
               {rows.length > 0 && (
                 <>
                   <button className="btn btn-sm" onClick={() => exportXlsx(`${kind}-entries`, 'Entries', headerColumns, rows, feeds.entries.more)}
@@ -2279,6 +2331,10 @@ export function CoverRegister({ kind }: { kind: CoverKind }) {
             </button>
           )}
         </div>
+      )}
+
+      {!pmTab && tab === 'entries' && kind === 'contract' && canEdit && tenderOpen && (
+        <TenderRenewPanel onClose={() => setTenderOpen(false)} onDone={() => void refresh('entries')} />
       )}
 
       {pmTab ? null : tab === 'entries' ? (
