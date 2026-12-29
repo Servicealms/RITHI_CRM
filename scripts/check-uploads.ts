@@ -671,6 +671,27 @@ console.log('\n-- the User Master loads on Bulk Uploads (Data Import retired, v0
     ['contract_entries', 'contract_items', 'sale_entries', 'sale_items']);
 }  // + Hand Stock Reconciliation (0468)  // + Call History, calls before RITHI (0429)  // + DCCR Register -- historical, with its calls (0395)  // + Installation Warranty Start (0332)  // + QMS Master List (0265), Technical / Service Notes (0272)
 
+console.log('\n-- the Contract Entry upload maps the tender (0559) --');
+{
+  const t = shapeUpload(def('contract_entries'), [
+    { 'MC Number': 'MC1', 'Party Name': 'RSRM', 'Tender / Scheme': ' tnmsc ', 'Tender Name': 'CV1K' },
+    { 'MC Number': 'MC2', 'Party Name': 'STANLEY', 'Scheme': 'KMSCL', 'Tender': 'K-22' },
+  ]).rows as Record<string, unknown>[];
+  eq('Tender / Scheme and Tender Name reach their columns, the scheme in capitals',
+    [t[0].tender_scheme, t[0].tender_name, t[1].tender_scheme, t[1].tender_name], ['TNMSC', 'CV1K', 'KMSCL', 'K-22']);
+  eq('...and are not copied into extra', JSON.stringify(t[0].extra ?? {}).includes('Tender'), false);
+  const none = shapeUpload(def('contract_entries'), [
+    { 'MC Number': 'MC3', 'Party Name': 'X' },
+    { 'MC Number': 'MC4', 'Party Name': 'Y', 'Tender / Scheme': '', 'Tender Name': '' },
+  ]).rows as Record<string, unknown>[];
+  // AN EXPORT WITHOUT THE COLUMNS MUST NOT WIPE A CONTRACT'S TENDER: the keys
+  // are absent, so uploadRows sends those rows without the column at all.
+  eq('a file without them, or with them blank, sends no tender key',
+    none.map((r) => ['tender_scheme' in r, 'tender_name' in r]), [[false, false], [false, false]]);
+  eq('...so byColumnSet puts a tender row and a plain row in different batches',
+    byColumnSet([...t.slice(0, 1), ...none.slice(0, 1)]).length, 2);
+}
+
 console.log('\n-- the Part Master upload fills the HSN code (0309) --');
 {
   const r = shapeUpload(def('parts'), [{ 'Item Code': 'HS-9', 'Item Name': 'VALVE', 'HSN Code': '90330000' }]).rows[0] as Record<string, unknown>;

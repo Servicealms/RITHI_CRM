@@ -1204,7 +1204,10 @@ is named CV1K. A **new contract entry asks whether it is part of a tender** — 
 of a group of machines contracted together under a scheme. Answer **Yes** and the
 Tender / Scheme and Tender Name boxes appear and must be filled; every machine
 added to the contract carries them. Answer **No** and both stay empty. The entry
-cannot be saved until the question is answered.
+cannot be saved until the question is answered. The **Contract Entry** upload on Bulk Uploads reads
+**Tender / Scheme** and **Tender Name** columns too (Scheme and Tender work as
+headings); a file without them, or with them blank, leaves each contract's tender
+as it is.
 
 **⟳ Renew tender** (Entries) opens a pop-up that renews a whole tender at once. Pick the scheme and
 the period that is ending: every hospital's contract in it is listed with a new

@@ -145,7 +145,7 @@ up)_
   re-asserted) and fills a later line's contract by trigger. `_status.sql` row 457;
   `contract_tender_test`. Renew tender (`src/modules/TenderRenew.tsx`) repeats
   `renewContract` per hospital, one new MC each. **Pending:** check the migration run
-  after merge; the Bulk Uploads Contract Entry register does not map tender headings yet.
+  after merge. Contract Entry upload maps the tender headings since v0.10.408.
 - **v0.10.402 (2026-12-26) — holiday snow until 2 January.** `src/components/Snow.tsx`, mounted in
   `main.tsx`; stops by itself after `SNOW_UNTIL` (2027-01-02, the reader's date). Can be deleted
   any time after that with the two lines in `main.tsx`.
