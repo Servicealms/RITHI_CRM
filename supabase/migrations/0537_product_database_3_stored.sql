@@ -410,7 +410,9 @@ create or replace function public.pd3_rebuild_all()
 returns timestamptz language plpgsql security definer set search_path = public as $$
 declare ks text[] := public.pd3_all_keys(); i integer := 1; n integer;
 begin
-  delete from public.product_database_v3_rows;
+  -- WHERE true: Supabase loads pg_safeupdate, which refuses a DELETE with
+  -- no WHERE from an API call -- "DELETE requires a WHERE clause" (0561).
+  delete from public.product_database_v3_rows where true;
   -- IN SLICES OF 500 MACHINES: some of the rules compare each machine with
   -- the rest of the slice, so one pass over 24,000 took 14 s where 48 passes
   -- of 500 take about 1.5 s (measured on 20,000 sale lines).

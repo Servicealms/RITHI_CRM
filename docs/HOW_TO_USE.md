@@ -1209,7 +1209,7 @@ cannot be saved until the question is answered. The **Contract Entry** upload on
 headings); a file without them, or with them blank, leaves each contract's tender
 as it is.
 
-**⟳ Renew tender** (Entries) opens a pop-up that renews a whole tender at once: three screens side by side — the new contract details, the tender's MC Nos, and the products of the MC you click — under a bar that stays at the top with the MC Nos and products ticked, last year's total, the **revised total** (highlighted) and the Renew button. Pick the scheme and
+**⟳ Renew tender** (Entries) opens a pop-up that renews a whole tender at once: three screens side by side — the new contract details, the tender's MC Nos, and the products of the MC you click — under a bar that stays at the top with the MC Nos and products ticked, last year's total, the **revised total** (highlighted) and the Renew button. Filter the MC Nos by **Party** or **City**; only the contracts shown are renewed. Pick the scheme and
 the period that is ending: every hospital's contract in it is listed with a new
 MC Number proposed — **each hospital gets its own** — and the new start (the day
 after), period, type and tender name filled in from the old contracts, all
