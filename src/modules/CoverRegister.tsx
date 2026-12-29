@@ -21,7 +21,7 @@ import { DataTable, type Column } from '../components/table/DataTable';
 import { MachineRegisterNote } from '../components/machine/MachineRegisterNote';
 import { coverStatus, deriveHeader, deriveItem, TRANSFERRED_AWAY, isDealerType, DEALER_NO_INSTALL } from '../lib/coverspec';
 import { listProductLines, sellableNames, sellableCodes, retiredNames, type ProductLine } from '../lib/productLines';
-import { PageHeader, Toolbar, SearchBox } from '../components/ui/ui';
+import { PageHeader, Toolbar, SearchBox, Modal } from '../components/ui/ui';
 import { csvExport, fmtDate, statusBadge, timeAgo } from '../lib/format';
 import { localIsoDate, todayLocal } from '../lib/dates';
 import { loadCache, saveCache, isStale, SYNC_TTL_MS, startBackgroundSync } from '../lib/cache';
@@ -2333,9 +2333,11 @@ export function CoverRegister({ kind }: { kind: CoverKind }) {
         </div>
       )}
 
-      {!pmTab && tab === 'entries' && kind === 'contract' && canEdit && tenderOpen && (
+      {/* A POP-UP (the user, 2026-12-29: "I'd like it in a pop up screen"). */}
+      <Modal open={kind === 'contract' && canEdit && tenderOpen} onClose={() => setTenderOpen(false)}
+        title="Renew a tender · one new MC Number per hospital" width={980}>
         <TenderRenewPanel onClose={() => setTenderOpen(false)} onDone={() => void refresh('entries')} />
-      )}
+      </Modal>
 
       {pmTab ? null : tab === 'entries' ? (
         entriesTable

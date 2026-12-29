@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.407',
+    date: '2026-12-29',
+    title: 'Renew tender opens as a pop-up and shows the totals',
+    changes: [
+      'Entries → ⟳ Renew tender now opens in a pop-up.',
+      'As you type the revision %, each contract shows last year\'s total after GST and the revised one, and the bottom line totals every ticked contract with the difference. Machines with no old rate are counted and stay blank.',
+    ],
+  },
+  {
     version: '0.10.406',
     date: '2026-12-29',
     title: 'PM schedule: only calls within the contract period count',

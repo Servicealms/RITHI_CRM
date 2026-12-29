@@ -528,6 +528,24 @@ export async function tenderContracts(scheme: string): Promise<Row[]> {
   });
 }
 
+/** Every machine line's rate on these contracts, by MC Number -- what Renew
+ *  tender prices against and totals (the user, 2026-12-29: "show the Total
+ *  when I enter the revised rate"). */
+export async function contractLineRates(mcs: string[]): Promise<Map<string, (number | null)[]>> {
+  const out = new Map<string, (number | null)[]>();
+  for (let i = 0; i < mcs.length; i += 100) {
+    const part = mcs.slice(i, i + 100);
+    const rows = await allRows<Row>((a, b) => client().from('contract_items')
+      .select('id, mc_number, rate').in('mc_number', part).order('id').range(a, b));
+    for (const r of rows) {
+      const k = str(r.mc_number);
+      const v = r.rate == null || r.rate === '' ? null : Number(r.rate);
+      out.set(k, [...(out.get(k) ?? []), v !== null && Number.isFinite(v) ? v : null]);
+    }
+  }
+  return out;
+}
+
 /** The raw items under one header — raw, so an override is visible as such. */
 export async function listItems(kind: CoverKind, key: string): Promise<Row[]> {
   const cfg = configFor(kind);

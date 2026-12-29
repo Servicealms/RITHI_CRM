@@ -1206,14 +1206,16 @@ Tender / Scheme and Tender Name boxes appear and must be filled; every machine
 added to the contract carries them. Answer **No** and both stay empty. The entry
 cannot be saved until the question is answered.
 
-**⟳ Renew tender** (Entries) renews a whole tender at once. Pick the scheme and
+**⟳ Renew tender** (Entries) opens a pop-up that renews a whole tender at once. Pick the scheme and
 the period that is ending: every hospital's contract in it is listed with a new
 MC Number proposed — **each hospital gets its own** — and the new start (the day
 after), period, type and tender name filled in from the old contracts, all
 editable. Untick a hospital that is not continuing and press **Renew**. Each
 contract is renewed exactly as **Renew this contract** would: its machines carry
 over and the old number becomes its Prev MC Number. Rates stay blank to price
-later, or give a percentage to revise each machine's own old rate. A contract
+later, or give a percentage to revise each machine's own old rate — as you type
+it, each contract shows last year's total after GST and the revised one, and the
+bottom line totals all the ticked contracts. A contract
 already renewed shows **renewed as MC…** and is not ticked, so nothing is renewed
 twice. If one contract fails, the rest still go through and the list says which.
 

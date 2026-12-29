@@ -24,13 +24,27 @@ import { SelectPicker } from '../components/ui/SelectPicker';
 import { LongDateInput, LongDateText } from '../components/ui/LongDate';
 import {
   tenderSchemes, tenderContracts, nextCoverNumbers, listItems, proposeRenewal, renewContract,
-  yearsHint, type Row,
+  contractLineRates, yearsHint, type Row,
 } from '../lib/cover';
 import { addPeriod, dayAfter } from '../lib/dates';
-import { periodToMonths, periodYears } from '../lib/coverspec';
+import { periodToMonths, periodYears, upliftRate, totalAfterTax } from '../lib/coverspec';
 import { fmtDate } from '../lib/format';
 
 const str = (v: unknown) => (v == null ? '' : String(v));
+const money = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+/** Old and revised amounts of one contract's lines: rate, and total after
+ *  GST, through the contract form's own two functions. A line with no old
+ *  rate is not priced by a percentage and counts as unpriced. */
+function amounts(rates: (number | null)[], pct: number | null) {
+  let oldRate = 0, oldTotal = 0, newRate = 0, newTotal = 0, priced = 0, unpriced = 0;
+  for (const r of rates) {
+    if (r === null) { unpriced += 1; continue; }
+    oldRate += r; oldTotal += totalAfterTax(r) ?? r;
+    const n = pct === null ? null : upliftRate(r, pct);
+    if (n !== null) { priced += 1; newRate += n; newTotal += totalAfterTax(n) ?? n; }
+  }
+  return { oldRate, oldTotal, newRate, newTotal, priced, unpriced, lines: rates.length };
+}
 const day = (v: unknown) => str(v).slice(0, 10);
 /** The value most of `xs` carry -- the tender's common period, type, name. */
 const commonest = <T,>(xs: T[]): T | undefined => {
@@ -43,6 +57,7 @@ type Pick = { on: boolean; mc: string };
 type Result = { from: string; ok: boolean; text: string };
 
 export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  void onClose; // the pop-up's own ✕ closes it (CoverRegister)
   const [schemes, setSchemes] = useState<{ scheme: string; contracts: number }[] | null>(null);
   const [scheme, setScheme] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
@@ -56,6 +71,7 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [results, setResults] = useState<Result[]>([]);
+  const [rates, setRates] = useState<Map<string, (number | null)[]>>(new Map());
 
   useEffect(() => {
     tenderSchemes().then((s) => { setSchemes(s); if (s.length) setScheme((x) => x || s[0].scheme); })
@@ -79,6 +95,12 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
     return [...n.entries()].sort((a, b) => b[0].localeCompare(a[0]));
   }, [rows]);
   const batch = useMemo(() => rows.filter((r) => day(r.contract_end) === end), [rows, end]);
+  // EVERY LINE'S OLD RATE, so the totals follow the percentage as it is typed.
+  useEffect(() => {
+    const mcs = batch.map((r) => str(r.mc_number)).filter(Boolean);
+    if (!mcs.length) { setRates(new Map()); return; }
+    contractLineRates(mcs).then(setRates).catch(() => setRates(new Map()));
+  }, [batch]);
 
   // A NEW BATCH proposes its own defaults and numbers the open contracts.
   useEffect(() => {
@@ -105,6 +127,12 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
   const machines = ticked.reduce((t, r) => t + Number(r.item_count ?? 0), 0);
   const pctN = pct.trim() === '' ? null : Number(pct);
   const badPct = pctN !== null && !Number.isFinite(pctN);
+  type Sum = { oldTotal: number; newRate: number; newTotal: number; priced: number; unpriced: number };
+  const sum = ticked.reduce<Sum>((t, r) => {
+    const a = amounts(rates.get(str(r.mc_number)) ?? [], badPct ? null : pctN);
+    return { oldTotal: t.oldTotal + a.oldTotal, newRate: t.newRate + a.newRate, newTotal: t.newTotal + a.newTotal,
+             priced: t.priced + a.priced, unpriced: t.unpriced + a.unpriced };
+  }, { oldTotal: 0, newRate: 0, newTotal: 0, priced: 0, unpriced: 0 });
 
   const setPick = (mc: string, patch: Partial<Pick>) =>
     setPicks((x) => ({ ...x, [mc]: { ...(x[mc] ?? { on: false, mc: '' }), ...patch } }));
@@ -141,10 +169,8 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
         // since the machines of one tender are not priced alike.
         if (pctN !== null) {
           for (const it of items) {
-            const old = it.rate == null || it.rate === '' ? null : Number(it.rate);
-            if (old !== null && Number.isFinite(old)) {
-              d.rates[str(it.serial_number)] = String(Math.round(old * (1 + pctN / 100) * 100) / 100);
-            }
+            const n = upliftRate(it.rate, pctN);   // the single renewal's rule
+            if (n !== null) d.rates[str(it.serial_number)] = String(n);
           }
         }
         const res = await renewContract(r, items, d);
@@ -161,12 +187,7 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
   };
 
   return (
-    <div className="rep-sec" style={{ marginBottom: 12 }}>
-      <div className="rep-sec-title row" style={{ alignItems: 'center' }}>
-        <span>Renew a tender <span className="muted">· one new MC Number per hospital</span></span>
-        <div className="spacer" />
-        <button className="btn btn-ghost btn-sm" onClick={onClose} disabled={busy}>✕</button>
-      </div>
+    <div>
       <p className="muted" style={{ fontSize: 12.5, marginTop: 0 }}>
         Pick the tender and the period that is ending. Each ticked contract is renewed as Renew does it on one contract:
         a new MC Number, starting the day after the old one ends, every machine carried over and linked back to the old
@@ -255,6 +276,18 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
                   <span className="renew-name">
                     <b>{from}</b> <span className="muted">{str(r.party_name)} · {Number(r.item_count ?? 0)} machine{Number(r.item_count ?? 0) === 1 ? '' : 's'}</span>
                   </span>
+                  {(() => {
+                    const a = amounts(rates.get(from) ?? [], badPct ? null : pctN);
+                    if (!a.lines || done) return null;
+                    return (
+                      <span className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}
+                        title="Total after GST of this contract's machines: last year's, and with the revision">
+                        was {money(a.oldTotal)}
+                        {pctN !== null && !badPct && <> → <b style={{ color: 'var(--text)' }}>{money(a.newTotal)}</b></>}
+                        {a.unpriced > 0 && <> · {a.unpriced} without a rate</>}
+                      </span>
+                    );
+                  })()}
                   <span className="renew-money">
                     {done
                       ? <span className="badge badge-success" title="Another contract names this one as its Prev MC Number">renewed as {done}</span>
@@ -266,6 +299,18 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
             })}
           </div>
         </>
+      )}
+
+      {/* THE TOTAL, as the percentage is typed (the user, 2026-12-29: "show
+          the Total when I enter the revised rate"). After GST, ticked only. */}
+      {ticked.length > 0 && (
+        <div className="row" style={{ gap: 12, marginTop: 10, fontSize: 13, flexWrap: 'wrap', alignItems: 'baseline' }}>
+          <span className="muted">Ticked contracts, total after GST: last year {money(sum.oldTotal)}</span>
+          {pctN !== null && !badPct
+            ? <span><b>Revised {money(sum.newTotal)}</b> <span className="muted">(rate {money(sum.newRate)} + GST · {sum.priced} machine{sum.priced === 1 ? '' : 's'} priced{sum.oldTotal > 0 ? ` · ${sum.newTotal >= sum.oldTotal ? '+' : ''}${money(sum.newTotal - sum.oldTotal)}` : ''})</span></span>
+            : <span className="muted">Give a revision % to see the revised total; blank leaves the rates to price later.</span>}
+          {sum.unpriced > 0 && <span className="muted">{sum.unpriced} machine{sum.unpriced === 1 ? ' has' : 's have'} no old rate and stay blank.</span>}
+        </div>
       )}
 
       {msg && <div className="sheet-banner sheet-banner-error" style={{ marginTop: 8 }}><span>{msg}</span></div>}
