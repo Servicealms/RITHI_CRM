@@ -143,7 +143,7 @@ export function ProductDatabase3() {
         (Contract Entry Date) and the Ownership Transfer (Transfer Date).{' '}
         <strong>Warranty</strong> — the newest of the Sale Entry, the Additional Entry (its Sale Entry
         Date; “Add?” = No is left out), an Ownership Transfer with a fresh warranty and the solved
-        Installation Call (Visit Entry Date). On the same day the later time wins; a record with no
+        Installation Call (Visit Entry Date). On the same day the later time wins (two sales at the very same time: the higher SA number); a record with no
         date loses to every dated one.
       </div>
 

@@ -162,3 +162,19 @@ reset role;
 
 \echo '--- 11. Product Database 2.0 and the Product Database are untouched ---'
 select 'v2 still exists', to_regclass('public.product_database_v2') is not null as ok;
+
+\echo '--- 12. two sales of one machine on one day: the later timestamp wins; an exact tie, the higher SA number (0562) ---'
+reset role;
+insert into public.sale_entries (sa_number, party_name, entry_at) values
+  ('PD3-SD-6075', 'SAME DAY ENTERED LATER',   '2019-03-27 18:00+05:30'),
+  ('PD3-SD-6327', 'SAME DAY ENTERED EARLIER', '2019-03-27 10:00+05:30');
+insert into public.sale_items (uid, sa_number, product_name, serial_number, warranty_start, warranty_end) values
+  ('PD3-SD-A1', 'PD3-SD-6075', 'PD3 SAMEDAY', '1116', '2019-04-08', '2020-04-07'),
+  ('PD3-SD-B1', 'PD3-SD-6327', 'PD3 SAMEDAY', '1116', '2019-08-26', '2020-08-25');
+select 'same day: the sale entered LAST wins, whatever its SA number or warranty dates',
+       party_name = 'SAME DAY ENTERED LATER' and warranty_number = 'PD3-SD-6075' as ok
+  from public.pd3_compute(array[public.machine_key('PD3 SAMEDAY', '1116')]);
+update public.sale_entries set entry_at = '2019-03-27 00:00+05:30' where sa_number like 'PD3-SD-%';
+select 'an EXACT tie: the higher SA number, every time',
+       party_name = 'SAME DAY ENTERED EARLIER' and warranty_number = 'PD3-SD-6327' as ok
+  from public.pd3_compute(array[public.machine_key('PD3 SAMEDAY', '1116')]);

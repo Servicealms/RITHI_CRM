@@ -20,12 +20,21 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.412',
+    date: '2026-12-29',
+    title: 'Product Database 3.0: two warranty sales with the same timestamp',
+    changes: [
+      'Renew tender opened with "column contract_items.city does not exist". The City filter now reads only the Party Master, shows Not Available where a party has no city, and can never stop the screen from opening.',
+      'The rule stays: whichever entry was made last, by its timestamp, decides. Where two Warranty Sale Entries of one machine carry exactly the same timestamp, 3.0 now takes the higher SA number (SA numbers are issued in order); before, the pick between them was arbitrary.',
+    ],
+  },
+  {
     version: '0.10.411',
     date: '2026-12-29',
     title: 'Renew tender: the City filter finds the cities',
     changes: [
-      'The City filter showed 0 because no tender contract had City filled on its entry. It now takes each contract\'s city from the entry, else from its machines, else from the Party Master, else from the place after the last comma in the party name (… HOSPITAL, CHEYYAR → CHEYYAR).',
-      'The city found this way is used only for the filter; nothing is written to the old or the new contracts.',
+      'The City filter showed 0 because no tender contract had City filled on its entry. It now takes each contract\'s city from the Party Master, matched on the party name; where the party has none, it reads Not Available.',
+      'The city is used only for the filter; nothing is written to the old or the new contracts.',
     ],
   },
   {

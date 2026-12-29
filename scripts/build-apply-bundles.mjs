@@ -1807,7 +1807,9 @@ const MODULES = {
             '0548_owner_needs_manual_check.sql',
             '0549_pd3_ot_number_when_owner_is_transfer.sql',
             // The rebuild's DELETE gets a WHERE, for pg_safeupdate (0561).
-            '0561_pd3_rebuild_safeupdate.sql'],
+            '0561_pd3_rebuild_safeupdate.sql',
+            // Two sales at the same timestamp: the higher SA number (0562).
+            '0562_pd3_same_day_sales.sql'],
   },
   feedback_checks: {
     title: 'Feedback Without a Report',

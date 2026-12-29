@@ -522,44 +522,23 @@ export async function tenderContracts(scheme: string): Promise<Row[]> {
     if (error) throw err(error);
     for (const r of (data ?? []) as Row[]) renewedBy.set(str(r.prev_mc_number), str(r.mc_number));
   }
-  // THE CITY TO FILTER BY (the user, 2026-12-29: "city is 0 - why?" -- no
-  // tender contract had City filled on its entry). Asked in turn of every
-  // place a city is recorded, the first that answers winning:
-  //   1. the contract entry's own City;
-  //   2. the city most of its machine lines carry;
-  //   3. the Party Master's city for that party;
-  //   4. the place after the last comma of the party name
-  //      ("DISTRICT HEAD QUARTERS HOSPITAL, CHEYYAR" -> CHEYYAR).
-  // Only a filter reads it; nothing is written back to any record.
-  const lineCity = new Map<string, Map<string, number>>();
-  for (let i = 0; i < mcs.length; i += 100) {
-    const rows = await allRows<Row>((a, b) => c.from('contract_items').select('id, mc_number, city')
-      .in('mc_number', mcs.slice(i, i + 100)).not('city', 'is', null).neq('city', '').order('id').range(a, b));
-    for (const r of rows) {
-      const k = str(r.mc_number), v = str(r.city).toUpperCase();
-      if (!v) continue;
-      const m = lineCity.get(k) ?? new Map<string, number>();
-      m.set(v, (m.get(v) ?? 0) + 1); lineCity.set(k, m);
-    }
-  }
-  const names = [...new Set(heads.map((h) => str(h.party_name)).filter(Boolean))];
+  // THE CITY TO FILTER BY -- the PARTY MASTER's, matched on the party name
+  // (the user, 2026-12-29: "Match the Party Name with Party Master and give
+  // the City details. if its not there - then Simply say - Not Available, the
+  // whole concept need not be blocked because of this"). Matched the way
+  // every other screen matches a party: trimmed, any case (parties.name_key).
+  // A failed lookup costs the filter only, never the renewal screen.
+  const NA = 'Not Available';
+  const keys = [...new Set(heads.map((h) => str(h.party_name).toLowerCase()).filter(Boolean))];
   const partyCity = new Map<string, string>();
-  for (let i = 0; i < names.length; i += 100) {
-    const { data, error } = await c.from('parties').select('party_name, city').in('party_name', names.slice(i, i + 100));
-    if (error) break;   // the city is a convenience: never let it stop the renewal screen
-    for (const r of (data ?? []) as Row[]) if (str(r.city)) partyCity.set(str(r.party_name), str(r.city).toUpperCase());
-  }
-  const cityOf = (h: Row): string => {
-    const own = str(h.city).toUpperCase();
-    if (own) return own;
-    const m = lineCity.get(str(h.mc_number));
-    if (m?.size) return [...m.entries()].sort((x, y) => y[1] - x[1])[0][0];
-    const pc = partyCity.get(str(h.party_name));
-    if (pc) return pc;
-    const name = str(h.party_name).replace(/[-\s]*\d+\s*$/, '');   // drop a trailing party code
-    const at = name.lastIndexOf(',');
-    return at >= 0 ? name.slice(at + 1).replace(/[.\s]+$/, '').trim().toUpperCase() : '';
-  };
+  try {
+    for (let i = 0; i < keys.length; i += 100) {
+      const { data, error } = await c.from('parties').select('name_key, city').in('name_key', keys.slice(i, i + 100));
+      if (error) break;
+      for (const r of (data ?? []) as Row[]) if (str(r.city)) partyCity.set(str(r.name_key), str(r.city).toUpperCase());
+    }
+  } catch { /* the filter shows Not Available; the screen goes on */ }
+  const cityOf = (h: Row): string => partyCity.get(str(h.party_name).toLowerCase()) ?? NA;
   return heads.map((h) => {
     const { items, ...rest } = h as Row & { items?: { count: number }[] };
     // filter_city, NOT city: this row is what Renew copies onto the new
