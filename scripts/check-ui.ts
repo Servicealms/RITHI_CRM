@@ -2733,9 +2733,11 @@ console.log('\n-- Contract Register: the entry list in the sheet\'s format --');
 {
   const cr = readFileSync('src/modules/CoverRegister.tsx', 'utf8');
   const block = /const contractEntryColumns: Column<Row>\[\] = \[([\s\S]*?)\n  \];/.exec(cr)?.[1] ?? '';
-  eq('exactly the thirteen headings, in the user\'s order',
+  // ...then the two tender columns (0559, the user 2026-12-29), AFTER the
+  // thirteen so the sheet's own order is untouched.
+  eq('exactly the thirteen headings, in the user\'s order, then the tender\'s two',
     [...block.matchAll(/header: '([^']+)'/g)].map((m) => m[1]).join(' | '),
-    'MC Number | Contract Entry Date | Party Name | Payment Schedule | Bill Generate At | Contract Type | Contract Start Date | Contract Period (Years) | Contract End Date | P M Visits (TOTAL) | Contract Period (Months) | Status | Prev MC Number');
+    'MC Number | Contract Entry Date | Party Name | Payment Schedule | Bill Generate At | Contract Type | Contract Start Date | Contract Period (Years) | Contract End Date | P M Visits (TOTAL) | Contract Period (Months) | Status | Prev MC Number | Tender / Scheme | Tender Name');
   eq('...used for the contract list, with a fresh layout key',
     /kind === 'contract' \? contractEntryColumns :/.test(cr) && /'cover-contract-entries-v2'/.test(cr), true);
 }

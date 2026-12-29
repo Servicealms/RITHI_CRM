@@ -2771,7 +2771,12 @@ with checks(sort_order, bundle, provides, present) as (
         position('current_setting(''role''' in coalesce(pg_get_functiondef(to_regprocedure('public.call_cover_as_of(text,text,date)')), '')) > 0),
     (456, 'The 3-month failure rate counts machines and is pooled (2026-12-24)', '_dccr_failure_cohort_rows() counts failed machines once and fills a month only when its last machine has had the whole window; objective_value() pools failures / machines over the 12 complete months ending 3 months before the month. NO means a machine called out twice is two failures and the Objective averages monthly rates. Restore: objective.sql (0558)',
         position('count(distinct' in coalesce(pg_get_functiondef(to_regprocedure('public._dccr_failure_cohort_rows(text,text,date,integer)')), '')) > 0
-        and position('sum(cr.failures)' in coalesce(pg_get_functiondef(to_regprocedure('public.objective_value(bigint,integer)')), '')) > 0)
+        and position('sum(cr.failures)' in coalesce(pg_get_functiondef(to_regprocedure('public.objective_value(bigint,integer)')), '')) > 0),
+    (457, 'A contract carries its Tender / Scheme and Tender Name (2026-12-29)', 'contract_entries.tender_scheme and tender_name, filled from a line UID B-<SCHEME>-<Product>|<Serial> where it reads back exactly (TNMSC is CV1K); contract_details carries both to every line and still runs as its reader; a line loaded later fills its contract''s scheme. NO means the Contract Register has no tender columns and Renew tender finds nothing. Restore: sales_contracts.sql (0559)',
+        exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'contract_details' and column_name = 'tender_name')
+        and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'contract_entries' and column_name = 'tender_scheme')
+        and exists (select 1 from pg_class where oid = to_regclass('public.contract_details') and 'security_invoker=on' = any(coalesce(reloptions, '{}')))
+        and exists (select 1 from pg_trigger where tgname = 'contract_items_tender_scheme' and tgrelid = to_regclass('public.contract_items')))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

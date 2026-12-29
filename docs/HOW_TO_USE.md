@@ -1191,6 +1191,28 @@ and the message says so.
 **Prev MC Number** is not on the contract form: **Renew this contract** fills it
 in on the new contract with the number it was renewed from.
 
+**Tender contracts.** A contract under a tender or government scheme shows it in
+two columns of its own — **Tender / Scheme** (e.g. TNMSC) and **Tender Name**
+(e.g. CV1K) — on the Register for every machine and at the end of the Entries
+list, and searching either finds them. For the imported tender lines the scheme
+is read from the UID (`B-TNMSC-ORION-G|1280` is TNMSC), and every TNMSC contract
+is named CV1K. A **new contract entry asks whether it is part of a tender** — one
+of a group of machines contracted together under a scheme. Answer **Yes** and the
+Tender / Scheme and Tender Name boxes appear and must be filled; every machine
+added to the contract carries them. Answer **No** and both stay empty. The entry
+cannot be saved until the question is answered.
+
+**⟳ Renew tender** (Entries) renews a whole tender at once. Pick the scheme and
+the period that is ending: every hospital's contract in it is listed with a new
+MC Number proposed — **each hospital gets its own** — and the new start (the day
+after), period, type and tender name filled in from the old contracts, all
+editable. Untick a hospital that is not continuing and press **Renew**. Each
+contract is renewed exactly as **Renew this contract** would: its machines carry
+over and the old number becomes its Prev MC Number. Rates stay blank to price
+later, or give a percentage to revise each machine's own old rate. A contract
+already renewed shows **renewed as MC…** and is not ticked, so nothing is renewed
+twice. If one contract fails, the rest still go through and the list says which.
+
 **Renew this contract** raises the next MC from an expiring one. It starts the
 day after the old one ends, so cover has no gap and no overlap, and the
 machines, type, party, period and billing schedule carry over. Untick anything

@@ -138,6 +138,14 @@ up)_
   fresh transfer warranty moves; Pareto and Weibull are not built.
 
 
+- **v0.10.405 (2026-12-29) — tender contracts: columns and Renew tender.** 0559 adds
+  `contract_entries.tender_scheme` / `tender_name`, reads the scheme from line UIDs
+  `B-<SCHEME>-<Product>|<Serial>` where they read back exactly (`contract_uid_scheme`),
+  names every TNMSC contract CV1K, appends both to `contract_details` (invoker
+  re-asserted) and fills a later line's contract by trigger. `_status.sql` row 457;
+  `contract_tender_test`. Renew tender (`src/modules/TenderRenew.tsx`) repeats
+  `renewContract` per hospital, one new MC each. **Pending:** check the migration run
+  after merge; the Bulk Uploads Contract Entry register does not map tender headings yet.
 - **v0.10.402 (2026-12-26) — holiday snow until 2 January.** `src/components/Snow.tsx`, mounted in
   `main.tsx`; stops by itself after `SNOW_UNTIL` (2027-01-02, the reader's date). Can be deleted
   any time after that with the two lines in `main.tsx`.

@@ -14,6 +14,7 @@
 // ===========================================================================
 import { getSupabase, addCall } from './supabase';
 import { dayAfter, addPeriod, todayLocal } from './dates';
+import { allRows } from './paging';
 import { PARTY_TYPES, PARTY_PROFILES } from './partyRules';
 import { nextInSeries, itemTaxAmount, totalAfterTax, periodToMonths, periodYears,
          inheritAllPatch, isPinnedValue, installCallFromSale, machinesNeedingInstallCall,
@@ -95,6 +96,29 @@ export function missingRequired(fields: CoverField[], row: Row): string[] {
     .filter((f) => f.required && !f.derived && !f.hidden)
     .filter((f) => { const v = row[f.name]; return v == null || String(v).trim() === ''; })
     .map((f) => f.label);
+}
+
+/** IS THIS CONTRACT UNDER A TENDER? -- the answer the entry form asks for
+ *  (0559, the user 2026-12-29). Kept on the draft as `_under_tender`, a key
+ *  with no column, so the save's whitelist drops it; an entry opened later
+ *  answers from what it holds. '' means not answered yet (a new entry). */
+export const TENDER_FIELDS = ['tender_scheme', 'tender_name'];
+export function tenderAnswer(row: Row): '' | 'yes' | 'no' {
+  const a = row._under_tender;
+  if (a === 'yes' || a === 'no') return a;
+  if (String(row.tender_scheme ?? '').trim() || String(row.tender_name ?? '').trim()) return 'yes';
+  return row.id ? 'no' : '';
+}
+/** What the answer still needs before the entry can be saved, or ''. */
+export function tenderProblem(row: Row): string {
+  const a = tenderAnswer(row);
+  if (a === '') return 'Say whether this contract is part of a tender (Yes or No).';
+  if (a === 'yes') {
+    const miss = [['tender_scheme', 'Tender / Scheme'], ['tender_name', 'Tender Name']]
+      .filter(([k]) => !String(row[k] ?? '').trim()).map(([, l]) => l);
+    if (miss.length) return `A contract under a tender needs its ${miss.join(' and ')}.`;
+  }
+  return '';
 }
 
 export interface CoverConfig {
@@ -242,6 +266,21 @@ export const CONTRACT: CoverConfig = {
     // picked from the Product Database under Add machine.
     { name: 'party_name', label: 'Party Name', section: 'Contract', optionsFrom: 'party' },
     { name: 'contract_type', label: 'Contract Type', type: 'select', options: ['', 'CMC', 'AMC'], section: 'Contract' },
+    // THE TENDER, IN COLUMNS OF ITS OWN (the user, 2026-12-29: "B-TNMSC-ORION-G|1280
+    // - Which is TNMSC, i want to Extract these into Separate Columns"; "the
+    // Name is CV1K, for all TNMSC items"). Read from the imported line UID by
+    // 0559, typed here for a new contract, carried by Renew and Renew tender.
+    // On the HEADER only: every machine line inherits them through
+    // contract_details, and contract_items has no such columns to write.
+    // THEIR OWN SECTION, behind a question (the user, 2026-12-29: "when a next
+    // Entry is made - ask the user if it's part of a Group of products Falling
+    // under a Tender ... added to the Entry itself.. and then flow to Child
+    // records"). The form asks Yes / No first (tenderAnswer in CoverRegister);
+    // Yes shows these two and makes both required.
+    { name: 'tender_scheme', label: 'Tender / Scheme', section: 'Tender',
+      hint: () => 'e.g. TNMSC — leave blank for a contract that is not under a tender' },
+    { name: 'tender_name', label: 'Tender Name', section: 'Tender',
+      hint: () => 'e.g. CV1K' },
     // HIDDEN, AND FILLED BY RENEW (renewContract sets it to the contract being
     // renewed). Still read by Machine History ("renewed from …") and still
     // loaded from the old system's exports.
@@ -373,7 +412,9 @@ export async function listHeaders(kind: CoverKind, f: HeaderFilter, offset = 0, 
   // ONE `or` PARAMETER: the search and, when filtering pending, "not a dealer"
   // (0328) as one logic tree -- two separate `or`s are not a combination
   // PostgREST documents.
-  const ors = [f.q ? `or(${cfg.key}.ilike.${like(f.q)},party_name.ilike.${like(f.q)})` : '',
+  // A CONTRACT IS ALSO FOUND BY ITS TENDER (0559): typing TNMSC or CV1K.
+  const tender = sale ? '' : `,tender_scheme.ilike.${like(f.q ?? '')},tender_name.ilike.${like(f.q ?? '')}`;
+  const ors = [f.q ? `or(${cfg.key}.ilike.${like(f.q)},party_name.ilike.${like(f.q)}${tender})` : '',
                sale && f.pendingInstall ? NOT_DEALER : ''].filter(Boolean);
   if (ors.length) q = q.or(`and(${ors.join(',')})`);
   const { data, error } = await q;
@@ -436,6 +477,57 @@ export async function nextCoverNumber(kind: CoverKind): Promise<string> {
   return nextInSeries(kind, (data ?? []).map((r) => String((r as Row)[cfg.key] ?? '')));
 }
 
+/** The next `n` numbers of the series, in order, for a renewal that raises
+ *  several contracts at once (Renew tender). Each is still checked for being
+ *  free when it is used (renewContract), so a number taken meanwhile is
+ *  refused rather than merged into. */
+export async function nextCoverNumbers(kind: CoverKind, n: number): Promise<string[]> {
+  const first = await nextCoverNumber(kind);
+  const m = /^(\D*)(\d+)$/.exec(first);
+  if (!m) return [first];
+  return Array.from({ length: Math.max(0, n) }, (_, i) => `${m[1]}${Number(m[2]) + i}`);
+}
+
+// ===========================================================================
+// RENEW A TENDER (the user, 2026-12-29: "renew the Contract in Bulk ... at
+// present we have Renew option against a particular MC number but this
+// scenario is different"; "New MC per hospital"). A tender is one scheme
+// (TNMSC) with one contract per hospital, all on one period; renewing it is
+// the single renewal repeated for every contract, each raising its own MC.
+// ===========================================================================
+
+/** The schemes contracts carry, with how many contracts each. */
+export async function tenderSchemes(): Promise<{ scheme: string; contracts: number }[]> {
+  const rows = await allRows<Row>((a, b) => client().from('contract_entries')
+    .select('id, tender_scheme').not('tender_scheme', 'is', null).neq('tender_scheme', '')
+    .order('id').range(a, b));
+  const n = new Map<string, number>();
+  for (const r of rows) { const k = str(r.tender_scheme).trim().toUpperCase(); if (k) n.set(k, (n.get(k) ?? 0) + 1); }
+  return [...n.entries()].map(([scheme, contracts]) => ({ scheme, contracts }))
+    .sort((a, b) => a.scheme.localeCompare(b.scheme));
+}
+
+/** Every contract of a scheme, with its machine count and the contract that
+ *  already renewed it (an entry naming it as Prev MC Number), if any. */
+export async function tenderContracts(scheme: string): Promise<Row[]> {
+  const c = client();
+  const heads = await allRows<Row>((a, b) => c.from('contract_entries')
+    .select('*, items:contract_items(count)').ilike('tender_scheme', scheme.trim())
+    .order('contract_end', { ascending: false, nullsFirst: false }).order('id').range(a, b));
+  const mcs = heads.map((h) => str(h.mc_number)).filter(Boolean);
+  const renewedBy = new Map<string, string>();
+  for (let i = 0; i < mcs.length; i += 100) {
+    const { data, error } = await c.from('contract_entries').select('mc_number, prev_mc_number')
+      .in('prev_mc_number', mcs.slice(i, i + 100));
+    if (error) throw err(error);
+    for (const r of (data ?? []) as Row[]) renewedBy.set(str(r.prev_mc_number), str(r.mc_number));
+  }
+  return heads.map((h) => {
+    const { items, ...rest } = h as Row & { items?: { count: number }[] };
+    return { ...rest, item_count: items?.[0]?.count ?? 0, renewed_by: renewedBy.get(str(h.mc_number)) ?? '' };
+  });
+}
+
 /** The raw items under one header — raw, so an override is visible as such. */
 export async function listItems(kind: CoverKind, key: string): Promise<Row[]> {
   const cfg = configFor(kind);
@@ -461,7 +553,8 @@ const NOT_DEALER = 'or(party_type.is.null,party_type.not.ilike.dealer)';
 const PENDING_INSTALL = `and(product_name.neq.,serial_number.neq.,or(inst_call.is.null,inst_call.not.imatch."${UCN_PATTERN}"),${NOT_DEALER})`;
 const searchExpr = (cfg: CoverConfig, text: string) => {
   const t = like(text);
-  return `serial_number.ilike.${t},product_name.ilike.${t},party_name.ilike.${t},${cfg.key}.ilike.${t}`;
+  return `serial_number.ilike.${t},product_name.ilike.${t},party_name.ilike.${t},${cfg.key}.ilike.${t}`
+    + (cfg.kind === 'contract' ? `,tender_scheme.ilike.${t},tender_name.ilike.${t}` : '');
 };
 /** The search box and the pending filter as ONE logic tree: two separate
  *  `or` parameters are not a combination PostgREST documents, a nested
@@ -710,6 +803,10 @@ export interface RenewalDraft {
   // Held as the TYPED STRING rather than a number so a half-typed "12" is not
   // read as a rate of twelve rupees while somebody is still typing 12000.
   rates: Record<string, string>;
+  // THE TENDER NAME OF THE NEW CONTRACT (0559). Proposed as the old one's and
+  // editable, because the next cycle of a scheme can be a different tender.
+  // The scheme itself is carried unchanged.
+  tender_name?: string;
 }
 
 /** What a renewal of `header` would look like, before anybody edits it. */
@@ -739,6 +836,7 @@ export function proposeRenewal(header: Row, items: Row[]): RenewalDraft {
     // is what anybody pricing a renewal is working from — but it is not put IN
     // the box, since a figure sitting in a field reads as one somebody agreed.
     rates: {},
+    tender_name: str(header.tender_name),
   };
 }
 
@@ -805,6 +903,10 @@ export async function renewContract(
     pm_visits_total: from.pm_visits_total ?? null,
     payment_schedule: from.payment_schedule ?? null,
     bill_generate_at: from.bill_generate_at ?? null,
+    // THE TENDER GOES WITH IT (0559): the same scheme, and the name the
+    // renewal was given (the old one unless somebody changed it).
+    tender_scheme: str(from.tender_scheme) || null,
+    tender_name: (d.tender_name ?? str(from.tender_name)).trim() || null,
   });
 
   const keep = new Set(d.serials);
