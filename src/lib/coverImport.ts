@@ -93,9 +93,22 @@ const SALE_ITEM_COLS = ['Priority', 'Item Details Long', 'Item Details', 'SA Num
   'Warranty Period (in Months)', 'Replacement UNIT?', 'Replacement Unit SL NO', 'Added By', 'STATE', 'CITY',
   'ENGINEER', 'Add Call', 'INST Call'];
 
+const TENDER_SCHEME_HEADINGS = ['Tender / Scheme', 'Tender/Scheme', 'Tender Scheme', 'Scheme', 'Tender Scheme Code'];
+const TENDER_NAME_HEADINGS = ['Tender Name', 'Tender'];
+/** The first of these headings the row carries a value under, trimmed. */
+const firstOf = (r: Record<string, string>, names: string[]): string => {
+  const want = new Set(names.map((n) => n.toLowerCase()));
+  for (const [k, v] of Object.entries(r)) if (want.has(k.trim().toLowerCase()) && str(v)) return str(v);
+  return '';
+};
+
 const CONTRACT_ENTRY_COLS = ['MC Number', 'Contract Entry Date', 'Party Name', 'Payment Schedule', 'Bill Generate At',
   'Contract Type', 'Contract Start Date', 'Contract Period (Years)', 'Contract End Date', 'P M Visits (TOTAL)',
-  'Contract Period (Months)', 'Status', 'Prev MC Number'];
+  'Contract Period (Months)', 'Status', 'Prev MC Number',
+  // THE TENDER (0559, the user 2026-12-29: "Map Tender columns in the Contract
+  // Entry upload"). The headings the register shows, and the plain spellings
+  // a hand-made sheet is likely to carry.
+  ...TENDER_SCHEME_HEADINGS, ...TENDER_NAME_HEADINGS];
 
 const CONTRACT_ITEM_COLS = ['UID', 'Priority', 'Item Details Long', 'Item Details', 'MC Number', 'Contract Entry Date',
   'Party Name', 'Payment Schedule', 'Bill Generate At', 'Contract Type', 'Contract Start Date',
@@ -170,6 +183,13 @@ export function shapeCoverRows(table: CoverTable, raw: Record<string, string>[])
         contract_start: toDate(r['Contract Start Date']), contract_end: toDate(r['Contract End Date']),
         contract_years: toNum(r['Contract Period (Years)']), contract_months: toInt(r['Contract Period (Months)']),
         pm_visits_total: toInt(r['P M Visits (TOTAL)']), status: v('Status'), prev_mc_number: v('Prev MC Number'),
+        // The scheme in capitals, as 0559 reads it from a UID (TNMSC). ONLY
+        // WHEN THE FILE GIVES ONE: this shaper's rows go up as they are, so an
+        // empty string here would wipe a contract's tender on every re-load of
+        // an export that has no such column. Left out, the key is absent and
+        // uploadRows sends that row in a batch without the column (byColumnSet).
+        ...(firstOf(r, TENDER_SCHEME_HEADINGS) ? { tender_scheme: firstOf(r, TENDER_SCHEME_HEADINGS).toUpperCase() } : {}),
+        ...(firstOf(r, TENDER_NAME_HEADINGS) ? { tender_name: firstOf(r, TENDER_NAME_HEADINGS) } : {}),
         extra: leftovers(r, CONTRACT_ENTRY_COLS),
       };
     }).filter((r) => r.mc_number), 'mc_number');

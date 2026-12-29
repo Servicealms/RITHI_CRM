@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.408',
+    date: '2026-12-29',
+    title: 'Contract Entry upload reads the tender columns',
+    changes: [
+      'Bulk Uploads → Contract Entry now reads Tender / Scheme and Tender Name from the file. Scheme and Tender are accepted as headings too, and the scheme is stored in capitals.',
+      'A file without these columns, or with them left blank, leaves each contract\'s tender as it is, so re-loading an old export never empties them.',
+    ],
+  },
+  {
     version: '0.10.407',
     date: '2026-12-29',
     title: 'Renew tender opens as a pop-up and shows the totals',
