@@ -2335,7 +2335,7 @@ export function CoverRegister({ kind }: { kind: CoverKind }) {
 
       {/* A POP-UP (the user, 2026-12-29: "I'd like it in a pop up screen"). */}
       <Modal open={kind === 'contract' && canEdit && tenderOpen} onClose={() => setTenderOpen(false)}
-        title="Renew a tender · one new MC Number per hospital" width={980}>
+        title="Renew a tender · one new MC Number per hospital" width={1440}>
         <TenderRenewPanel onClose={() => setTenderOpen(false)} onDone={() => void refresh('entries')} />
       </Modal>
 

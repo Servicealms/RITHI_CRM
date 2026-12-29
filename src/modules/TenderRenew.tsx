@@ -24,7 +24,7 @@ import { SelectPicker } from '../components/ui/SelectPicker';
 import { LongDateInput, LongDateText } from '../components/ui/LongDate';
 import {
   tenderSchemes, tenderContracts, nextCoverNumbers, listItems, proposeRenewal, renewContract,
-  contractLineRates, yearsHint, type Row,
+  contractLineRates, yearsHint, type Row, type ContractLine,
 } from '../lib/cover';
 import { addPeriod, dayAfter } from '../lib/dates';
 import { periodToMonths, periodYears, upliftRate, totalAfterTax } from '../lib/coverspec';
@@ -71,7 +71,9 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [results, setResults] = useState<Result[]>([]);
-  const [rates, setRates] = useState<Map<string, (number | null)[]>>(new Map());
+  const [lines, setLines] = useState<Map<string, ContractLine[]>>(new Map());
+  const [focus, setFocus] = useState('');   // the contract whose products show on the right
+  const rateList = (mc: string) => (lines.get(mc) ?? []).map((l) => l.rate);
 
   useEffect(() => {
     tenderSchemes().then((s) => { setSchemes(s); if (s.length) setScheme((x) => x || s[0].scheme); })
@@ -98,8 +100,9 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
   // EVERY LINE'S OLD RATE, so the totals follow the percentage as it is typed.
   useEffect(() => {
     const mcs = batch.map((r) => str(r.mc_number)).filter(Boolean);
-    if (!mcs.length) { setRates(new Map()); return; }
-    contractLineRates(mcs).then(setRates).catch(() => setRates(new Map()));
+    if (!mcs.length) { setLines(new Map()); return; }
+    setFocus((f) => (mcs.includes(f) ? f : mcs[0]));
+    contractLineRates(mcs).then(setLines).catch(() => setLines(new Map()));
   }, [batch]);
 
   // A NEW BATCH proposes its own defaults and numbers the open contracts.
@@ -129,7 +132,7 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
   const badPct = pctN !== null && !Number.isFinite(pctN);
   type Sum = { oldTotal: number; newRate: number; newTotal: number; priced: number; unpriced: number };
   const sum = ticked.reduce<Sum>((t, r) => {
-    const a = amounts(rates.get(str(r.mc_number)) ?? [], badPct ? null : pctN);
+    const a = amounts(rateList(str(r.mc_number)), badPct ? null : pctN);
     return { oldTotal: t.oldTotal + a.oldTotal, newRate: t.newRate + a.newRate, newTotal: t.newTotal + a.newTotal,
              priced: t.priced + a.priced, unpriced: t.unpriced + a.unpriced };
   }, { oldTotal: 0, newRate: 0, newTotal: 0, priced: 0, unpriced: 0 });
@@ -186,14 +189,50 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
     tenderContracts(scheme).then(setRows).catch(() => {});
   };
 
+  const revising = pctN !== null && !badPct;
+  const allMachines = batch.reduce((t, r) => t + Number(r.item_count ?? 0), 0);
+  // HIGHLIGHT IS CONTRAST, not a tint (the user's standing rule): the revised
+  // value is printed inverted against the page, in either theme.
+  const hi: React.CSSProperties = { background: 'var(--text, #111827)', color: 'var(--surface, #ffffff)', padding: '1px 8px', borderRadius: 6, fontWeight: 700, whiteSpace: 'nowrap' };
+  const focusRow = batch.find((r) => str(r.mc_number) === focus);
+  const focusLines = lines.get(focus) ?? [];
+  const col: React.CSSProperties = { border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: 10, overflowY: 'auto', maxHeight: '62vh', minWidth: 0 };
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
   return (
     <div>
-      <p className="muted" style={{ fontSize: 12.5, marginTop: 0 }}>
-        Pick the tender and the period that is ending. Each ticked contract is renewed as Renew does it on one contract:
-        a new MC Number, starting the day after the old one ends, every machine carried over and linked back to the old
-        contract. <b>Rates are not carried as they stand</b> — leave the revision blank to price them later, or give a
-        percentage to revise each machine's own old rate (0% holds last year's price).
-      </p>
+      {/* STICKY AT THE TOP (the user, 2026-12-29: "Revised amount.. now I have
+          to search.. make it as a sticky column (Top) with the revised value").
+          What is being renewed, last year's total and the revised one, and the
+          button -- always in view however far the lists are scrolled. */}
+      <div style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--surface)', borderBottom: '1px solid var(--border)',
+                    padding: '6px 0 10px', marginBottom: 10, display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+        {/* THE COUNTS (the user, 2026-12-29: "Also show total number of
+            products and MC nos"): what is ticked out of what is listed. */}
+        <span style={{ whiteSpace: 'nowrap' }}><b>{ticked.length}</b> of {batch.length} MC No{batch.length === 1 ? '' : 's'}</span>
+        <span style={{ whiteSpace: 'nowrap' }}><b>{machines}</b> of {allMachines} product{allMachines === 1 ? '' : 's'}</span>
+        <span className="muted">Last year (after GST) <b style={{ color: 'var(--text)' }}>{money(sum.oldTotal)}</b></span>
+        <span style={{ fontSize: 15 }}>
+          Revised {revising ? <span style={hi}>{money(sum.newTotal)}</span> : <span className="muted">— give a revision %</span>}
+        </span>
+        {revising && sum.oldTotal > 0 && (
+          <span className="muted">{sum.newTotal >= sum.oldTotal ? '+' : '−'}{money(Math.abs(sum.newTotal - sum.oldTotal))}</span>
+        )}
+        {sum.unpriced > 0 && <span className="muted">{plural(sum.unpriced, 'machine')} without an old rate stay blank</span>}
+        <div className="spacer" style={{ flex: 1 }} />
+        <button className="btn btn-primary" disabled={busy || !ticked.length || badPct} onClick={() => void go()}>
+          {busy ? `Renewing ${results.length + 1} of ${ticked.length}…` : `Renew ${plural(ticked.length, 'contract')}`}
+        </button>
+      </div>
+
+      {msg && <div className="sheet-banner sheet-banner-error" style={{ marginBottom: 8 }}><span>{msg}</span></div>}
+      {results.length > 0 && (
+        <div style={{ marginBottom: 8, fontSize: 13 }}>
+          {results.map((x) => (
+            <div key={x.from} style={x.ok ? undefined : { color: 'var(--danger, #b91c1c)' }}>{x.ok ? '✓' : '✗'} {x.text}</div>
+          ))}
+        </div>
+      )}
 
       {schemes && !schemes.length && (
         <div className="sheet-banner sheet-banner-info"><span>
@@ -202,130 +241,154 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
         </span></div>
       )}
 
+      {/* THREE SCREENS SIDE BY SIDE (the user, 2026-12-29: "Split screen - 3
+          screens, the new contract details, then contract entry list, then
+          products"). */}
       {!!schemes?.length && (
-        <div className="rep-grid">
-          <label className="rep-field">
-            <span className="field-label">Tender / Scheme</span>
-            <SelectPicker value={scheme} onChange={setScheme}
-              options={schemes.map((s) => ({ value: s.scheme, label: `${s.scheme} · ${s.contracts} contract${s.contracts === 1 ? '' : 's'}` }))} />
-          </label>
-          <label className="rep-field">
-            <span className="field-label">Period ending</span>
-            <SelectPicker value={end} onChange={setEnd} placeholder="— pick —"
-              options={ends.map(([e, n]) => ({ value: e, label: `${fmtDate(e)} · ${n} contract${n === 1 ? '' : 's'}` }))} />
-          </label>
-          <label className="rep-field">
-            <span className="field-label">New start</span>
-            <LongDateInput value={start} onChange={setStart} />
-          </label>
-          <label className="rep-field">
-            <span className="field-label">New end <span className="muted">· from Start + Period (months)</span></span>
-            <LongDateText value={newEnd} />
-          </label>
-          <label className="rep-field">
-            <span className="field-label">Period (Months) *</span>
-            <input className="input" type="number" min={0} value={months ?? ''}
-              onChange={(e) => setMonths(e.target.value === '' ? null : Number(e.target.value))} />
-            {yearsHint({ contract_months: months } as Row, 'contract_months') && (
-              <span className="muted rep-hint">{yearsHint({ contract_months: months } as Row, 'contract_months')}</span>
-            )}
-          </label>
-          <label className="rep-field">
-            <span className="field-label">Contract Type</span>
-            <SelectPicker value={type} onChange={setType} placeholder="— none —" options={['CMC', 'AMC']} />
-          </label>
-          <label className="rep-field">
-            <span className="field-label">Tender Name <span className="muted">· of the new contracts</span></span>
-            <input className="input" value={tenderName} placeholder="e.g. CV1K" onChange={(e) => setTenderName(e.target.value)} />
-          </label>
-          <label className="rep-field">
-            <span className="field-label">Revise each machine's old rate by (%)</span>
-            <input className="input" type="number" step="0.01" value={pct} placeholder="blank = price later"
-              onChange={(e) => setPct(e.target.value)} />
-          </label>
-        </div>
-      )}
-
-      {batch.length > 0 && (
-        <>
-          <div className="row" style={{ gap: 8, marginTop: 10, alignItems: 'center' }}>
-            <span className="field-label">
-              Contracts ({ticked.length} of {batch.length} ticked · {machines} machine{machines === 1 ? '' : 's'})
-            </span>
-            {/* EVERY OPEN CONTRACT STARTS TICKED, so one press renews the whole
-                tender (the user, 2026-12-29: "Will it be able to select all and
-                renew in one go?"). These two put it back after unticking. A
-                contract already renewed is never ticked by Select all. */}
-            <button type="button" className="linklike" disabled={busy}
-              onClick={() => setPicks((x) => Object.fromEntries(batch.map((r) => {
-                const mc = str(r.mc_number); const p = x[mc] ?? { on: false, mc: '' };
-                return [mc, { ...p, on: !str(r.renewed_by) }];
-              })))}>Select all</button>
-            <button type="button" className="linklike" disabled={busy}
-              onClick={() => setPicks((x) => Object.fromEntries(Object.entries(x).map(([k, p]) => [k, { ...p, on: false }])))}>Clear</button>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 0.9fr) minmax(320px, 1.2fr) minmax(320px, 1.2fr)', gap: 10 }}>
+          {/* 1 · THE NEW CONTRACT DETAILS */}
+          <div style={col}>
+            <div className="rep-sec-title">New contract details</div>
+            <div style={{ display: 'grid', gap: 8 }}>
+              <label className="rep-field">
+                <span className="field-label">Tender / Scheme</span>
+                <SelectPicker value={scheme} onChange={setScheme}
+                  options={schemes.map((x) => ({ value: x.scheme, label: `${x.scheme} · ${plural(x.contracts, 'contract')}` }))} />
+              </label>
+              <label className="rep-field">
+                <span className="field-label">Period ending</span>
+                <SelectPicker value={end} onChange={setEnd} placeholder="— pick —"
+                  options={ends.map(([e, n]) => ({ value: e, label: `${fmtDate(e)} · ${plural(n, 'contract')}` }))} />
+              </label>
+              <label className="rep-field">
+                <span className="field-label">New start</span>
+                <LongDateInput value={start} onChange={setStart} />
+              </label>
+              <label className="rep-field">
+                <span className="field-label">Period (Months) *</span>
+                <input className="input" type="number" min={0} value={months ?? ''}
+                  onChange={(e) => setMonths(e.target.value === '' ? null : Number(e.target.value))} />
+                {yearsHint({ contract_months: months } as Row, 'contract_months') && (
+                  <span className="muted rep-hint">{yearsHint({ contract_months: months } as Row, 'contract_months')}</span>
+                )}
+              </label>
+              <label className="rep-field">
+                <span className="field-label">New end <span className="muted">· Start + Period</span></span>
+                <LongDateText value={newEnd} />
+              </label>
+              <label className="rep-field">
+                <span className="field-label">Contract Type</span>
+                <SelectPicker value={type} onChange={setType} placeholder="— none —" options={['CMC', 'AMC']} />
+              </label>
+              <label className="rep-field">
+                <span className="field-label">Tender Name</span>
+                <input className="input" value={tenderName} placeholder="e.g. CV1K" onChange={(e) => setTenderName(e.target.value)} />
+              </label>
+              <label className="rep-field">
+                <span className="field-label">Revise each machine's old rate by (%)</span>
+                <input className="input" type="number" step="0.01" value={pct} placeholder="blank = price later"
+                  onChange={(e) => setPct(e.target.value)} />
+                <span className="muted rep-hint">0% holds last year's price.</span>
+              </label>
+            </div>
+            <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>
+              Each ticked contract is renewed as Renew does it on one: its own new MC Number, from the day after the old
+              one ends, every machine carried over and linked back. Rates are never carried as they stand.
+            </p>
           </div>
-          <div style={{ maxHeight: 320, overflowY: 'auto', marginTop: 6 }}>
+
+          {/* 2 · THE CONTRACT ENTRIES */}
+          <div style={col}>
+            <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 6 }}>
+              <span className="rep-sec-title" style={{ marginBottom: 0 }}>
+                MC Nos <span className="muted">· {ticked.length} of {batch.length} ticked · {machines} of {allMachines} products</span>
+              </span>
+              <div className="spacer" style={{ flex: 1 }} />
+              {/* EVERY OPEN CONTRACT STARTS TICKED, so one press renews the whole
+                  tender (the user, 2026-12-29: "Will it be able to select all and
+                  renew in one go?"). A contract already renewed is never ticked. */}
+              <button type="button" className="linklike" disabled={busy}
+                onClick={() => setPicks((x) => Object.fromEntries(batch.map((r) => {
+                  const mc = str(r.mc_number); const p = x[mc] ?? { on: false, mc: '' };
+                  return [mc, { ...p, on: !str(r.renewed_by) }];
+                })))}>Select all</button>
+              <button type="button" className="linklike" disabled={busy}
+                onClick={() => setPicks((x) => Object.fromEntries(Object.entries(x).map(([k, p]) => [k, { ...p, on: false }])))}>Clear</button>
+            </div>
+            {!batch.length && <div className="muted" style={{ fontSize: 12.5 }}>Pick a tender and the period that is ending.</div>}
             {batch.map((r) => {
               const from = str(r.mc_number);
               const p = picks[from] ?? { on: false, mc: '' };
               const done = str(r.renewed_by);
+              const a = amounts(rateList(from), revising ? pctN : null);
+              const isFocus = from === focus;
               return (
-                <div key={from} className="renew-row" style={{ opacity: p.on ? 1 : 0.55 }}>
-                  <input type="checkbox" checked={p.on} disabled={!!done || busy}
-                    onChange={() => setPick(from, { on: !p.on })} />
-                  <span className="renew-name">
-                    <b>{from}</b> <span className="muted">{str(r.party_name)} · {Number(r.item_count ?? 0)} machine{Number(r.item_count ?? 0) === 1 ? '' : 's'}</span>
-                  </span>
-                  {(() => {
-                    const a = amounts(rates.get(from) ?? [], badPct ? null : pctN);
-                    if (!a.lines || done) return null;
-                    return (
-                      <span className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}
-                        title="Total after GST of this contract's machines: last year's, and with the revision">
-                        was {money(a.oldTotal)}
-                        {pctN !== null && !badPct && <> → <b style={{ color: 'var(--text)' }}>{money(a.newTotal)}</b></>}
-                        {a.unpriced > 0 && <> · {a.unpriced} without a rate</>}
-                      </span>
-                    );
-                  })()}
-                  <span className="renew-money">
+                <div key={from} onClick={() => setFocus(from)}
+                  style={{ padding: '6px 8px', borderRadius: 6, cursor: 'pointer', marginBottom: 4,
+                           border: `1px solid ${isFocus ? 'var(--text)' : 'var(--border)'}`, opacity: p.on || isFocus ? 1 : 0.6 }}>
+                  <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+                    <input type="checkbox" checked={p.on} disabled={!!done || busy}
+                      onClick={(e) => e.stopPropagation()} onChange={() => setPick(from, { on: !p.on })} />
+                    <b>{from}</b>
+                    <span className="muted" style={{ fontSize: 12 }}>{plural(Number(r.item_count ?? 0), 'machine')}</span>
+                    <div className="spacer" style={{ flex: 1 }} />
                     {done
                       ? <span className="badge badge-success" title="Another contract names this one as its Prev MC Number">renewed as {done}</span>
-                      : <input className="input renew-rate" value={p.mc} placeholder="new MC" disabled={!p.on || busy}
-                          onChange={(e) => setPick(from, { mc: e.target.value })} />}
-                  </span>
+                      : <input className="input" style={{ width: 110 }} value={p.mc} placeholder="new MC" disabled={!p.on || busy}
+                          onClick={(e) => e.stopPropagation()} onChange={(e) => setPick(from, { mc: e.target.value })} />}
+                  </div>
+                  <div className="row" style={{ gap: 8, fontSize: 12, marginTop: 2, alignItems: 'baseline' }}>
+                    <span className="muted" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{str(r.party_name)}</span>
+                    {!done && a.lines > 0 && (
+                      <span className="muted">was {money(a.oldTotal)}{revising && <> → <span style={hi}>{money(a.newTotal)}</span></>}</span>
+                    )}
+                  </div>
                 </div>
               );
             })}
           </div>
-        </>
-      )}
 
-      {/* THE TOTAL, as the percentage is typed (the user, 2026-12-29: "show
-          the Total when I enter the revised rate"). After GST, ticked only. */}
-      {ticked.length > 0 && (
-        <div className="row" style={{ gap: 12, marginTop: 10, fontSize: 13, flexWrap: 'wrap', alignItems: 'baseline' }}>
-          <span className="muted">Ticked contracts, total after GST: last year {money(sum.oldTotal)}</span>
-          {pctN !== null && !badPct
-            ? <span><b>Revised {money(sum.newTotal)}</b> <span className="muted">(rate {money(sum.newRate)} + GST · {sum.priced} machine{sum.priced === 1 ? '' : 's'} priced{sum.oldTotal > 0 ? ` · ${sum.newTotal >= sum.oldTotal ? '+' : ''}${money(sum.newTotal - sum.oldTotal)}` : ''})</span></span>
-            : <span className="muted">Give a revision % to see the revised total; blank leaves the rates to price later.</span>}
-          {sum.unpriced > 0 && <span className="muted">{sum.unpriced} machine{sum.unpriced === 1 ? ' has' : 's have'} no old rate and stay blank.</span>}
-        </div>
-      )}
-
-      {msg && <div className="sheet-banner sheet-banner-error" style={{ marginTop: 8 }}><span>{msg}</span></div>}
-      {results.length > 0 && (
-        <div style={{ marginTop: 8, fontSize: 13 }}>
-          {results.map((x) => (
-            <div key={x.from} className={x.ok ? '' : 'text-danger'}>{x.ok ? '✓' : '✗'} {x.text}</div>
-          ))}
-        </div>
-      )}
-      {batch.length > 0 && (
-        <div className="row" style={{ gap: 8, marginTop: 10 }}>
-          <button className="btn btn-primary" disabled={busy || !ticked.length || badPct} onClick={() => void go()}>
-            {busy ? `Renewing ${results.length + 1} of ${ticked.length}…` : `Renew ${ticked.length} contract${ticked.length === 1 ? '' : 's'}`}
-          </button>
+          {/* 3 · THE PRODUCTS OF THE CONTRACT PICKED IN THE MIDDLE */}
+          <div style={col}>
+            <div className="rep-sec-title">
+              Products {focusRow ? <span className="muted">· {focusLines.length} on {focus} · {str(focusRow.party_name)}</span> : null}
+            </div>
+            {!focusRow && <div className="muted" style={{ fontSize: 12.5 }}>Click a contract to see its machines.</div>}
+            {focusRow && (
+              <table className="table" style={{ width: '100%', fontSize: 12.5 }}>
+                <thead>
+                  <tr><th style={{ textAlign: 'left' }}>Serial</th><th style={{ textAlign: 'left' }}>Product</th>
+                    <th style={{ textAlign: 'right' }}>Old rate</th><th style={{ textAlign: 'right' }}>Revised rate</th>
+                    <th style={{ textAlign: 'right' }}>Revised total (GST)</th></tr>
+                </thead>
+                <tbody>
+                  {focusLines.map((l, i) => {
+                    const n = revising && l.rate !== null ? upliftRate(l.rate, pctN) : null;
+                    return (
+                      <tr key={`${l.serial}-${i}`}>
+                        <td>{l.serial}</td><td>{l.product}</td>
+                        <td style={{ textAlign: 'right' }}>{l.rate === null ? <span className="muted">—</span> : money(l.rate)}</td>
+                        <td style={{ textAlign: 'right' }}>{n === null ? <span className="muted">{l.rate === null ? 'blank' : 'price later'}</span> : money(n)}</td>
+                        <td style={{ textAlign: 'right' }}>{n === null ? '' : <span style={hi}>{money(totalAfterTax(n) ?? n)}</span>}</td>
+                      </tr>
+                    );
+                  })}
+                  {!focusLines.length && <tr><td colSpan={5} className="muted">No machines read for this contract.</td></tr>}
+                </tbody>
+                {focusLines.length > 0 && (() => {
+                  const a = amounts(focusLines.map((l) => l.rate), revising ? pctN : null);
+                  return (
+                    <tfoot>
+                      <tr><td colSpan={2}><b>Contract total</b></td>
+                        <td style={{ textAlign: 'right' }}>{money(a.oldRate)}</td>
+                        <td style={{ textAlign: 'right' }}>{revising ? money(a.newRate) : ''}</td>
+                        <td style={{ textAlign: 'right' }}>{revising ? <span style={hi}>{money(a.newTotal)}</span> : <span className="muted">was {money(a.oldTotal)}</span>}</td></tr>
+                    </tfoot>
+                  );
+                })()}
+              </table>
+            )}
+          </div>
         </div>
       )}
     </div>

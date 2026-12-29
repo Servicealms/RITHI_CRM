@@ -531,16 +531,18 @@ export async function tenderContracts(scheme: string): Promise<Row[]> {
 /** Every machine line's rate on these contracts, by MC Number -- what Renew
  *  tender prices against and totals (the user, 2026-12-29: "show the Total
  *  when I enter the revised rate"). */
-export async function contractLineRates(mcs: string[]): Promise<Map<string, (number | null)[]>> {
-  const out = new Map<string, (number | null)[]>();
+export interface ContractLine { serial: string; product: string; rate: number | null }
+export async function contractLineRates(mcs: string[]): Promise<Map<string, ContractLine[]>> {
+  const out = new Map<string, ContractLine[]>();
   for (let i = 0; i < mcs.length; i += 100) {
     const part = mcs.slice(i, i + 100);
     const rows = await allRows<Row>((a, b) => client().from('contract_items')
-      .select('id, mc_number, rate').in('mc_number', part).order('id').range(a, b));
+      .select('id, mc_number, serial_number, product_name, rate').in('mc_number', part).order('id').range(a, b));
     for (const r of rows) {
       const k = str(r.mc_number);
       const v = r.rate == null || r.rate === '' ? null : Number(r.rate);
-      out.set(k, [...(out.get(k) ?? []), v !== null && Number.isFinite(v) ? v : null]);
+      out.set(k, [...(out.get(k) ?? []), { serial: str(r.serial_number), product: str(r.product_name),
+        rate: v !== null && Number.isFinite(v) ? v : null }]);
     }
   }
   return out;
