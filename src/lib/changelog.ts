@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.409',
+    date: '2026-12-29',
+    title: 'Renew tender: three screens, with the revised total always in view',
+    changes: [
+      'Renew tender is now three screens side by side: the new contract details, the tender\'s MC Nos, and the products of the MC you click, each with old rate, revised rate and revised total after GST.',
+      'A bar at the top stays in view while you scroll. It shows how many MC Nos and products are ticked, last year\'s total, the revised total highlighted with the difference, and the Renew button.',
+    ],
+  },
+  {
     version: '0.10.408',
     date: '2026-12-29',
     title: 'Contract Entry upload reads the tender columns',
