@@ -132,8 +132,8 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
   // filtered out is never renewed, so the totals and the button always speak
   // for exactly the rows on screen.
   const parties = useMemo(() => [...new Set(batch.map((r) => str(r.party_name)).filter(Boolean))].sort(), [batch]);
-  const cities = useMemo(() => [...new Set(batch.map((r) => str(r.city)).filter(Boolean))].sort(), [batch]);
-  const shown = batch.filter((r) => (!party || str(r.party_name) === party) && (!city || str(r.city) === city));
+  const cities = useMemo(() => [...new Set(batch.map((r) => str(r.filter_city)).filter(Boolean))].sort(), [batch]);
+  const shown = batch.filter((r) => (!party || str(r.party_name) === party) && (!city || str(r.filter_city) === city));
   const ticked = shown.filter((r) => picks[str(r.mc_number)]?.on);
   const machines = ticked.reduce((t, r) => t + Number(r.item_count ?? 0), 0);
   const pctN = pct.trim() === '' ? null : Number(pct);
