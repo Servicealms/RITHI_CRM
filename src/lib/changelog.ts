@@ -20,6 +20,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.410',
+    date: '2026-12-29',
+    title: 'Renew tender filters; Product Database 3.0 rebuild fixed',
+    changes: [
+      'Renew tender: filter the MC Nos by Party and by City. Only the contracts shown are renewed, and the counts and totals follow the filter.',
+      'Rebuild from the registers stopped with "DELETE requires a WHERE clause". It now rebuilds every machine as before; nothing was lost, since the stored rows were never emptied.',
+    ],
+  },
+  {
     version: '0.10.409',
     date: '2026-12-29',
     title: 'Renew tender: three screens, with the revised total always in view',

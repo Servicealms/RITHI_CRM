@@ -1805,7 +1805,9 @@ const MODULES = {
             // Every machine given its owner by 0544's rule, once, logged (0545).
             '0545_product_database_owner_fix_all.sql',
             '0548_owner_needs_manual_check.sql',
-            '0549_pd3_ot_number_when_owner_is_transfer.sql'],
+            '0549_pd3_ot_number_when_owner_is_transfer.sql',
+            // The rebuild's DELETE gets a WHERE, for pg_safeupdate (0561).
+            '0561_pd3_rebuild_safeupdate.sql'],
   },
   feedback_checks: {
     title: 'Feedback Without a Report',

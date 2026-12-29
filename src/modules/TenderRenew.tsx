@@ -72,6 +72,8 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
   const [msg, setMsg] = useState('');
   const [results, setResults] = useState<Result[]>([]);
   const [lines, setLines] = useState<Map<string, ContractLine[]>>(new Map());
+  const [party, setParty] = useState('');   // filters (the user, 2026-12-29: "add filter option in Renew Tender - for Party, City")
+  const [city, setCity] = useState('');
   const [focus, setFocus] = useState('');   // the contract whose products show on the right
   const rateList = (mc: string) => (lines.get(mc) ?? []).map((l) => l.rate);
 
@@ -126,7 +128,13 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
   }, [batch, end]);
 
   const newEnd = start && months ? addPeriod(start, 0, months) : '';
-  const ticked = batch.filter((r) => picks[str(r.mc_number)]?.on);
+  // THE FILTERS NARROW WHAT IS RENEWED, not only what is shown: a contract
+  // filtered out is never renewed, so the totals and the button always speak
+  // for exactly the rows on screen.
+  const parties = useMemo(() => [...new Set(batch.map((r) => str(r.party_name)).filter(Boolean))].sort(), [batch]);
+  const cities = useMemo(() => [...new Set(batch.map((r) => str(r.city)).filter(Boolean))].sort(), [batch]);
+  const shown = batch.filter((r) => (!party || str(r.party_name) === party) && (!city || str(r.city) === city));
+  const ticked = shown.filter((r) => picks[str(r.mc_number)]?.on);
   const machines = ticked.reduce((t, r) => t + Number(r.item_count ?? 0), 0);
   const pctN = pct.trim() === '' ? null : Number(pct);
   const badPct = pctN !== null && !Number.isFinite(pctN);
@@ -190,11 +198,11 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
   };
 
   const revising = pctN !== null && !badPct;
-  const allMachines = batch.reduce((t, r) => t + Number(r.item_count ?? 0), 0);
+  const allMachines = shown.reduce((t, r) => t + Number(r.item_count ?? 0), 0);
   // HIGHLIGHT IS CONTRAST, not a tint (the user's standing rule): the revised
   // value is printed inverted against the page, in either theme.
   const hi: React.CSSProperties = { background: 'var(--text, #111827)', color: 'var(--surface, #ffffff)', padding: '1px 8px', borderRadius: 6, fontWeight: 700, whiteSpace: 'nowrap' };
-  const focusRow = batch.find((r) => str(r.mc_number) === focus);
+  const focusRow = shown.find((r) => str(r.mc_number) === focus);
   const focusLines = lines.get(focus) ?? [];
   const col: React.CSSProperties = { border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: 10, overflowY: 'auto', maxHeight: '62vh', minWidth: 0 };
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -209,7 +217,7 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
                     padding: '6px 0 10px', marginBottom: 10, display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
         {/* THE COUNTS (the user, 2026-12-29: "Also show total number of
             products and MC nos"): what is ticked out of what is listed. */}
-        <span style={{ whiteSpace: 'nowrap' }}><b>{ticked.length}</b> of {batch.length} MC No{batch.length === 1 ? '' : 's'}</span>
+        <span style={{ whiteSpace: 'nowrap' }}><b>{ticked.length}</b> of {shown.length} MC No{shown.length === 1 ? '' : 's'}</span>
         <span style={{ whiteSpace: 'nowrap' }}><b>{machines}</b> of {allMachines} product{allMachines === 1 ? '' : 's'}</span>
         <span className="muted">Last year (after GST) <b style={{ color: 'var(--text)' }}>{money(sum.oldTotal)}</b></span>
         <span style={{ fontSize: 15 }}>
@@ -301,22 +309,31 @@ export function TenderRenewPanel({ onClose, onDone }: { onClose: () => void; onD
           <div style={col}>
             <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 6 }}>
               <span className="rep-sec-title" style={{ marginBottom: 0 }}>
-                MC Nos <span className="muted">· {ticked.length} of {batch.length} ticked · {machines} of {allMachines} products</span>
+                MC Nos <span className="muted">· {ticked.length} of {shown.length} ticked · {machines} of {allMachines} products</span>
               </span>
               <div className="spacer" style={{ flex: 1 }} />
               {/* EVERY OPEN CONTRACT STARTS TICKED, so one press renews the whole
                   tender (the user, 2026-12-29: "Will it be able to select all and
                   renew in one go?"). A contract already renewed is never ticked. */}
               <button type="button" className="linklike" disabled={busy}
-                onClick={() => setPicks((x) => Object.fromEntries(batch.map((r) => {
+                onClick={() => setPicks((x) => ({ ...x, ...Object.fromEntries(shown.map((r) => {
                   const mc = str(r.mc_number); const p = x[mc] ?? { on: false, mc: '' };
                   return [mc, { ...p, on: !str(r.renewed_by) }];
-                })))}>Select all</button>
+                })) }))}>Select all</button>
               <button type="button" className="linklike" disabled={busy}
-                onClick={() => setPicks((x) => Object.fromEntries(Object.entries(x).map(([k, p]) => [k, { ...p, on: false }])))}>Clear</button>
+                onClick={() => setPicks((x) => ({ ...x, ...Object.fromEntries(shown.map((r) => {
+                  const mc = str(r.mc_number); return [mc, { ...(x[mc] ?? { mc: '' }), on: false }];
+                })) }))}>Clear</button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8 }}>
+              <SelectPicker value={party} onChange={setParty} placeholder={`All parties (${parties.length})`}
+                options={[{ value: '', label: `All parties (${parties.length})` }, ...parties.map((x) => ({ value: x, label: x }))]} />
+              <SelectPicker value={city} onChange={setCity} placeholder={`All cities (${cities.length})`}
+                options={[{ value: '', label: `All cities (${cities.length})` }, ...cities.map((x) => ({ value: x, label: x }))]} />
             </div>
             {!batch.length && <div className="muted" style={{ fontSize: 12.5 }}>Pick a tender and the period that is ending.</div>}
-            {batch.map((r) => {
+            {!!batch.length && !shown.length && <div className="muted" style={{ fontSize: 12.5 }}>No contract matches the Party / City filter.</div>}
+            {shown.map((r) => {
               const from = str(r.mc_number);
               const p = picks[from] ?? { on: false, mc: '' };
               const done = str(r.renewed_by);
