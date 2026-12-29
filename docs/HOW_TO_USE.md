@@ -1034,7 +1034,9 @@ against the call it was fitted to.
   >
   > **PM schedule.** A saved entry shows, under its products, every PM visit
   > of each machine — due date, and Generated (with its call), Missed PM, Due or
-  > Upcoming. **Generate** creates a due or missed visit's PM call, dated the 1st
+  > Upcoming. A PM call counts only if it is dated within this entry's own period,
+  > so a renewal never shows the previous contract's visits as its own.
+  > **Generate** creates a due or missed visit's PM call, dated the 1st
   > of that visit's due month, the same way PM Due does; a future visit cannot
   > be generated early. The **PM Schedule** tab beside Entries and Register is
   > PM Due for this register alone.
@@ -1053,7 +1055,9 @@ against the call it was fitted to.
   or Contract Expired, from the end date and today.
   > **PM schedule.** A saved entry shows, under its products, every PM visit
   > of each machine — due date, and Generated (with its call), Missed PM, Due or
-  > Upcoming. **Generate** creates a due or missed visit's PM call, dated the 1st
+  > Upcoming. A PM call counts only if it is dated within this entry's own period,
+  > so a renewal never shows the previous contract's visits as its own.
+  > **Generate** creates a due or missed visit's PM call, dated the 1st
   > of that visit's due month, the same way PM Due does; a future visit cannot
   > be generated early. The **PM Schedule** tab beside Entries and Register is
   > PM Due for this register alone.
