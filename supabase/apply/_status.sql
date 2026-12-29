@@ -2780,7 +2780,9 @@ with checks(sort_order, bundle, provides, present) as (
     (458, 'A PM call counts for a visit only within the cover''s own period (2026-12-29)', 'pm_schedule() matches a k / N PM call to a visit only when the call is dated from the warranty or contract START DATE to its end. NO means a renewal starting late in a month shows the previous contract''s last visit, dated the 1st, as its own -- Generated a year early. Restore: sales_contracts.sql (0560)',
         position('pm.reg_date between vi.cs and vi.ce' in coalesce(pg_get_functiondef(to_regprocedure('public.pm_schedule(text,text)')), '')) > 0),
     (459, 'Product Database 3.0 rebuild passes pg_safeupdate (2026-12-29)', 'pd3_rebuild_all() empties the stored rows with DELETE ... WHERE true. NO means "Rebuild from the registers" stops with "DELETE requires a WHERE clause" -- Supabase loads pg_safeupdate for API calls. Restore: product_database_3.sql (0561)',
-        position('delete from public.product_database_v3_rows where true' in coalesce(pg_get_functiondef(to_regprocedure('public.pd3_rebuild_all()')), '')) > 0)
+        position('delete from public.product_database_v3_rows where true' in coalesce(pg_get_functiondef(to_regprocedure('public.pd3_rebuild_all()')), '')) > 0),
+    (460, 'Product Database 3.0: two sales with the same timestamp -- the higher SA number (2026-12-29)', 'pd3_compute() takes, of a machine''s Warranty Sale Entries of one day, the one entered last, and of an exact tie the higher SA number. NO means an exact tie between two sales is picked arbitrarily. Restore: product_database_3.sql (0562)',
+        position('sale_day as (' in coalesce(pg_get_functiondef(to_regprocedure('public.pd3_compute(text[])')), '')) > 0)
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

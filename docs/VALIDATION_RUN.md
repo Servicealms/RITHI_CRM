@@ -4,10 +4,10 @@
 (`npm run validate -- "<psql args>"`). Each run REPLACES this file; the
 defect register in `src/lib/validation.ts` is what accumulates.
 
-- **Run at** 2026-12-29T10:02:42.455Z
-- **Took** 93s
-- **Commit** `ebf5857` on `claude/serene-bell-qwk0r5`
-- **Version** 0.10.405
+- **Run at** 2026-12-29T11:21:26.374Z
+- **Took** 92s
+- **Commit** `ebbfa04` on `claude/serene-bell-qwk0r5`
+- **Version** 0.10.412
 
 ## Result
 
@@ -29,7 +29,7 @@ stopped working produces a suite that runs clean.
 
 | | Result | |
 | --- | --- | --- |
-| `567 migrations applied to a fresh database` | ✅ pass |  |
+| `570 migrations applied to a fresh database` | ✅ pass |  |
 
 ## Automated checks
 
@@ -54,7 +54,7 @@ stopped working produces a suite that runs clean.
 | `check:reports` | ✅ pass | all passed |
 | `check:safe-updates` | ✅ pass | no WHERE-less update or delete in any of the 470 functions |
 | `check:scheduled-export` | ✅ pass | all passed |
-| `check:status` | ✅ pass | every one of the 455 _status.sql rows reads yes on a fully-applied database (1 skipped) |
+| `check:status` | ✅ pass | every one of the 458 _status.sql rows reads yes on a fully-applied database (1 skipped) |
 | `check:ui` | ✅ pass | all passed |
 | `check:uploads` | ✅ pass | all passed |
 | `check:upserts` | ✅ pass | every upsert target is inferable, and its table accepts the update |
