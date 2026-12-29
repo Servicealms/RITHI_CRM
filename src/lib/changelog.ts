@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.406',
+    date: '2026-12-29',
+    title: 'PM schedule: only calls within the contract period count',
+    changes: [
+      'A contract\'s PM schedule now counts a PM call only if it is dated within that contract\'s own period. A renewal starting late in a month (MC7821 starts 26-Dec-2026) was showing the previous contract\'s 2 / 2 visits, dated 01-Dec-2026, as its own visit 2, Generated a year early. They now read Upcoming until this contract\'s own call is raised. The Warranty Register\'s schedule follows the same rule.',
+    ],
+  },
+  {
     version: '0.10.405',
     date: '2026-12-29',
     title: 'Tender contracts: their own columns, and Renew tender',

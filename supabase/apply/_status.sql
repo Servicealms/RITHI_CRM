@@ -2776,7 +2776,9 @@ with checks(sort_order, bundle, provides, present) as (
         exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'contract_details' and column_name = 'tender_name')
         and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'contract_entries' and column_name = 'tender_scheme')
         and exists (select 1 from pg_class where oid = to_regclass('public.contract_details') and 'security_invoker=on' = any(coalesce(reloptions, '{}')))
-        and exists (select 1 from pg_trigger where tgname = 'contract_items_tender_scheme' and tgrelid = to_regclass('public.contract_items')))
+        and exists (select 1 from pg_trigger where tgname = 'contract_items_tender_scheme' and tgrelid = to_regclass('public.contract_items'))),
+    (458, 'A PM call counts for a visit only within the cover''s own period (2026-12-29)', 'pm_schedule() matches a k / N PM call to a visit only when the call is dated from the warranty or contract START DATE to its end. NO means a renewal starting late in a month shows the previous contract''s last visit, dated the 1st, as its own -- Generated a year early. Restore: sales_contracts.sql (0560)',
+        position('pm.reg_date between vi.cs and vi.ce' in coalesce(pg_get_functiondef(to_regprocedure('public.pm_schedule(text,text)')), '')) > 0)
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

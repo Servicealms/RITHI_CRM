@@ -1566,7 +1566,9 @@ const MODULES = {
             '0547_transfer_takes_its_sa.sql',
             // Tender / scheme columns on a contract, read from the line UID,
             // and appended to contract_details (0559).
-            '0559_contract_tender.sql'],
+            '0559_contract_tender.sql',
+            // A PM call counts for a visit only within the cover's period (0560).
+            '0560_pm_schedule_within_period.sql'],
   },
   stock_transfer: {
     title: 'Stock Transfer',
