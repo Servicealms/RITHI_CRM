@@ -3290,6 +3290,23 @@ export async function listStockOutLines(cap = 5000): Promise<Record<string, unkn
     .range(from, to), cap);
 }
 
+// UNDO A STOCK OUT (0563). The database does the whole of it or none of it:
+// the spare leaves the stock out, returns to Stores, and the note is written.
+export async function undoStockOut(stockOutNo: string, lineIds: number[], reason: string): Promise<{ ok: boolean; count?: number; error?: string }> {
+  const { data, error } = await must().rpc('undo_stock_out', { p_stock_out: stockOutNo, p_line_ids: lineIds, p_reason: reason });
+  return error ? { ok: false, error: errMsg(error) } : { ok: true, count: Number(data) };
+}
+
+// The notes of what was removed from stock outs, newest first; one stock out's
+// where a number is given.
+export async function listStockOutRemovals(stockOutNo?: string, cap = 5000): Promise<Record<string, unknown>[]> {
+  return allRows<Record<string, unknown>>((from, to) => {
+    const q = must().from('spare_stock_out_removals').select('*');
+    return (stockOutNo ? q.eq('stock_out_no', stockOutNo) : q)
+      .order('removed_at', { ascending: false }).order('id', { ascending: false }).range(from, to);
+  }, cap);
+}
+
 // ---- pending registrations -------------------------------------------------
 export async function listPending(limit = 300): Promise<Record<string, unknown>[]> {
   const { data, error } = await must().from('pending_registrations')

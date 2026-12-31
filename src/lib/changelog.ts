@@ -20,6 +20,19 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.10.413',
+    date: '2026-12-31',
+    title: 'Undo a stock out',
+    changes: [
+      'Stock Out has an Undo button on each spare. Tick one spare or several on that stock out, give a reason, and they go back to Pending Dispatch with their approvals as they were.',
+      'A removed spare comes off the Delivery Challan, the Declaration, the Stock Out list and the engineer\'s hand stock, and the engineer is notified.',
+      'A note stays on the stock out: who removed which spare, when and why. It shows as "1 removed" beside the SO number, under "Removed from a stock out", and beside the DC and Declaration on screen (never printed). The SO number stays used, even if every spare is removed.',
+      'It is refused where the engineer has already acknowledged the spare or used it, and where the stock period is closed. A received spare comes back with a Material Return.',
+      'Roles & Permissions, Stock Out: the new action "Undo a stock out". Only Admins and Super Admins have it until you tick it for another role, which also needs Dispatch.',
+      'A spare can no longer be taken off a stock out any other way. Until now a login with Dispatch could delete the line through the API with no note.',
+    ],
+  },
+  {
     version: '0.10.412',
     date: '2026-12-29',
     title: 'Product Database 3.0: two warranty sales with the same timestamp',

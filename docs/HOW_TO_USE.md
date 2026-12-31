@@ -664,6 +664,17 @@ against the call it was fitted to.
 
 - **Stock Out** `/stock-out` — a flat list of what Stores has issued; a different
   question from the dispatch queue, and now grantable separately.
+  > **↶ Undo** takes a spare back off a stock out. Tick one spare or several of
+  > that stock out and give a reason: they return to **Pending Dispatch** with
+  > their approvals as they were, and come off the Delivery Challan, the
+  > Declaration and the engineer's hand stock. Reprint the DC if it was already
+  > printed. **A note stays on the stock out** — who removed which spare, when
+  > and why — beside the SO number and under *Removed from a stock out*. The SO
+  > number is never used again.
+  > It is refused once the engineer has **acknowledged** the spare (use a
+  > Material Return) or **used** it, and inside a closed stock period.
+  > Only Admins and Super Admins have it; tick *Undo a stock out* on Roles &
+  > Permissions to give it to a role that also has Dispatch.
 - **Hand Stock** `/handstock` — what an engineer holds. **Filters:** besides the engineer, *Last counted* (Any / Never counted / Counted between two dates) and *Last movement* (from–to) are always on the toolbar. A **"Hand stock gone negative"** notification opens that engineer's part with its movements; once opened it leaves the bell list (*Show read* brings it back). **Worked out, never
   stored**: issued − consumed ± transfers − returns.
   > **🚫 Inactive users hidden** (on by default, remembered): people marked

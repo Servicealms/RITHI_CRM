@@ -2782,7 +2782,13 @@ with checks(sort_order, bundle, provides, present) as (
     (459, 'Product Database 3.0 rebuild passes pg_safeupdate (2026-12-29)', 'pd3_rebuild_all() empties the stored rows with DELETE ... WHERE true. NO means "Rebuild from the registers" stops with "DELETE requires a WHERE clause" -- Supabase loads pg_safeupdate for API calls. Restore: product_database_3.sql (0561)',
         position('delete from public.product_database_v3_rows where true' in coalesce(pg_get_functiondef(to_regprocedure('public.pd3_rebuild_all()')), '')) > 0),
     (460, 'Product Database 3.0: two sales with the same timestamp -- the higher SA number (2026-12-29)', 'pd3_compute() takes, of a machine''s Warranty Sale Entries of one day, the one entered last, and of an exact tie the higher SA number. NO means an exact tie between two sales is picked arbitrarily. Restore: product_database_3.sql (0562)',
-        position('sale_day as (' in coalesce(pg_get_functiondef(to_regprocedure('public.pd3_compute(text[])')), '')) > 0)
+        position('sale_day as (' in coalesce(pg_get_functiondef(to_regprocedure('public.pd3_compute(text[])')), '')) > 0),
+    (461, 'A stock out can be undone, and only that way (2026-12-31)', 'undo_stock_out() returns a spare to Stores and writes who removed it to spare_stock_out_removals, which no API login may write; the trigger stock_out_line_leaves_by_undo refuses a direct delete of a dispatch line. NO means Undo on the Stock Out page fails, or a line can leave a challan with no note. Restore: HandStock_X.sql (0563)',
+        position('stock_out.undo' in coalesce(pg_get_functiondef(to_regprocedure('public.undo_stock_out(text,bigint[],text)')), '')) > 0
+        and not has_function_privilege('anon', to_regprocedure('public.undo_stock_out(text,bigint[],text)'), 'execute')
+        and to_regclass('public.spare_stock_out_removals') is not null
+        and not has_table_privilege('authenticated', to_regclass('public.spare_stock_out_removals'), 'insert,update,delete')
+        and exists (select 1 from pg_trigger where tgrelid = to_regclass('public.spare_dispatch_lines') and tgname = 'stock_out_line_leaves_by_undo' and tgenabled <> 'D'))
 )
 select bundle,
        case when present then 'yes' else 'NO  <-- apply this' end as applied,

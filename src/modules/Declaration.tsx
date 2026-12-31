@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  spareDispatchByNo, listDispatchLines, engineerAddress, saveEngineerAddress, supabaseConfigured,
+  spareDispatchByNo, listDispatchLines, listStockOutRemovals, engineerAddress, saveEngineerAddress, supabaseConfigured,
 } from '../lib/supabase';
 import { buildDc, paginate, type DcDocument, type DcPage, mergeDcLines } from '../lib/dc';
 import {
@@ -9,6 +9,7 @@ import {
   type DeclarationInput,
 } from '../lib/declaration';
 import { useAuth } from '../lib/auth';
+import { removalNote } from './SpareDispatch';
 // A printed document carries the COMPANY's mark, never the app's (lib/brand).
 import { COMPANY_LOGO as logo } from '../lib/brand';
 import './dc.css';
@@ -38,6 +39,15 @@ export function Declaration() {
   // The address as the User Master holds it, to tell an edit from a correction.
   const [known, setKnown] = useState('');
   const [err, setErr] = useState('');
+  // Spares taken off this stock out (0563): said beside the document, never
+  // printed on it. A failed read of the notes does not stop the document.
+  const [removed, setRemoved] = useState<Record<string, unknown>[]>([]);
+  useEffect(() => {
+    if (!supabaseConfigured()) return;
+    let live = true;
+    listStockOutRemovals(stockOut).then((x) => { if (live) setRemoved(x); }).catch(() => { if (live) setRemoved([]); });
+    return () => { live = false; };
+  }, [stockOut]);
   const [note, setNote] = useState('');
 
   useEffect(() => {
@@ -102,6 +112,12 @@ export function Declaration() {
         {!!missing.length && <span className="badge badge-warning">Still to fill in: {missing.join(' · ')}</span>}
         {!doc.dispatchedBy && <span className="badge badge-warning">This stock out does not record who booked it out, so the sender's name is left blank.</span>}
       </div>
+      {removed.length > 0 && (
+        <div className="dc-toolbar">
+          <span className="badge badge-warning">Not on this document — removed from the stock out</span>
+          <span className="muted">{removed.map(removalNote).join(' · ')}</span>
+        </div>
+      )}
 
       {/* Not printed — what the form needs and the app cannot know. */}
       <div className="dc-sheet dc-noprint dc-fillin">

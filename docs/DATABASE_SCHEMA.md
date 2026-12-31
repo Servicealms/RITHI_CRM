@@ -12,7 +12,7 @@ worse than none — somebody plans around it. Reading 156 migration files to
 describe a default is the method that has produced wrong answers in this
 project before.
 
-**122 tables · 48 views · 3595 columns · 274 policies · 70 foreign keys.**
+**153 tables · 55 views · 4650 columns · 297 policies · 71 foreign keys.**
 
 ## How to read this
 
@@ -38,7 +38,24 @@ rule — and a table with RLS on and **no** policy for a command denies everyone
 - [audit_log](#audit-log)
 - [audit_mode_changes](#audit-mode-changes)
 - [auto_review_changes](#auto-review-changes)
-- [call_history](#call-history)
+- [call_history_pre_split](#call-history-pre-split)
+- [call_history_undated](#call-history-undated)
+- [call_history_y2015](#call-history-y2015)
+- [call_history_y2016](#call-history-y2016)
+- [call_history_y2017](#call-history-y2017)
+- [call_history_y2018](#call-history-y2018)
+- [call_history_y2019](#call-history-y2019)
+- [call_history_y2020](#call-history-y2020)
+- [call_history_y2021](#call-history-y2021)
+- [call_history_y2022](#call-history-y2022)
+- [call_history_y2023](#call-history-y2023)
+- [call_history_y2024](#call-history-y2024)
+- [call_history_y2025](#call-history-y2025)
+- [call_history_y2026](#call-history-y2026)
+- [call_history_y2027](#call-history-y2027)
+- [call_history_y2028](#call-history-y2028)
+- [call_history_y2029](#call-history-y2029)
+- [call_history_y2030](#call-history-y2030)
 - [call_number_seq](#call-number-seq)
 - [call_report_reviews](#call-report-reviews)
 - [call_requests](#call-requests)
@@ -47,16 +64,24 @@ rule — and a table with RLS on and **no** policy for a command denies everyone
 - [complaint_suggestions](#complaint-suggestions)
 - [contract_entries](#contract-entries)
 - [contract_items](#contract-items)
+- [dccr_audit_hidden](#dccr-audit-hidden)
+- [dccr_call_history](#dccr-call-history)
 - [dccr_history_import](#dccr-history-import)
 - [device_cache_status](#device-cache-status)
 - [documents](#documents)
+- [drive_items](#drive-items)
+- [drive_shelves](#drive-shelves)
 - [employee_requests](#employee-requests)
 - [engineer_rename_ticket](#engineer-rename-ticket)
+- [excluded_call_rows](#excluded-call-rows)
+- [excluded_calls](#excluded-calls)
 - [export_runs](#export-runs)
 - [export_schedules](#export-schedules)
+- [export_templates](#export-templates)
 - [feedback](#feedback)
 - [ffr_counters](#ffr-counters)
 - [ffr_history](#ffr-history)
+- [ffr_pdfs](#ffr-pdfs)
 - [ffr_sheet_updates](#ffr-sheet-updates)
 - [field_calls](#field-calls)
 - [field_failure_reports](#field-failure-reports)
@@ -87,6 +112,8 @@ rule — and a table with RLS on and **no** policy for a command denies everyone
 - [notifications](#notifications)
 - [objective_cutoffs](#objective-cutoffs)
 - [objective_settings](#objective-settings)
+- [old_installation_details](#old-installation-details)
+- [one_time_data_fixes](#one-time-data-fixes)
 - [one_time_fixes_done](#one-time-fixes-done)
 - [ownership_transfers](#ownership-transfers)
 - [part_rename_ticket](#part-rename-ticket)
@@ -101,8 +128,12 @@ rule — and a table with RLS on and **no** policy for a command denies everyone
 - [pm_calls](#pm-calls)
 - [product_accessories](#product-accessories)
 - [product_additional_entries](#product-additional-entries)
+- [product_database_fixes](#product-database-fixes)
 - [product_database_v2_state](#product-database-v2-state)
+- [product_database_v3_rows](#product-database-v3-rows)
+- [product_database_v3_state](#product-database-v3-state)
 - [product_master](#product-master)
+- [product_mirror_targets](#product-mirror-targets)
 - [products](#products)
 - [products_install_start_backup](#products-install-start-backup)
 - [products_new_owner_address_backup](#products-new-owner-address-backup)
@@ -347,7 +378,7 @@ Views are listed [after the tables](#views).
 
 ---
 
-## call_history
+## call_history_pre_split
 
 > Calls before RITHI (up to 2025), kept apart from every workflow (0429): one row per UC Number + Call No, as the historical file has them. No visit, review, FFR, notification or Product Database change follows from a row; status and solved date are the file's.
 
@@ -388,7 +419,7 @@ Views are listed [after the tables](#views).
 | 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` | The other records of the same UC No. + Call No., each whole with its source and year (0432). |
 | 32 | `register` | text | yes |  | Field · Installation · PM · Which register the call belongs to: Field, Installation or PM (0451) -- chosen for the file on the upload screen, or read off the row's own Call Type for a Mixed file. The file's Call Type itself is kept as written. |
 
-**Unique:** `ucn, call_no` _(call_history_key)_ · `sys_id` _(call_history_sys_id_key)_
+**Unique:** `ucn, call_no` _(call_history_pre_split_key)_ · `sys_id` _(call_history_sys_id_key)_
 
 **Constraints:**
 
@@ -403,6 +434,941 @@ Views are listed [after the tables](#views).
 | INSERT | `ch_insert` | — | `( SELECT has_perm('bulk.upload'::text) AS has_perm)` |
 | SELECT | `ch_read` | `(( SELECT has_perm('calls.view'::text) AS has_perm) AND (( SELECT can_view_all_calls() AS can_view_all_calls) OR (btrim(engineer) = ''::text) OR (lower(btrim(engineer)) IN ( SELECT…` | — |
 | UPDATE | `ch_update` | `( SELECT has_perm('bulk.upload'::text) AS has_perm)` | `( SELECT has_perm('bulk.upload'::text) AS has_perm)` |
+
+---
+
+## call_history_undated
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_undated_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_undated_ucn_call_no_record_year_idx ON public.call_history_undated USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_undated_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2015
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2015_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2015_ucn_call_no_record_year_idx ON public.call_history_y2015 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2015_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2016
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2016_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2016_ucn_call_no_record_year_idx ON public.call_history_y2016 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2016_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2017
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2017_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2017_ucn_call_no_record_year_idx ON public.call_history_y2017 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2017_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2018
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2018_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2018_ucn_call_no_record_year_idx ON public.call_history_y2018 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2018_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2019
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2019_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2019_ucn_call_no_record_year_idx ON public.call_history_y2019 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2019_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2020
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2020_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2020_ucn_call_no_record_year_idx ON public.call_history_y2020 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2020_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2021
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2021_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2021_ucn_call_no_record_year_idx ON public.call_history_y2021 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2021_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2022
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2022_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2022_ucn_call_no_record_year_idx ON public.call_history_y2022 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2022_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2023
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2023_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2023_ucn_call_no_record_year_idx ON public.call_history_y2023 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2023_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2024
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2024_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2024_ucn_call_no_record_year_idx ON public.call_history_y2024 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2024_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2025
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2025_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2025_ucn_call_no_record_year_idx ON public.call_history_y2025 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2025_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2026
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2026_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2026_ucn_call_no_record_year_idx ON public.call_history_y2026 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2026_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2027
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2027_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2027_ucn_call_no_record_year_idx ON public.call_history_y2027 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2027_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2028
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2028_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2028_ucn_call_no_record_year_idx ON public.call_history_y2028 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2028_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2029
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2029_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2029_ucn_call_no_record_year_idx ON public.call_history_y2029 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2029_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## call_history_y2030
+
+**Primary key:** _none_ · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `party_name` | text | **no** | `''::text` |  |
+| 7 | `state` | text | **no** | `''::text` |  |
+| 8 | `city` | text | **no** | `''::text` |  |
+| 9 | `engineer` | text | **no** | `''::text` |  |
+| 10 | `item_code` | text | **no** | `''::text` |  |
+| 11 | `item_name` | text | **no** | `''::text` |  |
+| 12 | `serial` | text | **no** | `''::text` |  |
+| 13 | `standard_complaint` | text | **no** | `''::text` |  |
+| 14 | `complaint_reported` | text | **no** | `''::text` |  |
+| 15 | `item_status` | text | **no** | `''::text` |  |
+| 16 | `warranty_start` | date | yes |  |  |
+| 17 | `contract_type` | text | **no** | `''::text` |  |
+| 18 | `call_status` | text | **no** | `''::text` |  |
+| 19 | `solved_at` | timestamp with time zone | yes |  |  |
+| 20 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 21 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 22 | `loaded_by` | uuid | yes |  |  |
+| 23 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 24 | `sys_created_by` | uuid | yes |  |  |
+| 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 26 | `sys_updated_by` | uuid | yes |  |  |
+| 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `source` | text | **no** | `''::text` |  |
+| 29 | `record_year` | integer | yes |  |  |
+| 30 | `duplicate` | boolean | **no** | `false` |  |
+| 31 | `duplicates` | jsonb | **no** | `'[]'::jsonb` |  |
+| 32 | `register` | text | yes |  | Field · Installation · PM |
+| 33 | `upload_batch` | text | **no** | `''::text` |  |
+| 34 | `upload_file` | text | **no** | `''::text` |  |
+
+**Unique:** `sys_id` _(call_history_y2030_sys_id_key)_ · `CREATE UNIQUE INDEX call_history_y2030_ucn_call_no_record_year_idx ON public.call_history_y2030 USING btree (ucn, call_no, record_year) NULLS NOT DISTINCT` _(call_history_y2030_ucn_call_no_record_year_idx)_
+
+**Constraints:**
+
+- `call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_history_register` → `call_history_register()` · `call_history_stamp` → `call_history_stamp()` · `call_history_zz_keep_latest` → `call_history_keep_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
 
 ---
 
@@ -507,7 +1473,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 - `created_by` → **users**(`id`) · on delete no action _(call_requests_created_by_fkey)_
 
-**Triggers:** `call_requests_biu` → `call_requests_biu()` · `record_audit_d` → `record_audit_fn()` · `record_audit_i` → `record_audit_fn()` · `record_audit_u` → `record_audit_fn()` · `req_visit_file_on_register` → `req_visit_file_on_register()` · `zz_call_request_content_frozen` → `call_request_content_frozen()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `a1_call_requests_v2_only` → `call_requests_v2_only()` · `call_requests_biu` → `call_requests_biu()` · `record_audit_d` → `record_audit_fn()` · `record_audit_i` → `record_audit_fn()` · `record_audit_u` → `record_audit_fn()` · `req_visit_file_on_register` → `req_visit_file_on_register()` · `zz_call_request_content_frozen` → `call_request_content_frozen()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -668,11 +1634,13 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 | 16 | `created_at` | timestamp with time zone | **no** | `now()` |  |
 | 17 | `updated_at` | timestamp with time zone | **no** | `now()` |  |
 | 18 | `created_by` | uuid | yes | `auth.uid()` | → users(id) |
-| 19 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
-| 20 | `sys_created_by` | uuid | yes |  |  |
-| 21 | `sys_created_on` | timestamp with time zone | yes |  |  |
-| 22 | `sys_updated_by` | uuid | yes |  |  |
-| 23 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 19 | `tender_scheme` | text | yes |  | Tender / scheme code (e.g. TNMSC). Read from the line UID B-<SCHEME>-<Product>\|<Serial> where it reads back exactly (0559); typed otherwise. |
+| 20 | `tender_name` | text | yes |  | The tender's name (e.g. CV1K for the TNMSC contracts, the user 2026-12-29). Per contract, carried and editable on renewal. |
+| 21 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 22 | `sys_created_by` | uuid | yes |  |  |
+| 23 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 24 | `sys_updated_by` | uuid | yes |  |  |
+| 25 | `sys_updated_on` | timestamp with time zone | yes |  |  |
 
 **Unique:** `mc_number` _(contract_entries_mc_number_key)_ · `mc_number` _(contract_entries_mc_number_key)_ · `sys_id` _(contract_entries_sys_id_key)_
 
@@ -682,7 +1650,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 **Referenced by:** `contract_items.mc_number`
 
-**Triggers:** `contract_entries_sync_cover` → `cover_header_sync()` · `contract_entries_touch` → `touch_updated_at()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `contract_entries_sync_cover` → `cover_header_sync()` · `contract_entries_touch` → `touch_updated_at()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zz_pdv3_sync_d` → `pd3_on_change()` · `zz_pdv3_sync_i` → `pd3_on_change()` · `zz_pdv3_sync_u` → `pd3_on_change()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -745,7 +1713,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 - `created_by` → **users**(`id`) · on delete no action _(contract_items_created_by_fkey)_
 - `mc_number` → **contract_entries**(`mc_number`) · on delete cascade _(contract_items_mc_number_fkey)_
 
-**Triggers:** `contract_items_cover_code` → `present_cover_code_stamp()` · `contract_items_defaults` → `contract_items_defaults()` · `contract_items_stub_header` → `contract_items_stub_header()` · `contract_items_sync_cover` → `cover_item_sync()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `contract_items_cover_code` → `present_cover_code_stamp()` · `contract_items_defaults` → `contract_items_defaults()` · `contract_items_stub_header` → `contract_items_stub_header()` · `contract_items_sync_cover` → `cover_item_sync()` · `contract_items_tender_scheme` → `contract_items_tender_scheme()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zz_pdv3_sync_d` → `pd3_on_change()` · `zz_pdv3_sync_i` → `pd3_on_change()` · `zz_pdv3_sync_u` → `pd3_on_change()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -758,9 +1726,90 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 ---
 
+## dccr_audit_hidden
+
+**Primary key:** `ucn` · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `ucn` | text | **no** |  |  |
+| 2 | `hidden_by` | uuid | yes | `auth.uid()` |  |
+| 3 | `hidden_at` | timestamp with time zone | **no** | `now()` |  |
+| 4 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 5 | `sys_created_by` | uuid | yes |  |  |
+| 6 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 7 | `sys_updated_by` | uuid | yes |  |  |
+| 8 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+
+**Unique:** `sys_id` _(dccr_audit_hidden_sys_id_key)_
+
+**Triggers:** `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+| Command | Policy | Using | With check |
+| --- | --- | --- | --- |
+| SELECT | `dccr_audit_hidden_read` | `((NOT ( SELECT audit_mode() AS audit_mode)) AND ( SELECT has_perm('review.audit_hide'::text) AS has_perm))` | — |
+
+---
+
+## dccr_call_history
+
+> The old DCCR register's calls (0496), apart from Call History: one row per UC No. + Call No., as the DCCR register has them, filed by the DCCR Register -- historical upload (dccr_history_apply). Nothing is created from a row; the Recent Failure Rate reads it through its imported review.
+
+**Primary key:** `id` · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('dccr_call_history_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `call_no` | text | **no** | `''::text` |  |
+| 4 | `call_at` | timestamp with time zone | yes |  |  |
+| 5 | `call_type` | text | **no** | `''::text` |  |
+| 6 | `register` | text | yes |  | Field · Installation · PM |
+| 7 | `party_name` | text | **no** | `''::text` |  |
+| 8 | `state` | text | **no** | `''::text` |  |
+| 9 | `city` | text | **no** | `''::text` |  |
+| 10 | `engineer` | text | **no** | `''::text` |  |
+| 11 | `item_code` | text | **no** | `''::text` |  |
+| 12 | `item_name` | text | **no** | `''::text` |  |
+| 13 | `serial` | text | **no** | `''::text` |  |
+| 14 | `standard_complaint` | text | **no** | `''::text` |  |
+| 15 | `complaint_reported` | text | **no** | `''::text` |  |
+| 16 | `item_status` | text | **no** | `''::text` |  |
+| 17 | `warranty_start` | date | yes |  |  |
+| 18 | `contract_type` | text | **no** | `''::text` |  |
+| 19 | `call_status` | text | **no** | `''::text` |  |
+| 20 | `solved_at` | timestamp with time zone | yes |  |  |
+| 21 | `record_year` | integer | yes |  |  |
+| 22 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 23 | `loaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 24 | `loaded_by` | uuid | yes |  |  |
+| 25 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 26 | `sys_created_by` | uuid | yes |  |  |
+| 27 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 28 | `sys_updated_by` | uuid | yes |  |  |
+| 29 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+
+**Unique:** `ucn, call_no` _(dccr_call_history_key)_ · `sys_id` _(dccr_call_history_sys_id_key)_
+
+**Constraints:**
+
+- `dccr_call_history_ucn_check` — `CHECK ((btrim(ucn) <> ''::text))`
+
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `dccr_call_history_stamp` → `dccr_call_history_stamp()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+| Command | Policy | Using | With check |
+| --- | --- | --- | --- |
+| SELECT | `dch_read` | `(( SELECT has_perm('calls.view'::text) AS has_perm) AND (( SELECT can_view_all_calls() AS can_view_all_calls) OR (btrim(engineer) = ''::text) OR (lower(btrim(engineer)) IN ( SELECT…` | — |
+
+---
+
 ## dccr_history_import
 
-> The old DCCR register as loaded (0395), one row per UC Number. Since 0430 a row keeps its call in Call History (call_history) with the file's status, and its review; no visit, nothing in a live register. `result` says what was kept. A UC Number that is a live call is never overwritten.
+> The old DCCR register as loaded (0395), one row per UC Number. Since 0496 a row keeps its call in DCCR History (dccr_call_history) with the file's status, and its review; no visit, nothing in a live register or in Call History. `result` says what was kept. A UC Number that is a live call is never overwritten.
 
 **Primary key:** `ucn` · **Row-level security:** **on**
 
@@ -811,7 +1860,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 **Unique:** `sys_id` _(dccr_history_import_sys_id_key)_
 
-**Triggers:** `dccr_history_apply` → `dccr_history_apply()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `dccr_history_apply` → `dccr_history_apply()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -855,6 +1904,8 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 | 22 | `complaints_at` | timestamp with time zone | yes |  |  |
 | 23 | `parts` | integer | **no** | `0` |  |
 | 24 | `parts_at` | timestamp with time zone | yes |  |  |
+| 25 | `open_calls` | integer | **no** | `0` |  |
+| 26 | `open_calls_at` | timestamp with time zone | yes |  |  |
 
 **Unique:** `sys_id` _(device_cache_status_sys_id_key)_ · `user_id, device_id` _(device_cache_status_user_device)_
 
@@ -905,6 +1956,9 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 | 27 | `source_modified_by` | text | **no** | `''::text` | Drive's Last Modified By, as the listing wrote it (0299). Not who entered it here -- that is uploaded_by. |
 | 28 | `dated` | date | yes |  | Technical / Service Notes: the note's own date, entered by hand. Orders the shelf (newest first) and decides which note is the latest per product (0354). |
 | 29 | `latest_for` | ARRAY | **no** | `'{}'::text[]` | Technical / Service Notes: the products this note is the latest for ('' = every product). Written only by refresh_service_note_latest_all() (0354). |
+| 30 | `drive_file` | text | yes |  | The Drive file this entry was synced from or linked to (0513). Written by the Drive sync only. |
+| 31 | `in_drive` | boolean | yes |  | Drive sync (0513): true while the file is in its Drive folder, false once it is gone; NULL for an entry the sync never saw. |
+| 32 | `needs_mapping` | boolean | **no** | `false` | An entry the Drive sync created (0513) that nobody has mapped yet. Not offered on calls until a product, tags or the Edit form map it. |
 
 **Unique:** `doc_key` _(documents_doc_key_uniq)_ · `sys_id` _(documents_sys_id_key)_ · `url_key` _(documents_url_key_uniq)_
 
@@ -914,7 +1968,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 **Referenced by:** `training_assignments.document_id` · `training_sessions.document_id`
 
-**Triggers:** `documents_biu` → `documents_before_write()` · `zz_service_note_latest_ins` → `documents_refresh_latest()` · `zz_service_note_latest_upd` → `documents_refresh_latest()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `documents_biu` → `documents_before_write()` · `documents_mapped` → `documents_mapped()` · `zz_service_note_latest_ins` → `documents_refresh_latest()` · `zz_service_note_latest_upd` → `documents_refresh_latest()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -925,6 +1979,80 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 | INSERT | `documents_insert` | — | `CASE     WHEN (kind = 'qms'::text) THEN has_perm('qms.manage'::text)     ELSE has_perm('docs.manage'::text) END` |
 | SELECT | `documents_read` | `(auth.role() = 'authenticated'::text)` | — |
 | UPDATE | `documents_update` | `CASE     WHEN (kind = 'qms'::text) THEN has_perm('qms.manage'::text)     ELSE has_perm('docs.manage'::text) END` | `CASE     WHEN (kind = 'qms'::text) THEN has_perm('qms.manage'::text)     ELSE has_perm('docs.manage'::text) END` |
+
+---
+
+## drive_items
+
+**Primary key:** `shelf, id` · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `shelf` | text | **no** |  | → drive_shelves(shelf) |
+| 2 | `id` | text | **no** |  |  |
+| 3 | `parent_id` | text | yes |  |  |
+| 4 | `name` | text | **no** | `''::text` |  |
+| 5 | `is_folder` | boolean | **no** | `false` |  |
+| 6 | `mime_type` | text | **no** | `''::text` |  |
+| 7 | `url` | text | **no** | `''::text` |  |
+| 8 | `size_bytes` | bigint | yes |  |  |
+| 9 | `modified_at` | timestamp with time zone | yes |  |  |
+| 10 | `path` | text | **no** | `''::text` |  |
+| 11 | `synced_at` | timestamp with time zone | **no** | `now()` |  |
+| 12 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 13 | `sys_created_by` | uuid | yes |  |  |
+| 14 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 15 | `sys_updated_by` | uuid | yes |  |  |
+| 16 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+
+**Unique:** `sys_id` _(drive_items_sys_id_key)_
+
+**References:**
+
+- `shelf` → **drive_shelves**(`shelf`) · on delete cascade _(drive_items_shelf_fkey)_
+
+**Triggers:** `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+| Command | Policy | Using | With check |
+| --- | --- | --- | --- |
+| SELECT | `di_read` | `( SELECT has_a_profile() AS has_a_profile)` | — |
+
+---
+
+## drive_shelves
+
+**Primary key:** `shelf` · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `shelf` | text | **no** |  | qms · user_manual · service_manual · technical_note |
+| 2 | `label` | text | **no** | `''::text` |  |
+| 3 | `folder` | text | **no** | `''::text` |  |
+| 4 | `active` | boolean | **no** | `true` |  |
+| 5 | `last_sync_at` | timestamp with time zone | yes |  |  |
+| 6 | `last_items` | integer | yes |  |  |
+| 7 | `last_error` | text | **no** | `''::text` |  |
+| 8 | `updated_at` | timestamp with time zone | **no** | `now()` |  |
+| 9 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 10 | `sys_created_by` | uuid | yes |  |  |
+| 11 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 12 | `sys_updated_by` | uuid | yes |  |  |
+| 13 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+
+**Unique:** `sys_id` _(drive_shelves_sys_id_key)_
+
+**Referenced by:** `drive_items.shelf`
+
+**Triggers:** `drive_shelves_touch` → `drive_shelves_touch()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+| Command | Policy | Using | With check |
+| --- | --- | --- | --- |
+| SELECT | `ds_read` | `( SELECT has_perm('config.manage'::text) AS has_perm)` | — |
+| UPDATE | `ds_update` | `( SELECT has_perm('config.manage'::text) AS has_perm)` | `( SELECT has_perm('config.manage'::text) AS has_perm)` |
 
 ---
 
@@ -1011,6 +2139,61 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 | 9 | `sys_updated_on` | timestamp with time zone | yes |  |  |
 
 **Unique:** `sys_id` _(engineer_rename_ticket_sys_id_key)_
+
+**Triggers:** `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## excluded_call_rows
+
+**Primary key:** `id` · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('excluded_call_rows_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `source_table` | text | **no** |  |  |
+| 4 | `row_data` | jsonb | **no** |  |  |
+| 5 | `moved_at` | timestamp with time zone | **no** | `now()` |  |
+| 6 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 7 | `sys_created_by` | uuid | yes |  |  |
+| 8 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 9 | `sys_updated_by` | uuid | yes |  |  |
+| 10 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+
+**Unique:** `sys_id` _(excluded_call_rows_sys_id_key)_
+
+**Triggers:** `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
+## excluded_calls
+
+**Primary key:** `ucn` · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `ucn` | text | **no** |  |  |
+| 2 | `call_table` | text | **no** | `''::text` |  |
+| 3 | `reason` | text | **no** |  |  |
+| 4 | `rows_moved` | integer | **no** | `0` |  |
+| 5 | `excluded_by` | text | **no** | `CURRENT_USER` |  |
+| 6 | `excluded_at` | timestamp with time zone | **no** | `now()` |  |
+| 7 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 8 | `sys_created_by` | uuid | yes |  |  |
+| 9 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 10 | `sys_updated_by` | uuid | yes |  |  |
+| 11 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+
+**Unique:** `sys_id` _(excluded_calls_sys_id_key)_
 
 **Triggers:** `zzz_sys_stamp` → `sys_stamp()`
 
@@ -1109,6 +2292,50 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 ---
 
+## export_templates
+
+**Primary key:** `id` · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint _(identity)_ | **no** |  |  |
+| 2 | `report` | text | **no** |  |  |
+| 3 | `label` | text | **no** | `''::text` |  |
+| 4 | `file_name` | text | **no** |  |  |
+| 5 | `mime_type` | text | **no** | `''::text` |  |
+| 6 | `size_bytes` | integer | **no** | `0` |  |
+| 7 | `content` | text | **no** |  | ((length(content) > 0)) |
+| 8 | `notes` | text | **no** | `''::text` |  |
+| 9 | `active` | boolean | **no** | `true` |  |
+| 10 | `uploaded_by` | uuid | yes | `auth.uid()` |  |
+| 11 | `uploaded_by_name` | text | **no** | `''::text` |  |
+| 12 | `uploaded_at` | timestamp with time zone | **no** | `now()` |  |
+| 13 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 14 | `sys_created_by` | uuid | yes |  |  |
+| 15 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 16 | `sys_updated_by` | uuid | yes |  |  |
+| 17 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+
+**Unique:** `sys_id` _(export_templates_sys_id_key)_
+
+**Constraints:**
+
+- `export_templates_not_empty` — `CHECK ((length(content) > 0))`
+- `export_templates_report_set` — `CHECK ((btrim(report) <> ''::text))`
+- `export_templates_size` — `CHECK ((length(content) <= 14000000))`
+
+**Triggers:** `export_templates_one_active` → `export_templates_one_active()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+| Command | Policy | Using | With check |
+| --- | --- | --- | --- |
+| INSERT | `et_insert` | — | `( SELECT has_perm('config.manage'::text) AS has_perm)` |
+| SELECT | `et_read` | `( SELECT has_a_profile() AS has_a_profile)` | — |
+| UPDATE | `et_update` | `( SELECT has_perm('config.manage'::text) AS has_perm)` | `( SELECT has_perm('config.manage'::text) AS has_perm)` |
+
+---
+
 ## feedback
 
 > Customer feedback, one row per call (ucn_key, 0186/0188). A second feedback for the same call REPLACES the first — that is what the key is for — so whoever may file one may correct one (fb_update, 0189). Without that policy the upload inserted until the first collision and then stopped, which is exactly when an upsert is supposed to work.
@@ -1147,7 +2374,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 - `created_by` → **users**(`id`) · on delete no action _(feedback_created_by_fkey)_
 
-**Triggers:** `feedback_key_stamp` → `feedback_key_stamp()` · `no_hard_delete` → `block_hard_delete()` · `record_audit_d` → `record_audit_fn()` · `record_audit_i` → `record_audit_fn()` · `record_audit_u` → `record_audit_fn()` · `zz_install_start_to_product` → `install_start_to_product()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `feedback_key_stamp` → `feedback_key_stamp()` · `no_hard_delete` → `block_hard_delete()` · `record_audit_d` → `record_audit_fn()` · `record_audit_i` → `record_audit_fn()` · `record_audit_u` → `record_audit_fn()` · `zz_install_start_to_product` → `install_start_to_product()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -1208,6 +2435,36 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 | Command | Policy | Using | With check |
 | --- | --- | --- | --- |
 | SELECT | `ffrh_read` | `(( SELECT has_perm('ffr.view'::text) AS has_perm) OR ( SELECT has_perm('ffr.manage'::text) AS has_perm) OR ( SELECT is_admin() AS is_admin))` | — |
+
+---
+
+## ffr_pdfs
+
+**Primary key:** `ffr_no` · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `ffr_no` | text | **no** |  |  |
+| 2 | `file_id` | text | **no** | `''::text` |  |
+| 3 | `url` | text | **no** | `''::text` |  |
+| 4 | `saved_at` | timestamp with time zone | **no** | `now()` |  |
+| 5 | `source_updated_at` | timestamp with time zone | yes |  |  |
+| 6 | `saved_by` | uuid | yes | `auth.uid()` |  |
+| 7 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 8 | `sys_created_by` | uuid | yes |  |  |
+| 9 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 10 | `sys_updated_by` | uuid | yes |  |  |
+| 11 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+
+**Unique:** `sys_id` _(ffr_pdfs_sys_id_key)_
+
+**Triggers:** `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+| Command | Policy | Using | With check |
+| --- | --- | --- | --- |
+| SELECT | `ffr_pdfs_read` | `( SELECT has_a_profile() AS has_a_profile)` | — |
 
 ---
 
@@ -1331,7 +2588,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 - `field_calls_type_ck` — `CHECK ((call_table_for(call_type) = 'field'::text))`
 
-**Triggers:** `call_open_state_t` → `call_open_state_stamp()` · `calls_biu` → `calls_before_insert()` · `field_calls_cover_code` → `cover_code_stamp()` · `no_hard_delete` → `block_hard_delete()` · `notify_alloc` → `notify_call_allotted()` · `record_audit_d` → `record_audit_fn()` · `record_audit_i` → `record_audit_fn()` · `record_audit_u` → `record_audit_fn()` · `spare_requests_follow_call` → `spare_requests_follow_call()` · `zz_calls_allot_guard` → `calls_allot_guard()` · `zz_calls_edit_section_guard` → `calls_edit_section_guard()` · `zz_calls_stamp_creator` → `calls_stamp_creator()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_open_state_t` → `call_open_state_stamp()` · `calls_biu` → `calls_before_insert()` · `field_calls_cover_code` → `cover_code_stamp()` · `no_hard_delete` → `block_hard_delete()` · `notify_alloc` → `notify_call_allotted()` · `record_audit_d` → `record_audit_fn()` · `record_audit_i` → `record_audit_fn()` · `record_audit_u` → `record_audit_fn()` · `spare_requests_follow_call` → `spare_requests_follow_call()` · `zz_calls_allot_guard` → `calls_allot_guard()` · `zz_calls_edit_section_guard` → `calls_edit_section_guard()` · `zz_calls_stamp_creator` → `calls_stamp_creator()` · `zzy_call_item_status` → `call_item_status_stamp()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -1400,7 +2657,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 **Referenced by:** `ffr_history.ffr_id` · `ffr_sheet_updates.ffr_id`
 
-**Triggers:** `no_hard_delete` → `block_hard_delete()` · `zz_ffr_history` → `ffr_history_write()` · `zz_ffr_history_created` → `ffr_history_created()` · `zz_ffr_stamp` → `ffr_stamp()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `no_hard_delete` → `block_hard_delete()` · `zz_ffr_capa_wording` → `ffr_capa_wording()` · `zz_ffr_history` → `ffr_history_write()` · `zz_ffr_history_created` → `ffr_history_created()` · `zz_ffr_stamp` → `ffr_stamp()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -2206,7 +3463,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 - `installation_calls_type_ck` — `CHECK ((call_table_for(call_type) = 'installation'::text))`
 
-**Triggers:** `call_open_state_t` → `call_open_state_stamp()` · `calls_biu` → `calls_before_insert()` · `installation_call_not_for_dealer` → `installation_call_not_for_dealer()` · `installation_calls_cover_code` → `cover_code_stamp()` · `no_hard_delete` → `block_hard_delete()` · `notify_alloc` → `notify_call_allotted()` · `record_audit_d` → `record_audit_fn()` · `record_audit_i` → `record_audit_fn()` · `record_audit_u` → `record_audit_fn()` · `spare_requests_follow_call` → `spare_requests_follow_call()` · `zz_calls_allot_guard` → `calls_allot_guard()` · `zz_calls_edit_section_guard` → `calls_edit_section_guard()` · `zz_calls_stamp_creator` → `calls_stamp_creator()` · `zz_install_call_registers_requests` → `install_call_registers_requests()` · `zz_install_start_to_product` → `install_start_to_product()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `call_open_state_t` → `call_open_state_stamp()` · `calls_biu` → `calls_before_insert()` · `installation_call_not_for_dealer` → `installation_call_not_for_dealer()` · `installation_calls_cover_code` → `cover_code_stamp()` · `no_hard_delete` → `block_hard_delete()` · `notify_alloc` → `notify_call_allotted()` · `record_audit_d` → `record_audit_fn()` · `record_audit_i` → `record_audit_fn()` · `record_audit_u` → `record_audit_fn()` · `spare_requests_follow_call` → `spare_requests_follow_call()` · `zz_calls_allot_guard` → `calls_allot_guard()` · `zz_calls_edit_section_guard` → `calls_edit_section_guard()` · `zz_calls_stamp_creator` → `calls_stamp_creator()` · `zz_install_call_registers_requests` → `install_call_registers_requests()` · `zz_install_start_to_product` → `install_start_to_product()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zz_pdv3_sync_d` → `pd3_on_change()` · `zz_pdv3_sync_i` → `pd3_on_change()` · `zz_pdv3_sync_u` → `pd3_on_change()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -2251,10 +3508,11 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 | 25 | `sys_created_on` | timestamp with time zone | yes |  |  |
 | 26 | `sys_updated_by` | uuid | yes |  |  |
 | 27 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 28 | `visit_entry_at` | timestamp with time zone | yes |  | The installation call's Visit Entry Date as loaded (0529). Product Database 3.0 dates a solved installation by it, else by the solving visit entered in RITHI. |
 
 **Unique:** `sys_id` _(installation_warranty_starts_sys_id_key)_ · `ucn_key` _(installation_warranty_starts_ucn_key)_
 
-**Triggers:** `installation_warranty_starts_biu` → `installation_warranty_starts_biu()` · `zz_installation_warranty_to_product` → `installation_warranty_to_product()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `installation_warranty_starts_biu` → `installation_warranty_starts_biu()` · `zz_installation_warranty_to_product` → `installation_warranty_to_product()` · `zz_pdv3_sync_d` → `pd3_on_change()` · `zz_pdv3_sync_i` → `pd3_on_change()` · `zz_pdv3_sync_u` → `pd3_on_change()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -2561,6 +3819,104 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 ---
 
+## old_installation_details
+
+> Old Installation Details used for Warranty Start Date (0530): the AppSheet InstallationDetails export, loaded by Bulk Uploads. Kept apart from installation_warranty_starts, which RITHI writes itself.
+
+**Primary key:** `id` · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('old_installation_details_id_seq'::regclass)` |  |
+| 2 | `ucn` | text | **no** |  |  |
+| 3 | `ucn_key` | text _(generated)_ | yes |  |  |
+| 4 | `call_number` | text | **no** | `''::text` |  |
+| 5 | `product_name` | text | **no** | `''::text` |  |
+| 6 | `serial` | text | **no** | `''::text` |  |
+| 7 | `machine_key` | text _(generated)_ | yes |  |  |
+| 8 | `party_name` | text | **no** | `''::text` |  |
+| 9 | `reg_date` | date | yes |  |  |
+| 10 | `warranty_choice` | text | **no** | `''::text` |  |
+| 11 | `call_solved_at` | timestamp with time zone | yes |  |  |
+| 12 | `solved_date` | date | yes |  |  |
+| 13 | `warranty_start` | date | yes |  |  |
+| 14 | `warranty_end` | date | yes |  |  |
+| 15 | `period_months` | numeric | yes |  |  |
+| 16 | `engineer` | text | **no** | `''::text` |  |
+| 17 | `visit_at` | timestamp with time zone | yes |  |  |
+| 18 | `visit_entry_at` | timestamp with time zone | yes |  |  |
+| 19 | `remarks` | text | **no** | `''::text` |  |
+| 20 | `item_details` | text | yes |  |  |
+| 21 | `item_details_2` | text | yes |  |  |
+| 22 | `entry_timestamp` | timestamp with time zone | yes |  |  |
+| 23 | `city` | text | yes |  |  |
+| 24 | `state` | text | yes |  |  |
+| 25 | `item_status` | text | yes |  |  |
+| 26 | `sa_number` | text | yes |  |  |
+| 27 | `old_warranty_start` | date | yes |  |  |
+| 28 | `old_warranty_end` | date | yes |  |  |
+| 29 | `call_type` | text | yes |  |  |
+| 30 | `standard_complaint` | text | yes |  |  |
+| 31 | `complaint_reported` | text | yes |  |  |
+| 32 | `call_allocated_to` | text | yes |  |  |
+| 33 | `export_warranty_start` | date | yes |  |  |
+| 34 | `export_warranty_years` | numeric | yes |  |  |
+| 35 | `export_warranty_end` | date | yes |  |  |
+| 36 | `pm_visits` | numeric | yes |  |  |
+| 37 | `item_code` | text | yes |  |  |
+| 38 | `product_details` | text | yes |  |  |
+| 39 | `sold_through` | text | yes |  |  |
+| 40 | `call_status` | text | yes |  |  |
+| 41 | `report` | text | yes |  |  |
+| 42 | `report_available` | text | yes |  |  |
+| 43 | `extra` | jsonb | **no** | `'{}'::jsonb` |  |
+| 44 | `created_at` | timestamp with time zone | **no** | `now()` |  |
+| 45 | `updated_at` | timestamp with time zone | **no** | `now()` |  |
+| 46 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 47 | `sys_created_by` | uuid | yes |  |  |
+| 48 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 49 | `sys_updated_by` | uuid | yes |  |  |
+| 50 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+
+**Unique:** `sys_id` _(old_installation_details_sys_id_key)_ · `ucn_key` _(old_installation_details_ucn_key)_
+
+**Triggers:** `old_installation_details_biu` → `old_installation_details_biu()` · `zz_old_installation_to_product` → `old_installation_to_product()` · `zz_pdv3_sync_d` → `pd3_on_change()` · `zz_pdv3_sync_i` → `pd3_on_change()` · `zz_pdv3_sync_u` → `pd3_on_change()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+| Command | Policy | Using | With check |
+| --- | --- | --- | --- |
+| INSERT | `oid_insert` | — | `( SELECT has_perm('bulk.upload'::text) AS has_perm)` |
+| SELECT | `oid_read` | `((auth.uid() IS NOT NULL) AND (EXISTS ( SELECT 1    FROM profiles p   WHERE (p.id = auth.uid()))))` | — |
+| UPDATE | `oid_update` | `( SELECT has_perm('bulk.upload'::text) AS has_perm)` | `( SELECT has_perm('bulk.upload'::text) AS has_perm)` |
+
+---
+
+## one_time_data_fixes
+
+**Primary key:** `name` · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `name` | text | **no** |  |  |
+| 2 | `applied_at` | timestamp with time zone | **no** | `now()` |  |
+| 3 | `note` | text | **no** | `''::text` |  |
+| 4 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 5 | `sys_created_by` | uuid | yes |  |  |
+| 6 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 7 | `sys_updated_by` | uuid | yes |  |  |
+| 8 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+
+**Unique:** `sys_id` _(one_time_data_fixes_sys_id_key)_
+
+**Triggers:** `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+_RLS is ON and there is no policy — **nothing is permitted** to a normal role. Reached only by the owner or a `security definer` function._
+
+---
+
 ## one_time_fixes_done
 
 **Primary key:** `name` · **Row-level security:** **on**
@@ -2621,6 +3977,31 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 | 27 | `invoice_no` | text | **no** | `''::text` |  |
 | 28 | `invoice_date` | date | yes |  |  |
 | 29 | `attachments` | jsonb | **no** | `'[]'::jsonb` | Files kept with the transfer: a list of {name, url, at, by}, uploaded to the "Ownership Transfers" Drive folder (0391). |
+| 30 | `transfer_at` | timestamp with time zone | yes |  | The Transfer Date WITH its time, as the AppSheet export carries it (0529). transfer_date keeps the day; transferred_at is when RITHI recorded the row. |
+| 31 | `priority` | numeric | yes |  |  |
+| 32 | `item_details_long` | text | yes |  |  |
+| 33 | `item_details` | text | yes |  |  |
+| 34 | `item_code` | text | yes |  |  |
+| 35 | `product_details` | text | yes |  |  |
+| 36 | `export_sold_through` | text | yes |  | The export's "Sold Through", as written (0531). sold_through is worked out from the From party (0328). |
+| 37 | `sa_number` | text | yes |  |  |
+| 38 | `export_warranty_start` | date | yes |  | The export's "Warranty Start Date", as written (0531). The upload also loads it as the transfer's warranty (warranty_start, 0383), where it has a period in months. |
+| 39 | `export_warranty_years` | numeric | yes |  |  |
+| 40 | `export_warranty_end` | date | yes |  |  |
+| 41 | `pm_visits` | numeric | yes |  |  |
+| 42 | `export_warranty_months` | numeric | yes |  |  |
+| 43 | `source_added_by` | text | yes |  |  |
+| 44 | `sa_start_date` | date | yes |  | The export's "StartDate(SA)": the sale's warranty start as the export showed it (0531). |
+| 45 | `sa_period_years` | numeric | yes |  |  |
+| 46 | `sa_end_date` | date | yes |  |  |
+| 47 | `check1` | text | yes |  |  |
+| 48 | `check2` | text | yes |  |  |
+| 49 | `state` | text | yes |  |  |
+| 50 | `city` | text | yes |  |  |
+| 51 | `engineer` | text | yes |  |  |
+| 52 | `add_call` | text | yes |  |  |
+| 53 | `inst_call` | text | yes |  |  |
+| 54 | `correction_note` | text | **no** | `''::text` |  |
 
 **Unique:** `reference_no, serial_number` _(ownership_transfer_key_uniq)_ · `sys_id` _(ownership_transfers_sys_id_key)_
 
@@ -2632,7 +4013,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 - `ownership_transfer_parties_differ` — `CHECK ((btrim(lower(from_party)) IS DISTINCT FROM btrim(lower(to_party))))`
 
-**Triggers:** `ownership_transfer_aiu` → `ownership_transfer_move()` · `ownership_transfer_biu` → `ownership_transfer_apply()` · `ownership_transfer_number` → `ownership_transfer_number()` · `ownership_transfer_sold_through` → `ownership_transfer_sold_through()` · `ownership_transfer_warranty` → `ownership_transfer_warranty()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zz_transfer_to_product` → `transfer_to_product()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `ownership_transfer_a_timestamp` → `ownership_transfer_timestamp()` · `ownership_transfer_aiu` → `ownership_transfer_move()` · `ownership_transfer_biu` → `ownership_transfer_apply()` · `ownership_transfer_carries_warranty` → `ownership_transfer_carries_warranty()` · `ownership_transfer_number` → `ownership_transfer_number()` · `ownership_transfer_sold_through` → `ownership_transfer_sold_through()` · `ownership_transfer_warranty` → `ownership_transfer_warranty()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zz_pdv3_sync_d` → `pd3_on_change()` · `zz_pdv3_sync_i` → `pd3_on_change()` · `zz_pdv3_sync_u` → `pd3_on_change()` · `zz_transfer_to_product` → `transfer_to_product()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -2722,7 +4103,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 - `parties_kyc_docs_is_list` — `CHECK ((jsonb_typeof(kyc_docs) = 'array'::text))`
 
-**Triggers:** `master_delete_guard` → `master_delete_guard()` · `master_key_changes_only_by_rename` → `master_key_changes_only_by_rename()` · `parties_aii` → `parties_after_insert()` · `parties_biu` → `parties_before_write()` · `parties_kyc_stamp` → `parties_kyc_stamp()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `master_delete_guard` → `master_delete_guard()` · `master_key_changes_only_by_rename` → `master_key_changes_only_by_rename()` · `parties_aii` → `parties_after_insert()` · `parties_biu` → `parties_before_write()` · `parties_kyc_stamp` → `parties_kyc_stamp()` · `zz_pdv3_sync_d` → `pd3_on_change()` · `zz_pdv3_sync_i` → `pd3_on_change()` · `zz_pdv3_sync_u` → `pd3_on_change()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -2892,11 +4273,11 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 **Constraints:**
 
 - `pdqc_records_product_name_check` — `CHECK ((btrim(product_name) <> ''::text))`
-- `pdqc_records_serial_check` — `CHECK ((btrim(serial) <> ''::text))`
-- `pdqc_records_measuring_equipment_id_check` — `CHECK ((btrim(measuring_equipment_id) <> ''::text))`
-- `pdqc_records_software_version_check` — `CHECK ((btrim(software_version) <> ''::text))`
-- `pdqc_records_hv_check` — `CHECK ((btrim(hv) <> ''::text))`
 - `pdqc_records_ht_check` — `CHECK ((btrim(ht) <> ''::text))`
+- `pdqc_records_hv_check` — `CHECK ((btrim(hv) <> ''::text))`
+- `pdqc_records_software_version_check` — `CHECK ((btrim(software_version) <> ''::text))`
+- `pdqc_records_measuring_equipment_id_check` — `CHECK ((btrim(measuring_equipment_id) <> ''::text))`
+- `pdqc_records_serial_check` — `CHECK ((btrim(serial) <> ''::text))`
 
 **Triggers:** `zy_pdqc_number` → `pdqc_number()` · `zz_pdqc_stamp` → `pdqc_stamp()` · `zzz_sys_stamp` → `sys_stamp()`
 
@@ -2942,7 +4323,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 - `created_by` → **users**(`id`) · on delete no action _(pending_registrations_created_by_fkey)_
 
-**Triggers:** `record_audit_d` → `record_audit_fn()` · `record_audit_i` → `record_audit_fn()` · `record_audit_u` → `record_audit_fn()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `record_audit_d` → `record_audit_fn()` · `record_audit_i` → `record_audit_fn()` · `record_audit_u` → `record_audit_fn()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -3074,7 +4455,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 - `pm_calls_type_ck` — `CHECK ((call_table_for(call_type) = 'pm'::text))`
 
-**Triggers:** `call_open_state_t` → `call_open_state_stamp()` · `calls_biu` → `calls_before_insert()` · `no_hard_delete` → `block_hard_delete()` · `notify_alloc` → `notify_call_allotted()` · `pm_calls_cover_code` → `cover_code_stamp()` · `record_audit_d` → `record_audit_fn()` · `record_audit_i` → `record_audit_fn()` · `record_audit_u` → `record_audit_fn()` · `spare_requests_follow_call` → `spare_requests_follow_call()` · `zz_calls_allot_guard` → `calls_allot_guard()` · `zz_calls_edit_section_guard` → `calls_edit_section_guard()` · `zz_calls_stamp_creator` → `calls_stamp_creator()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `a0_call_type_uniform` → `call_type_uniform()` · `a1_pm_vigilance_default` → `pm_vigilance_default()` · `call_open_state_t` → `call_open_state_stamp()` · `calls_biu` → `calls_before_insert()` · `no_hard_delete` → `block_hard_delete()` · `notify_alloc` → `notify_call_allotted()` · `pm_calls_cover_code` → `cover_code_stamp()` · `record_audit_d` → `record_audit_fn()` · `record_audit_i` → `record_audit_fn()` · `record_audit_u` → `record_audit_fn()` · `spare_requests_follow_call` → `spare_requests_follow_call()` · `zz_calls_allot_guard` → `calls_allot_guard()` · `zz_calls_edit_section_guard` → `calls_edit_section_guard()` · `zz_calls_stamp_creator` → `calls_stamp_creator()` · `zzy_call_item_status` → `call_item_status_stamp()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -3153,6 +4534,8 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 | 24 | `sys_created_on` | timestamp with time zone | yes |  |  |
 | 25 | `sys_updated_by` | uuid | yes |  |  |
 | 26 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+| 27 | `entry_at` | timestamp with time zone | yes | `now()` | The Additional Entry's Sale Entry Date (0529) -- what Product Database 3.0 dates it by. |
+| 28 | `add_entry` | text | yes |  | The AppSheet "Add?" (0529). No leaves the entry out of Product Database 3.0's warranty. |
 
 **Unique:** `machine_key` _(product_additional_entries_machine_key_uniq)_ · `sys_id` _(product_additional_entries_sys_id_key)_
 
@@ -3160,7 +4543,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 - `recorded_by` → **users**(`id`) · on delete no action _(product_additional_entries_recorded_by_fkey)_
 
-**Triggers:** `product_additional_entry_aiu` → `product_additional_entry_apply()` · `product_additional_entry_biu` → `product_additional_entry_biu()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `product_additional_entry_aiu` → `product_additional_entry_apply()` · `product_additional_entry_biu` → `product_additional_entry_biu()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zz_pdv3_sync_d` → `pd3_on_change()` · `zz_pdv3_sync_i` → `pd3_on_change()` · `zz_pdv3_sync_u` → `pd3_on_change()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -3169,6 +4552,39 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 | ALL | `pae_write` | `has_perm('cover.edit.entries'::text)` | `has_perm('cover.edit.entries'::text)` |
 | ALL | `zz_needs_a_profile` | `( SELECT has_a_profile() AS has_a_profile)` | `( SELECT has_a_profile() AS has_a_profile)` |
 | SELECT | `pae_read` | `(auth.role() = 'authenticated'::text)` | — |
+
+---
+
+## product_database_fixes
+
+**Primary key:** `id` · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint | **no** | `nextval('product_database_fixes_id_seq'::regclass)` |  |
+| 2 | `batch` | uuid | **no** |  |  |
+| 3 | `product_id` | bigint | **no** |  |  |
+| 4 | `field` | text | **no** |  |  |
+| 5 | `before` | text | yes |  |  |
+| 6 | `after` | text | yes |  |  |
+| 7 | `fixed_by` | uuid | yes | `auth.uid()` |  |
+| 8 | `fixed_at` | timestamp with time zone | **no** | `now()` |  |
+| 9 | `undone_at` | timestamp with time zone | yes |  |  |
+| 10 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 11 | `sys_created_by` | uuid | yes |  |  |
+| 12 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 13 | `sys_updated_by` | uuid | yes |  |  |
+| 14 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+
+**Unique:** `sys_id` _(product_database_fixes_sys_id_key)_
+
+**Triggers:** `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+| Command | Policy | Using | With check |
+| --- | --- | --- | --- |
+| SELECT | `pd_fixes_read` | `( SELECT product_database_3_reader_ok() AS product_database_3_reader_ok)` | — |
 
 ---
 
@@ -3204,6 +4620,97 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 | ALL | `zz_needs_a_profile` | `( SELECT has_a_profile() AS has_a_profile)` | `( SELECT has_a_profile() AS has_a_profile)` |
 | SELECT | `pdv2_state_read` | `(has_perm('masters.view'::text) OR has_perm('cover.edit.entries'::text) OR has_perm('contract.edit.entries'::text) OR is_admin())` | — |
 | SELECT | `pdv2_state_read_all` | `(auth.role() = 'authenticated'::text)` | — |
+
+---
+
+## product_database_v3_rows
+
+**Primary key:** `machine_key` · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `machine_key` | text | **no** |  |  |
+| 2 | `product_name` | text | yes |  |  |
+| 3 | `serial_number` | text | yes |  |  |
+| 4 | `product_code` | text | yes |  |  |
+| 5 | `party_name` | text | yes |  |  |
+| 6 | `owner_from` | text | yes |  |  |
+| 7 | `owner_at` | timestamp with time zone | yes |  |  |
+| 8 | `owner_day` | date | yes |  |  |
+| 9 | `sold_through` | text | yes |  |  |
+| 10 | `address` | text | yes |  |  |
+| 11 | `city` | text | yes |  |  |
+| 12 | `state` | text | yes |  |  |
+| 13 | `service_engineer` | text | yes |  |  |
+| 14 | `warranty_number` | text | yes |  |  |
+| 15 | `warranty_start` | date | yes |  |  |
+| 16 | `warranty_end` | date | yes |  |  |
+| 17 | `warranty_months` | numeric | yes |  |  |
+| 18 | `warranty_from` | text | yes |  |  |
+| 19 | `warranty_at` | timestamp with time zone | yes |  |  |
+| 20 | `warranty_day` | date | yes |  |  |
+| 21 | `contract_number` | text | yes |  |  |
+| 22 | `contract_type` | text | yes |  |  |
+| 23 | `contract_start` | date | yes |  |  |
+| 24 | `contract_end` | date | yes |  |  |
+| 25 | `contract_months` | numeric | yes |  |  |
+| 26 | `contract_status_recorded` | text | yes |  |  |
+| 27 | `contract_entry_at` | timestamp with time zone | yes |  |  |
+| 28 | `pm_visits` | integer | yes |  |  |
+| 29 | `invoice_no` | text | yes |  |  |
+| 30 | `invoice_date` | date | yes |  |  |
+| 31 | `in_warranty_register` | boolean | yes |  |  |
+| 32 | `in_contract_register` | boolean | yes |  |  |
+| 33 | `in_transfer_register` | boolean | yes |  |  |
+| 34 | `in_additional_entries` | boolean | yes |  |  |
+| 35 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 36 | `sys_created_by` | uuid | yes |  |  |
+| 37 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 38 | `sys_updated_by` | uuid | yes |  |  |
+| 39 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+
+**Unique:** `sys_id` _(product_database_v3_rows_sys_id_key)_
+
+**Triggers:** `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+| Command | Policy | Using | With check |
+| --- | --- | --- | --- |
+| SELECT | `pdv3_rows_read` | `( SELECT product_database_3_reader_ok() AS product_database_3_reader_ok)` | — |
+
+---
+
+## product_database_v3_state
+
+**Primary key:** `only_row` · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `only_row` | boolean | **no** | `true` |  |
+| 2 | `refreshed_at` | timestamp with time zone | yes |  |  |
+| 3 | `rows_built` | integer | yes |  |  |
+| 4 | `refreshed_by` | uuid | yes |  |  |
+| 5 | `stale` | boolean | **no** | `true` |  |
+| 6 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 7 | `sys_created_by` | uuid | yes |  |  |
+| 8 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 9 | `sys_updated_by` | uuid | yes |  |  |
+| 10 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+
+**Unique:** `sys_id` _(product_database_v3_state_sys_id_key)_
+
+**Constraints:**
+
+- `product_database_v3_state_only_row_check` — `CHECK (only_row)`
+
+**Triggers:** `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+| Command | Policy | Using | With check |
+| --- | --- | --- | --- |
+| SELECT | `pdv3_state_read` | `( SELECT product_database_3_reader_ok() AS product_database_3_reader_ok)` | — |
 
 ---
 
@@ -3252,6 +4759,50 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 | INSERT | `pm_insert` | — | `( SELECT has_perm('masters.product_master.add'::text) AS has_perm)` |
 | SELECT | `pm_read` | `(auth.role() = 'authenticated'::text)` | — |
 | UPDATE | `pm_update` | `( SELECT has_perm('masters.product_master.edit'::text) AS has_perm)` | `( SELECT has_perm('masters.product_master.edit'::text) AS has_perm)` |
+
+---
+
+## product_mirror_targets
+
+**Primary key:** `id` · **Row-level security:** **on**
+
+| # | Column | Type | Null | Default | Allowed values / reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `id` | bigint _(identity)_ | **no** |  |  |
+| 2 | `name` | text | **no** | `''::text` |  |
+| 3 | `spreadsheet` | text | **no** |  |  |
+| 4 | `tab_name` | text | **no** |  |  |
+| 5 | `item_names` | ARRAY | **no** | `'{}'::text[]` |  |
+| 6 | `needs_address` | boolean | **no** | `true` |  |
+| 7 | `active` | boolean | **no** | `true` |  |
+| 8 | `last_run_at` | timestamp with time zone | yes |  |  |
+| 9 | `last_rows` | integer | yes |  |  |
+| 10 | `last_error` | text | **no** | `''::text` |  |
+| 11 | `created_at` | timestamp with time zone | **no** | `now()` |  |
+| 12 | `updated_at` | timestamp with time zone | **no** | `now()` |  |
+| 13 | `sys_id` | uuid | **no** | `gen_random_uuid()` |  |
+| 14 | `sys_created_by` | uuid | yes |  |  |
+| 15 | `sys_created_on` | timestamp with time zone | yes |  |  |
+| 16 | `sys_updated_by` | uuid | yes |  |  |
+| 17 | `sys_updated_on` | timestamp with time zone | yes |  |  |
+
+**Unique:** `spreadsheet, tab_name` _(product_mirror_targets_one_per_tab)_ · `spreadsheet, tab_name` _(product_mirror_targets_one_per_tab)_ · `sys_id` _(product_mirror_targets_sys_id_key)_
+
+**Constraints:**
+
+- `product_mirror_targets_spreadsheet_set` — `CHECK ((btrim(spreadsheet) <> ''::text))`
+- `product_mirror_targets_tab_set` — `CHECK ((btrim(tab_name) <> ''::text))`
+
+**Triggers:** `product_mirror_targets_touch` → `product_mirror_targets_touch()` · `zzz_sys_stamp` → `sys_stamp()`
+
+**Permissions**
+
+| Command | Policy | Using | With check |
+| --- | --- | --- | --- |
+| DELETE | `pmt_delete` | `( SELECT has_perm('config.manage'::text) AS has_perm)` | — |
+| INSERT | `pmt_insert` | — | `( SELECT has_perm('config.manage'::text) AS has_perm)` |
+| SELECT | `pmt_read` | `( SELECT has_perm('config.manage'::text) AS has_perm)` | — |
+| UPDATE | `pmt_update` | `( SELECT has_perm('config.manage'::text) AS has_perm)` | `( SELECT has_perm('config.manage'::text) AS has_perm)` |
 
 ---
 
@@ -3311,6 +4862,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 | 48 | `accessories_included` | boolean | yes |  |  |
 | 49 | `transfer_ref` | text | yes |  |  |
 | 50 | `transfer_date` | date | yes |  |  |
+| 51 | `correction_note` | text | **no** | `''::text` |  |
 
 **Unique:** `machine_key` _(products_machine_key_uniq)_ · `sys_id` _(products_sys_id_key)_
 
@@ -3867,7 +5419,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 - `updated_by` → **users**(`id`) · on delete no action _(reports_updated_by_fkey)_
 
-**Triggers:** `no_hard_delete` → `block_hard_delete()` · `record_audit_d` → `record_audit_fn()` · `record_audit_i` → `record_audit_fn()` · `record_audit_u` → `record_audit_fn()` · `reports_touch_call` → `reports_touch_call()` · `reports_visit_date_guard` → `reports_visit_date_guard()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `no_hard_delete` → `block_hard_delete()` · `record_audit_d` → `record_audit_fn()` · `record_audit_i` → `record_audit_fn()` · `record_audit_u` → `record_audit_fn()` · `reports_touch_call` → `reports_touch_call()` · `reports_visit_date_guard` → `reports_visit_date_guard()` · `zz_pdv3_sync_d` → `pd3_on_change()` · `zz_pdv3_sync_i` → `pd3_on_change()` · `zz_pdv3_sync_u` → `pd3_on_change()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -4016,7 +5568,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 **Referenced by:** `sale_items.sa_number`
 
-**Triggers:** `sale_entries_sync_cover` → `cover_header_sync()` · `sale_entries_touch` → `touch_updated_at()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zz_sale_entry_to_products` → `sale_entry_to_products()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `sale_entries_sync_cover` → `cover_header_sync()` · `sale_entries_touch` → `touch_updated_at()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zz_pdv3_sync_d` → `pd3_on_change()` · `zz_pdv3_sync_i` → `pd3_on_change()` · `zz_pdv3_sync_u` → `pd3_on_change()` · `zz_sale_entry_to_products` → `sale_entry_to_products()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -4081,7 +5633,7 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 - `created_by` → **users**(`id`) · on delete no action _(sale_items_created_by_fkey)_
 - `sa_number` → **sale_entries**(`sa_number`) · on delete cascade _(sale_items_sa_number_fkey)_
 
-**Triggers:** `sale_items_defaults` → `sale_items_defaults()` · `sale_items_stub_header` → `sale_items_stub_header()` · `sale_items_sync_cover` → `cover_item_sync()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zz_sale_item_inst_call_guard` → `sale_item_inst_call_guard()` · `zz_sale_item_to_product` → `sale_item_to_product()` · `zzz_sys_stamp` → `sys_stamp()`
+**Triggers:** `sale_items_defaults` → `sale_items_defaults()` · `sale_items_stub_header` → `sale_items_stub_header()` · `sale_items_sync_cover` → `cover_item_sync()` · `zz_pdv2_stale` → `pdv2_mark_stale()` · `zz_pdv3_sync_d` → `pd3_on_change()` · `zz_pdv3_sync_i` → `pd3_on_change()` · `zz_pdv3_sync_u` → `pd3_on_change()` · `zz_sale_item_inst_call_guard` → `sale_item_inst_call_guard()` · `zz_sale_item_to_product` → `sale_item_to_product()` · `zzz_sys_stamp` → `sys_stamp()`
 
 **Permissions**
 
@@ -4704,9 +6256,9 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 **Constraints:**
 
+- `stock_record_files_url_check` — `CHECK ((btrim(url) <> ''::text))`
 - `stock_record_files_ref_check` — `CHECK ((btrim(ref) <> ''::text))`
 - `stock_record_files_file_name_check` — `CHECK ((btrim(file_name) <> ''::text))`
-- `stock_record_files_url_check` — `CHECK ((btrim(url) <> ''::text))`
 
 **Triggers:** `stock_record_files_stamp` → `stock_record_files_stamp()` · `zzz_sys_stamp` → `sys_stamp()`
 
@@ -5034,8 +6586,8 @@ _RLS is ON and there is no policy — **nothing is permitted** to a normal role.
 
 **Constraints:**
 
-- `training_requests_record_array` — `CHECK ((jsonb_typeof(record_lines) = 'array'::text))`
 - `training_requests_plan_array` — `CHECK ((jsonb_typeof(evaluation_plan) = 'array'::text))`
+- `training_requests_record_array` — `CHECK ((jsonb_typeof(record_lines) = 'array'::text))`
 - `training_requests_dates` — `CHECK (((to_date IS NULL) OR (from_date IS NULL) OR (to_date >= from_date)))`
 
 **Triggers:** `no_hard_delete` → `block_hard_delete()` · `training_request_guard` → `training_request_guard()` · `zzz_sys_stamp` → `sys_stamp()`
@@ -5423,11 +6975,15 @@ silently, with no error. `npm run check:views` fails any that lacks it.
 | --- | --- | --- |
 | `app_user_names` | _not set_ | 2 |
 | `call_dates` | **on** | 6 |
+| `call_history_choices` | **on** | 3 |
+| `call_history_summary` | **on** | 10 |
+| `call_history_uploads` | **on** | 9 |
 | `call_report` | **on** | 51 |
 | `call_state` | **on** | 6 |
 | `calls` | **on** | 54 |
 | `consumption_report` | **on** | 40 |
-| `contract_details` | **on** | 33 |
+| `contract_details` | **on** | 35 |
+| `dccr_call_history_summary` | **on** | 10 |
 | `dccr_calls` | **on** | 27 |
 | `engineer_stock` | _not set_ | 3 |
 | `export_schedule_state` | **on** | 20 |
@@ -5435,8 +6991,8 @@ silently, with no error. `npm run check:views` fails any that lacks it.
 | `failure_rate_by_product` | **on** | 15 |
 | `feedback_report` | **on** | 28 |
 | `feedback_without_report` | **on** | 21 |
-| `field_call_review` | **on** | 59 |
-| `field_call_review_summary` | **on** | 16 |
+| `field_call_review` | **on** | 60 |
+| `field_call_review_summary` | **on** | 18 |
 | `field_failure_register` | **on** | 62 |
 | `handstock_balance` | **on** | 22 |
 | `handstock_movements` | **on** | 17 |
@@ -5446,9 +7002,12 @@ silently, with no error. `npm run check:views` fails any that lacks it.
 | `kpi_field_inst` | **on** | 38 |
 | `machine_cover` | **on** | 19 |
 | `pending_calls` | **on** | 54 |
-| `product_database` | **on** | 42 |
+| `product_database` | **on** | 43 |
+| `product_database_compare` | **on** | 43 |
 | `product_database_v2` | **on** | 35 |
 | `product_database_v2_gate` | _not set_ | 29 |
+| `product_database_v3` | **on** | 39 |
+| `product_database_v3_gate` | **on** | 34 |
 | `product_party_names` | **on** | 2 |
 | `product_register_names` | **on** | 2 |
 | `recycle_consumption_list` | **on** | 10 |
@@ -5476,7 +7035,9 @@ silently, with no error. `npm run check:views` fails any that lacks it.
 
 **`consumption_report`** — One row per spare booked, with its call and that call's latest visit around it. The first sixteen columns are the user's own report format, in their order; everything after is the rest of spare_consumption plus the call fields worth filtering on. `part` is split into code and description here so no consumer repeats it. security_invoker, so a reader sees only the calls their role allows.
 
-**`dccr_calls`** — The calls the DCCR reviews (0397): every Field call, and the PM calls that have a DCCR review (a SPARE consumed on them, or loaded from an old register).
+**`dccr_call_history_summary`** — DCCR History by year x call type (0496), in the shape of call_history_summary so one screen reads both. security_invoker: counts only what the reader may read.
+
+**`dccr_calls`** — The calls the DCCR reviews (0397): every Field call, and the PM calls that have a DCCR review -- less, while Audit Mode is on, the calls marked hidden for it (0524).
 
 **`feedback_report`** — One row per customer feedback, with the export's own questions as named columns. A blank on a question is "not asked of that kind of visit", not a missing answer. security_invoker, so it shows a reader exactly the feedback they may see.
 

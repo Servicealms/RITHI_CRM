@@ -1397,6 +1397,9 @@ const MODULES = {
             // Booking beyond the hand stock becomes an Admin Config switch
             // (0551). Redefines 0401's insert guard, so after it.
             '0551_consumption_within_handstock_switch.sql',
+            // Undo a stock out (0563): its own table, function and trigger;
+            // reads handstock_balance, so after the files that define it.
+            '0563_undo_stock_out.sql',
             // LAST: the whole balance in one request (0384). A SQL-language
             // body resolves the view at creation, so it follows every file
             // that defines handstock_balance.
