@@ -425,6 +425,9 @@ export const FUNCTIONAL_ACTIONS: ActionDef[] = [
   // 0468: a physical count that resets an engineer's hand stock on the parts
   // counted -- granted to NO role (an administrator passes; tick it for whoever counts).
   { group: 'Spares', key: 'handstock.reconcile', label: 'Reconcile hand stock to a physical count' },
+  // 0563 (the user, 2026-12-31): taking a spare back off a stock out. Granted to
+  // NO role -- an administrator and a super admin pass, which is the default asked for.
+  { group: 'Spares', key: 'stock_out.undo', label: 'Undo a stock out (needs Dispatch too)' },
   { group: 'Masters', key: 'masters.view', label: 'View masters' },
   { group: 'Masters', key: 'masters.edit', label: 'Edit masters (all of the below)' },
   // THE PARTS OF "EDIT MASTERS" (finding 67). Its children, so a role holding
@@ -838,8 +841,8 @@ export const PERM_TREE: PermHeader[] = [
   { title: 'Spares', pages: [
     { path: '/spare-requests', label: 'Spare Requests', actions: ['spare.request', 'spare.approve_rm', 'spare.approve_commercial', 'spare.approve_nsm', 'spare.dispatch', 'spare.drop', 'spare.receive', 'spare.reassign'] },
     { path: '/spare-rm-approval', label: 'RM Approval', actions: ['spare.approve_rm'] },
-    { path: '/spare-dispatch', label: 'Pending Dispatch', actions: ['spare.dispatch', 'spare.drop'] },
-    { path: '/stock-out', label: 'Stock Out', actions: [] },
+    { path: '/spare-dispatch', label: 'Pending Dispatch', actions: ['spare.dispatch', 'spare.drop', 'stock_out.undo'] },
+    { path: '/stock-out', label: 'Stock Out', actions: ['stock_out.undo'] },
     { path: '/spare-consumption', label: 'Spare Consumption', actions: ['consumption.view', 'consumption.reconcile'] },
     { path: '/handstock', label: 'Hand Stock', actions: ['consumption.reconcile', 'handstock.reconcile', 'stock.transfer'] },
     { path: '/mrn', label: 'Material Returns (MRN)', actions: ['stock.return', 'stock.return.others'] },

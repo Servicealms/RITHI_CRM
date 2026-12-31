@@ -7,10 +7,11 @@ import { DataTable, type Column } from '../components/table/DataTable';
 import { csvExport, fmtLongDate, timeAgo, todayISO } from '../lib/format';
 import {
   listPendingDispatch, dispatchSpareLines, dropSpareLines, supabaseConfigured,
-  listStockOutLines,
+  listStockOutLines, listStockOutRemovals, undoStockOut,
 } from '../lib/supabase';
 import { loadCache, saveCache, isStale, SYNC_TTL_MS, startBackgroundSync } from '../lib/cache';
 import { logAudit } from '../lib/audit';
+import { formatDayTime } from '../lib/dates';
 import { useAuth } from '../lib/auth';
 import { seesEveryRecord } from '../lib/rbac';
 import {
@@ -562,6 +563,27 @@ export function StockOuts({ onMigrationError, onPrint, onDeclare, onCount }: {
   // "No stock outs yet" -- a register that failed to load reading as one with
   // nothing in it.
   const [loadErr, setLoadErr] = useState('');
+  // UNDO A STOCK OUT (0563, the user, 2026-12-31). `removals` are the notes;
+  // failing to read them never blocks the list, but is said.
+  const { can } = useAuth();
+  const mayUndo = can('stock_out.undo') && can('spare.dispatch');
+  const [removals, setRemovals] = useState<Record<string, unknown>[]>([]);
+  const [removalErr, setRemovalErr] = useState('');
+  const [removedView, setRemovedView] = useState(false);
+  const [undo, setUndo] = useState<{ so: string; lineId: string } | null>(null);
+  const [done, setDone] = useState('');
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    listStockOutRemovals()
+      .then((x) => { setRemovals(x); setRemovalErr(''); })
+      .catch((e) => setRemovalErr(e instanceof Error ? e.message : String(e)));
+  }, [reload]);
+  const removedOn = useMemo(() => {
+    const m = new Map<string, Record<string, unknown>[]>();
+    removals.forEach((x) => { const k = String(x.stock_out_no); m.set(k, [...(m.get(k) ?? []), x]); });
+    return m;
+  }, [removals]);
 
   useEffect(() => {
     setBusy(true);
@@ -574,7 +596,7 @@ export function StockOuts({ onMigrationError, onPrint, onDeclare, onCount }: {
       })
       .finally(() => setBusy(false));
     // eslint-disable-next-line
-  }, []);
+  }, [reload]);
 
   const g = (r: Record<string, unknown>, k: string) => String(r[k] ?? '');
   const regionOf = useRegionByEngineer();
@@ -594,7 +616,24 @@ export function StockOuts({ onMigrationError, onPrint, onDeclare, onCount }: {
   const daysTone = (d: number) => (d >= 7 ? 'danger' : d >= 3 ? 'warning' : 'success');
 
   const columns: Column<Record<string, unknown>>[] = [
-    { key: 'stock_out_no', header: 'Stock out', width: 130, wrap: false },
+    {
+      key: 'stock_out_no', header: 'Stock out', width: 150, wrap: false,
+      render: (r) => {
+        const notes = removedOn.get(g(r, 'stock_out_no'));
+        return (
+          <span>
+            {g(r, 'stock_out_no')}
+            {notes && (
+              <button className="badge badge-warning" style={{ marginLeft: 6, border: 0, cursor: 'pointer' }}
+                title={notes.map(removalNote).join('\n')}
+                onClick={(e) => { e.stopPropagation(); setSearch(g(r, 'stock_out_no')); setRemovedView(true); }}>
+                📝 {notes.length} removed
+              </button>
+            )}
+          </span>
+        );
+      },
+    },
     { key: 'dc_number', header: 'DC', width: 120, wrap: false },
     { key: 'dc_date', header: 'Date', width: 110, wrap: false, render: (r) => fmtLongDate(r.dc_date) },
     { key: 'engineer', header: 'Engineer', width: 150 },
@@ -625,11 +664,15 @@ export function StockOuts({ onMigrationError, onPrint, onDeclare, onCount }: {
     { key: 'courier', header: 'Courier', width: 110 },
     { key: 'dispatched_by', header: 'Booked by', width: 130 },
     {
-      key: '_doc', header: 'Docs', width: 150, sortable: false, wrap: false,
+      key: '_doc', header: 'Docs', width: mayUndo ? 210 : 150, sortable: false, wrap: false,
       render: (r) => (
         <div className="row" onClick={(e) => e.stopPropagation()}>
           <button className="btn btn-sm" onClick={() => onPrint(g(r, 'stock_out_no'))}>🖨</button>
           <button className="btn btn-sm" title="Declaration" onClick={() => onDeclare(g(r, 'stock_out_no'))}>📜</button>
+          {mayUndo && (
+            <button className="btn btn-sm" title="Remove this spare from the stock out and return it to Stores"
+              onClick={() => setUndo({ so: g(r, 'stock_out_no'), lineId: g(r, 'line_id') })}>↶ Undo</button>
+          )}
         </div>
       ),
     },
@@ -637,9 +680,68 @@ export function StockOuts({ onMigrationError, onPrint, onDeclare, onCount }: {
 
   if (busy && !rows.length) return <EmptyState title="Loading stock outs…" />;
   if (loadErr) return <EmptyState title="The stock outs could not be read" hint={`This is not an empty register. ${loadErr}`} />;
-  if (!rows.length) return <EmptyState title="No stock outs yet" hint="Book a batch out from the Queue tab and it appears here." />;
+  if (!rows.length && !removals.length) return <EmptyState title="No stock outs yet" hint="Book a batch out from the Queue tab and it appears here." />;
+
+  const q = search.trim().toLowerCase();
+  const removedRows = removals.filter((r) => !q || ['stock_out_no', 'engineer', 'part', 'or_no', 'ucn', 'party_name', 'removed_by', 'reason']
+    .some((k) => g(r, k).toLowerCase().includes(q)));
+  const removedColumns: Column<Record<string, unknown>>[] = [
+    { key: 'stock_out_no', header: 'Stock out', width: 130, wrap: false },
+    { key: 'part', header: 'Spare removed', width: 250 },
+    { key: 'qty', header: 'Qty', width: 55, align: 'right', wrap: false },
+    { key: 'removed_by', header: 'Removed by', width: 150 },
+    { key: 'removed_at', header: 'Removed on', width: 170, wrap: false, render: (r) => formatDayTime(r.removed_at) },
+    { key: 'reason', header: 'Reason', width: 220 },
+    { key: 'or_no', header: 'OR', width: 120, wrap: false },
+    { key: 'engineer', header: 'Engineer', width: 150 },
+    { key: 'party_name', header: 'Party', width: 190 },
+    { key: 'dispatched_by', header: 'Booked by', width: 130 },
+    { key: 'dispatched_at', header: 'Booked on', width: 170, wrap: false, render: (r) => formatDayTime(r.dispatched_at) },
+  ];
+  const views = (removals.length > 0 || removedView) && (
+    <div className="row" style={{ marginBottom: 8 }}>
+      <button className={`chip ${removedView ? '' : 'chip-on'}`} onClick={() => setRemovedView(false)}>📄 Issued</button>
+      <button className={`chip ${removedView ? 'chip-on' : ''}`} onClick={() => setRemovedView(true)}>📝 Removed from a stock out <b>{removals.length}{removals.length >= 5000 ? '+' : ''}</b></button>
+    </div>
+  );
 
   return (
+    <>
+    {done && (
+      <div className="sheet-banner sheet-banner-ok">
+        <span>{done}</span>
+        <button className="btn btn-ghost btn-sm" onClick={() => setDone('')}>✕</button>
+      </div>
+    )}
+    {removalErr && <div className="sheet-banner sheet-banner-error"><span>The notes of removed spares could not be read: {removalErr}</span></div>}
+    {views}
+    {undo && (
+      <UndoStockOut
+        stockOut={undo.so}
+        lines={rows.filter((r) => g(r, 'stock_out_no') === undo.so)}
+        picked={undo.lineId}
+        onClose={() => setUndo(null)}
+        onDone={(text) => { setUndo(null); setDone(text); setReload((n) => n + 1); }}
+      />
+    )}
+    {removedView ? (
+      <DataTable<Record<string, unknown>>
+        columns={removedColumns}
+        rows={removedRows}
+        getRowId={(r) => String(r.id)}
+        storageKey="stockOutRemovals"
+        rowsBeforeScroll={16}
+        dense
+        emptyText="No removed spare matches your search."
+        toolbar={
+          <Toolbar>
+            <SearchBox value={search} onChange={setSearch} placeholder="Stock out, spare, engineer, who removed it…" />
+            <div className="spacer" />
+            <span className="muted">{removedRows.length} note{removedRows.length === 1 ? '' : 's'}</span>
+          </Toolbar>
+        }
+      />
+    ) : (
     <DataTable<Record<string, unknown>>
       columns={columns}
       rows={visible}
@@ -659,5 +761,67 @@ export function StockOuts({ onMigrationError, onPrint, onDeclare, onCount }: {
         </Toolbar>
       }
     />
+    )}
+    </>
+  );
+}
+
+// The note as one line: who took what off, when, and why.
+export const removalNote = (r: Record<string, unknown>) =>
+  `${String(r.removed_by || 'Unknown')} removed ${String(r.part)} × ${String(r.qty)} on ${formatDayTime(r.removed_at)} — ${String(r.reason)}`;
+
+// UNDO: every spare on the stock out, the one clicked already ticked, and a
+// reason. A spare the engineer has acknowledged cannot be ticked; the database
+// refuses it too, along with one already used.
+function UndoStockOut({ stockOut, lines, picked, onClose, onDone }: {
+  stockOut: string; lines: Record<string, unknown>[]; picked: string; onClose: () => void; onDone: (text: string) => void;
+}) {
+  const received = (r: Record<string, unknown>) => !!r.received_at;
+  const [ids, setIds] = useState<Set<string>>(() => new Set(lines.filter((r) => String(r.line_id) === picked && !received(r)).map((r) => String(r.line_id))));
+  const [reason, setReason] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
+  const toggle = (id: string) => setIds((cur) => { const next = new Set(cur); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+
+  const submit = async () => {
+    setSaving(true); setErr('');
+    try {
+      const res = await undoStockOut(stockOut, [...ids].map(Number), reason.trim());
+      if (!res.ok) { setErr(res.error ?? 'The stock out could not be undone.'); return; }
+      onDone(`${res.count} spare${res.count === 1 ? '' : 's'} removed from ${stockOut} and returned to Pending Dispatch.`);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally { setSaving(false); }
+  };
+
+  return (
+    <Modal open onClose={onClose} title={`Undo stock out ${stockOut}`} width={620}>
+      <p>The spares ticked go back to Pending Dispatch and come off the Delivery Challan, the Declaration and the engineer&rsquo;s hand stock. A note of who removed them stays on {stockOut}.</p>
+      <div style={{ maxHeight: 300, overflowY: 'auto', marginBottom: 12 }}>
+        {lines.map((r) => {
+          const id = String(r.line_id);
+          return (
+            <label key={id} className="row" style={{ alignItems: 'flex-start', padding: '6px 0' }}>
+              <input type="checkbox" checked={ids.has(id)} disabled={received(r)} onChange={() => toggle(id)} />
+              <span>
+                <b>{String(r.part ?? '')}</b> × {String(r.qty ?? '')} <span className="muted">{String(r.or_no ?? '')}</span>
+                {received(r) && <div className="muted">Received by the engineer — bring it back with a Material Return.</div>}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      <label className="field">
+        <span className="field-label">Reason *</span>
+        <textarea className="input" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is it being removed?" />
+      </label>
+      {err && <p style={{ color: 'var(--danger)' }}>{err}</p>}
+      <div className="row" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
+        <button className="btn" onClick={onClose} disabled={saving}>Cancel</button>
+        <button className="btn btn-danger" disabled={saving || !ids.size || !reason.trim()} onClick={() => void submit()}>
+          {saving ? 'Removing…' : `↶ Remove ${ids.size} spare${ids.size === 1 ? '' : 's'}`}
+        </button>
+      </div>
+    </Modal>
   );
 }

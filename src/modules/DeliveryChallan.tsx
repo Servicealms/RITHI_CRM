@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { spareDispatchByNo, listDispatchLines, supabaseConfigured } from '../lib/supabase';
+import { spareDispatchByNo, listDispatchLines, listStockOutRemovals, supabaseConfigured } from '../lib/supabase';
 import { buildDc, paginate, COMPANY, DECLARATION, type DcDocument, type DcPage } from '../lib/dc';
 import { useMySignature, signatureBelongsTo } from '../lib/signature';
 import { useAuth } from '../lib/auth';
+import { removalNote } from './SpareDispatch';
 // A printed document carries the COMPANY's mark, never the app's (lib/brand).
 import { COMPANY_LOGO as logo } from '../lib/brand';
 import './dc.css';
@@ -31,6 +32,15 @@ export function DeliveryChallan() {
   const navigate = useNavigate();
   const [doc, setDoc] = useState<DcDocument | null>(null);
   const [err, setErr] = useState('');
+  // Spares taken off this stock out (0563): said beside the document, never
+  // printed on it. A failed read of the notes does not stop the document.
+  const [removed, setRemoved] = useState<Record<string, unknown>[]>([]);
+  useEffect(() => {
+    if (!supabaseConfigured()) return;
+    let live = true;
+    listStockOutRemovals(stockOut).then((x) => { if (live) setRemoved(x); }).catch(() => { if (live) setRemoved([]); });
+    return () => { live = false; };
+  }, [stockOut]);
 
   useEffect(() => {
     if (!supabaseConfigured()) { setErr('Connect the database in Settings to print a challan.'); return; }
@@ -77,6 +87,12 @@ export function DeliveryChallan() {
           block print on every one.
         </span>
       </div>
+      {removed.length > 0 && (
+        <div className="dc-toolbar">
+          <span className="badge badge-warning">Not on this document — removed from the stock out</span>
+          <span className="muted">{removed.map(removalNote).join(' · ')}</span>
+        </div>
+      )}
 
       {pages.map((p) => <Sheet key={p.page} doc={doc} page={p} />)}
     </div>

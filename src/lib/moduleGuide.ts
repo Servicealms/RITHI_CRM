@@ -670,11 +670,15 @@ export const MODULE_GUIDE: ModuleGuideEntry[] = [
     does: [
       'Search by stock out, DC, engineer, part, order, UCN or party',
       'Print the Delivery Challan or open the Declaration for a row',
+      'Undo: take a spare back off a stock out, with a reason, and return it to Pending Dispatch',
+      'See what was removed from a stock out, by whom, when and why',
       'Export to CSV',
     ],
-    records: ['spare_stock_out_lines'],
+    records: ['spare_stock_out_lines', 'spare_stock_out_removals', 'rpc:undo_stock_out'],
     rules: [
-      'Read only; it is granted separately from Pending Dispatch',
+      'It is granted separately from Pending Dispatch',
+      'Undo needs “Undo a stock out” and Dispatch; only an administrator holds the first until it is ticked for a role',
+      'A spare the engineer has acknowledged or used, or one in a closed stock period, cannot be undone',
     ],
   },
   {

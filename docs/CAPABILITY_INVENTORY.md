@@ -1067,6 +1067,8 @@ Purpose: A flat list of every spare Stores has issued, one row per part, with it
 | 9 | Empty and loading states: "Loading stock outs…", "No stock outs yet" | SpareDispatch.tsx:609-610 | none | GAP | Any load error other than a missing table is SWALLOWED (544-551): the screen then reads "No stock outs yet". A failed read looks exactly like an empty register. |
 | 10 | Migration-hint banner when the stock-out tables are missing | StockOut.tsx:24-25, 51-59 | none | GAP | |
 | 11 | Table view controls | SpareDispatch.tsx:612-620 | none | GAP | |
+| 12 | Undo: take one or more spares off a stock out, with a reason | SpareDispatch.tsx `UndoStockOut` | `stock_out.undo` + `spare.dispatch`, asked again by `undo_stock_out()` | URS-198, FRS-310, OQ-331 | |
+| 13 | Read the notes of what was removed | SpareDispatch.tsx `removedColumns` | RLS: whoever may read the stock out | URS-198, FRS-310.4 | |
 
 ### Delivery Challan (`/dc/:stockOut`) — `src/modules/DeliveryChallan.tsx`
 Purpose: The printable A4 Delivery Challan for one stock out.
